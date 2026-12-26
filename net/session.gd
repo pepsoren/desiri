@@ -28,6 +28,7 @@ signal player_removed(player: Player) ## Still valid, freed at the end of the fr
 signal player_died(victim_id: int, killer_id: int) ## killer_id 0: nobody
 signal left(reason: String) ## Empty when leave() was called.
 
+signal arrived(id: int) ## Server: their clock is set, they can play.
 signal told(kind: String, data: Array) ## Something for this machine to show, see news().
 
 var players := {} # id -> Player
@@ -42,6 +43,8 @@ var drawn_flights := Flight.new() ## Shots in the air as this screen shows them;
 var cart := Cart.new() ## The solid cart: cart.blocks() says whether it stops something.
 var enet: ENetMultiplayerPeer ## The connection itself, on both sides.
 var gate: Gate ## Server: looks at every packet first, see gate.gd. Null on clients.
+var waiting := false ## Server: a lobby is open, and nobody is put in the game yet. See main/lobby.gd.
+var wishes := {} ## Server: id -> the crew they chose in the lobby.
 var refusal := "" ## Client: why the server would not have this machine, or is going.
 ## Server: func(player) -> Transform3D, where to put a player that joins or respawns.
 var spawn_point := func(p: Player) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(p.slot % 5 * 1.5, 0.05, 0))
@@ -76,9 +79,12 @@ func _ready() -> void:
 	NetworkTime.after_tick_loop.connect(_after_ticks)
 	NetworkTime.after_client_sync.connect(func(id: int) -> void:
 		if server and id != 1:
-			add_player(id))
+			arrived.emit(id)
+			if not waiting:
+				add_player(id))
 	multiplayer.peer_disconnected.connect(func(id: int) -> void:
 		if server:
+			wishes.erase(id)
 			remove_player(id))
 	multiplayer.connected_to_server.connect(NetworkTime.start)
 	multiplayer.connection_failed.connect(func() -> void: _close("No answer"))
@@ -137,6 +143,8 @@ func _close(reason: String) -> void:
 		_drop(id)
 	server = null
 	client = null
+	waiting = false
+	wishes.clear()
 	things.all.clear()
 	drawn_flights.clear()
 	rooms.reset()
@@ -195,7 +203,7 @@ func _goodbye(why: String) -> void:
 ## Server: people in the game and on their way in.
 func people() -> int:
 	var n := multiplayer.get_peers().size()
-	return n + int(players.has(1))
+	return n + int(players.has(1) or waiting)
 
 
 ## Server: whether whoever called the running rpc may ask for something now. Every `any_peer` rpc begins with it.
@@ -225,7 +233,10 @@ func add_player(id: int) -> Player:
 	var crews := [0, 0]
 	for p: Player in players.values():
 		crews[p.crew] += 1
-	return _add(id, 0 if crews[0] <= crews[1] else 1)
+	var crew := 0 if crews[0] <= crews[1] else 1
+	if wishes.has(id) and crews[wishes[id]] < MAX_PLAYERS / 2:
+		crew = wishes[id]
+	return _add(id, crew)
 
 
 ## A player run by `brain` on the server. crew -1: the smaller one.

@@ -26,7 +26,7 @@ var host_button: WallButton
 var door: Door ## What is known of the shared server.
 var go_button: WallButton
 var name_button := Button.new()
-var map_lists: Array[OptionButton] = [] ## The same choice beside Bots and beside Host.
+var map_lists: Array[OptionButton] = [] ## The same choice beside Bots.
 
 var _shown_name := ""
 
@@ -36,15 +36,19 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	play_button = _wall("play", 74, "amber", Rect2(100, 380, 420, 148))
 	play_button.pressed.connect(func() -> void: play_pressed.emit())
-	bots_button = _wall("bots", 48, "word", Rect2(100, 600, 170, 66))
+	bots_button = _wall("bots", 48, "word", Rect2(100, 590, 170, 66))
 	bots_button.pressed.connect(func() -> void: bots_pressed.emit())
-	join_button = _wall("join", 48, "word", Rect2(100, 686, 150, 66))
+	host_button = _wall("host", 48, "word", Rect2(100, 662, 170, 66))
+	host_button.pressed.connect(func() -> void:
+		close_boxes()
+		host_pressed.emit())
+	join_button = _wall("join", 48, "word", Rect2(100, 734, 150, 66))
 	join_button.pressed.connect(func() -> void: _open(join_box, address))
-	var settings := _wall("settings", 48, "word", Rect2(100, 772, 290, 66))
+	var settings := _wall("settings", 48, "word", Rect2(100, 806, 290, 66))
 	settings.pressed.connect(func() -> void:
 		close_boxes()
 		settings_pressed.emit())
-	var quit := _wall("quit", 40, "word", Rect2(100, 858, 120, 60))
+	var quit := _wall("quit", 40, "word", Rect2(100, 878, 120, 60))
 	quit.modulate.a = 0.6
 	quit.pressed.connect(func() -> void: quit_pressed.emit())
 
@@ -56,18 +60,11 @@ func _ready() -> void:
 	name_button.draw.connect(_draw_name)
 	add_child(name_button)
 
-	join_box = _popover(Vector2(560, 664), "Address", address, "join")
+	join_box = _popover(Vector2(560, 713), "Address", address, "join")
 	address.max_length = 64
 	go_button = join_box.get_node("Go")
 	go_button.pressed.connect(func() -> void: join_pressed.emit())
-	host_button = WallButton.new("host", 24, "bone")
-	host_button.position = Vector2(268, 134)
-	host_button.size = Vector2(220, 44)
-	host_button.pressed.connect(func() -> void: host_pressed.emit())
-	join_box.add_child(host_button)
-	join_box.size.y = 270
-	_map_list(join_box, Rect2(268, 188, 220, 42))
-	_map_list(self, Rect2(300, 612, 200, 46))
+	_map_list(self, Rect2(300, 602, 200, 46))
 	address.text_submitted.connect(func(_t: String) -> void: join_pressed.emit())
 	name_box = _popover(Vector2(400, 862), "Name", name_field, "done")
 	name_field.max_length = 16
@@ -198,22 +195,28 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Look.TEAL)
+## The picture and the wall in front of it, for every page outside a match.
+static func ground(on: Control) -> void:
+	var page := on.size
+	on.draw_rect(Rect2(Vector2.ZERO, page), Look.TEAL)
 	var art := Look.picture("res://ui/art/menu.webp")
-	var room := Rect2(90, 0, maxf(size.x - 90, 1830), size.y)
+	var room := Rect2(90, 0, maxf(page.x - 90, 1830), page.y)
 	var scale_by := maxf(room.size.x / art.get_width(), room.size.y / art.get_height())
-	draw_texture_rect(art, Rect2(room.position + (room.size - art.get_size() * scale_by) / 2.0, art.get_size() * scale_by), false)
+	on.draw_texture_rect(art, Rect2(room.position + (room.size - art.get_size() * scale_by) / 2.0, art.get_size() * scale_by), false)
 	var shade := Color(Look.TEAL, 0.75)
 	var clear := Color(Look.TEAL, 0.0)
-	draw_polygon(PackedVector2Array([Vector2(560, 0), Vector2(1000, 0), Vector2(1000, size.y), Vector2(560, size.y)]),
+	on.draw_polygon(PackedVector2Array([Vector2(560, 0), Vector2(1000, 0), Vector2(1000, page.y), Vector2(560, page.y)]),
 			PackedColorArray([shade, clear, clear, shade]))
-	draw_rect(Rect2(0, 0, 560, size.y), shade)
+	on.draw_rect(Rect2(0, 0, 560, page.y), shade)
 	# the wall, split by one crack: wide where it opens, thin where it stops
 	var wall := PackedVector2Array([Vector2(0, 0), Vector2(714, 0), Vector2(706, 244), Vector2(502, 286), Vector2(501, 293),
-			Vector2(703, 322), Vector2(668, size.y), Vector2(0, size.y)])
-	draw_colored_polygon(wall, Look.TEAL)
-	Look.outline(self, wall, Look.TEAL, 1.0)
+			Vector2(703, 322), Vector2(668, page.y), Vector2(0, page.y)])
+	on.draw_colored_polygon(wall, Look.TEAL)
+	Look.outline(on, wall, Look.TEAL, 1.0)
+
+
+func _draw() -> void:
+	ground(self)
 	var logo := Look.picture("res://ui/art/logo.png")
 	draw_texture_rect(logo, Rect2(100, 96, 480, 480.0 * logo.get_height() / logo.get_width()), false)
 	if door:

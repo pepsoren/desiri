@@ -280,6 +280,47 @@ def hosted():
         check(c.get("gone") == "Host left" and c["left"] == "Host left", f"{name}: told the host left, and on the menu ({c.get('gone')!r})")
 
 
+def lobby():
+    """HOST on the menu: people wait in the lobby, take sides, and PLAY puts them in the match. And a host who leaves."""
+    os.makedirs(LOGS, exist_ok=True)
+    scene = "res://tests/main/lobby_test.tscn"
+    who = [("Hal", 8850, 49, 0), ("Ana", 8850, 47, 1.0), ("Bo", 8850, 47, 0), ("Cy", 8850, 40, 0), ("Di", 8850, 7, 34), ("Gone", 8851, 40, 0), ("Eva", 8851, 14, 1.0)]
+    logs = {w[0]: f"{LOGS}/lobby-{w[0]}.log" for w in who}
+    with Guard() as guard:
+        def run(some):
+            guard.room_for(5)
+            ps = []
+            for name, port, life, wait in some:
+                time.sleep(wait)
+                ps.append(guard.godot(GAME, logs[name], scene, "--", f"--role={name}", f"--port={port}", f"--life={life}"))
+            for p in ps:
+                p.wait(90)
+        run(who[5:])
+        run(who[:5])
+    r, errors = {}, []
+    for name, log in logs.items():
+        r[name], e = result(log)
+        errors += e
+    hal, ana, bo, cy, di, gone, eva = r.values()
+    check(not errors, f"no script errors {errors[:3]}")
+    check(gone["menu"] and gone["left"] == [""], "a host who leaves the lobby is back on the menu")
+    check(eva["page"] and eva["left"] == ["Host left"] and not eva["lobby_up"], f"and the guest is told {eva['left']}")
+    crews = {p["name"]: p["crew"] for p in hal["four"].values()}
+    check(set(crews) == {"Hal", "Ana", "Bo", "Cy"} and hal["alone_in_world"], f"four in the lobby, nobody in a match {crews}")
+    check(ana["page"] and bo["page"], "guests see the lobby")
+    check(cy["left"] == ["Removed"] and cy["crew"] == -1, f"Cy was taken out {cy['left']}")
+    after = {p["name"]: p["crew"] for p in hal["before"].values()}
+    check(after == {"Hal": 0, "Ana": 1, "Bo": 0}, f"after 27 s the rest are still there, Ana on the other side {after}")
+    check(bo["seen"] == ["city", "hard"] == ana["seen"], f"guests see what the host chose {bo['seen']}")
+    for name, x, crew in (("Hal", hal, 0), ("Ana", ana, 1), ("Bo", bo, 0)):
+        check(x["crew"] == crew and x["map"] == "city" and not x["lobby_up"], f"{name} plays in crew {x['crew']} on {x['map']}")
+        check(x["over"] and not [w for w in x["left"] if w], f"{name} was never thrown out {x['left']}")
+    check(di["crew"] == 0 and di["map"] == "city", f"Di comes when it runs, to the host's crew {di['crew']}")
+    people = {n: c for n, c, bot in di["roster"] if not bot}
+    sizes = [sum(x[1] == c for x in di["roster"]) for c in (0, 1)]
+    check(people == {"Hal": 0, "Ana": 1, "Bo": 0, "Di": 0} and sizes == [5, 5], f"everyone by name, bots in the rest {people} {sizes}")
+
+
 def join():
     # A full game of bots. One person comes during the vote and leaves, another comes mid-round.
     server, clients = play("join", 8831, "none", 40, [("Ana", ["--wait=2", "--life=13"]), ("Bo", ["--wait=16", "--life=27"])])
@@ -361,6 +402,6 @@ def perf():
     check(t["n"] > 1500 and t["mean"] < 4, f"server tick over {t['n']} ticks: mean {t['mean']:.2f} ms, median {t['p50']:.2f}, p99 {t['p99']:.2f}, worst {t['max']:.2f}")
 
 
-{"flow": flow, "hosted": hosted, "net": net, "join": join, "perf": perf, "picks": picks, "help": help_, "friends": friends, "hero": hero}[sys.argv[1]]()
+{"flow": flow, "lobby": lobby, "hosted": hosted, "net": net, "join": join, "perf": perf, "picks": picks, "help": help_, "friends": friends, "hero": hero}[sys.argv[1]]()
 print(f"{len(failures)} failed" if failures else "all passed")
 sys.exit(bool(failures))

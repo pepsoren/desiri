@@ -7,6 +7,7 @@ const Look := preload("res://ui/look.gd")
 const Hud := preload("res://ui/hud.gd")
 const Minimap := preload("res://ui/minimap.gd")
 const Menu := preload("res://ui/menu.gd")
+const LobbyPage := preload("res://ui/lobby.gd")
 const Pick := preload("res://ui/pick.gd")
 const Routes := preload("res://ui/routes.gd")
 const CornerMark := preload("res://ui/corner.gd")
@@ -47,6 +48,7 @@ var door := Door.new() ## The way to the shared server.
 var apply := Apply.new()
 
 var _menu: Menu
+var _lobby: LobbyPage
 var _map: Minimap
 var _pause: Control
 var _vote: Pick
@@ -142,10 +144,23 @@ func _ready() -> void:
 		settings.map = key
 		_apply("map")
 		settings.save())
-	_menu.host_pressed.connect(func() -> void: play(port))
+	_menu.host_pressed.connect(func() -> void: host(port))
 	_menu.join_pressed.connect(func() -> void: join(_address.text, port))
 	_menu.settings_pressed.connect(func() -> void: options.open())
 	_menu.quit_pressed.connect(_quit)
+	_lobby = LobbyPage.new()
+	_lobby.lobby = game.lobby
+	_lobby.sound = sound
+	_full(_lobby)
+	_lobby.hide()
+	_lobby.picked.connect(func(key: String, value: String) -> void:
+		settings.set(key, value)
+		_apply(key)
+		_menu.show_map(settings.map)
+		settings.save()
+		game.lobby.choose(settings.map, settings.bots))
+	_lobby.settings_pressed.connect(func() -> void: options.open())
+	_lobby.leave_pressed.connect(func() -> void: game.flow.leave())
 	_pause = _build_pause()
 	options = Options.new()
 	options.settings = settings
@@ -155,6 +170,8 @@ func _ready() -> void:
 		_apply(key)
 		if key == "map":
 			_menu.show_map(settings.map)
+		if key in ["map", "bots"]:
+			game.lobby.choose(settings.map, settings.bots)
 		settings.save())
 	options.closed.connect(settings.save)
 	var foley := Foley.new()
@@ -265,6 +282,15 @@ func play(port: int = Session.DEFAULT_PORT, bind := "*") -> void:
 		say("Port %d is in use" % port)
 
 
+## A match on this machine that waits in a lobby until everyone is there.
+func host(port: int = Session.DEFAULT_PORT) -> void:
+	_remember()
+	say("")
+	_lobby.port = port
+	if game.lobby.open(port) != OK:
+		say("Port %d is in use" % port)
+
+
 func join(address: String, port: int = Session.DEFAULT_PORT) -> void:
 	_remember()
 	var to := address.strip_edges()
@@ -282,7 +308,7 @@ func join(address: String, port: int = Session.DEFAULT_PORT) -> void:
 
 func _quit() -> void:
 	_remember()
-	if Session.local:
+	if Session.local or game.lobby.on:
 		await game.flow.leave() # so the others are told
 	get_tree().quit()
 
@@ -476,8 +502,10 @@ func _on_event(e: Dictionary) -> void:
 
 func _process(dt: float) -> void:
 	var me: Player = Session.local
-	var connecting: bool = Session.client != null and me == null
+	var connecting: bool = Session.client != null and me == null and not game.lobby.on
 	var in_game: bool = me != null and not game.state.is_empty()
+	if game.lobby.on:
+		_waiting = 0.0
 	if connecting:
 		_waiting += dt
 		say("Connecting")
@@ -488,8 +516,9 @@ func _process(dt: float) -> void:
 		paused = false
 	if options.visible and me and not paused: # opened on the menu, and then the game began
 		options.close()
-	_menu.visible = me == null
-	door.looking = me == null and not connecting
+	_lobby.visible = me == null and game.lobby.on
+	_menu.visible = me == null and not _lobby.visible
+	door.looking = _menu.visible and not connecting
 	hud.visible = in_game
 	_countdown.visible = in_game
 	_pause.visible = paused

@@ -91,6 +91,7 @@ def main():
         cut = shape(outline)
         for d in cuts:
             cut = pathops.op(cut, shape(d), pathops.PathOp.DIFFERENCE)
+        wide = max(wide, round(cut.bounds[2])) # a bulge wider than the letter's box would touch the next one
         advance = round((wide + GAP) * scale)
         pen = T2CharStringPen(advance, None)
         cut.draw(TransformPen(pen, (scale, 0, 0, -scale, 0, CAP)))

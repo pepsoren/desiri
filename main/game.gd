@@ -9,6 +9,7 @@ const Picks := preload("res://main/picks.gd")
 const Shop := preload("res://main/shop.gd")
 const HeroesLink := preload("res://main/heroes_link.gd")
 const Flow := preload("res://main/flow.gd")
+const Lobby := preload("res://main/lobby.gd")
 const Cart := preload("res://sim/cart.gd")
 const CITY := preload("res://map/map.tscn")
 const TerrainMap := preload("res://map/terrain_map.gd")
@@ -27,6 +28,7 @@ var map_wanted := "" ## The map this machine plays on when it runs the game: one
 var map_turns := false ## Another one after every match.
 var picks := Picks.new() ## Who plays which hero.
 var flow := Flow.new() ## The loop round the rounds.
+var lobby := Lobby.new() ## Where a hosted match waits for its people.
 var shop := Shop.new() ## Scrap, items and cards.
 var state := {} ## RoundRules.public_state() of this machine's crew, plus "tick".
 var roster := {} ## id -> {name, crew, bot, kills, deaths}
@@ -35,6 +37,7 @@ var my_hero := "" ## Asked for as soon as this machine's player is in.
 
 # server
 var rules: RoundRules
+var names := {} ## id -> what they were called in the lobby.
 var bots: Bots
 var bot_heroes := true ## Bots wear what they pick. Off, tests give them heroes by hand.
 var bot_count := Tuning.TEAM_SIZE * 2 ## As many as there is room for.
@@ -69,6 +72,9 @@ func _ready() -> void:
 	shop.name = "Shop"
 	shop.game = self
 	add_child(shop)
+	lobby.name = "Lobby"
+	lobby.game = self
+	add_child(lobby)
 	picks.decided.connect(func(id: int, _hero: int) -> void: _wear(id))
 	Session.spawn_point = _spawn
 	NetworkTime.on_tick.connect(func(_dt: float, at: int) -> void: tick(at))
@@ -171,6 +177,7 @@ func reset() -> void:
 	flow.reset()
 	rules = null
 	bots = null
+	names = {}
 	state = {}
 	roster = {}
 	_pending = {}
@@ -217,18 +224,19 @@ func _ask_for_mine() -> void:
 
 # ---- people and bots
 
-func _on_peer(id: int) -> void:
+func _on_peer(id: int, fill := true) -> void:
 	if Session.server and rules:
 		_pending[id] = true
 		_use_map.rpc_id(id, MapData.key)
-		_fill() # make room before the newcomer has caught up with the clock
+		if fill:
+			_fill() # make room before the newcomer has caught up with the clock
 
 
 func _on_added(p: Player) -> void:
 	if Session.server:
 		var bot := p.id < 0
 		_pending.erase(p.id)
-		roster[p.id] = {"name": _bot_name() if bot else ("Player" if p.id > 1 else _clean(my_name)),
+		roster[p.id] = {"name": _bot_name() if bot else (names.get(p.id, "") if names.get(p.id, "") else "Player") if p.id > 1 else _clean(my_name),
 				"crew": p.crew, "bot": bot, "kills": 0, "deaths": 0}
 		_send_roster()
 		picks.add(p.id, p.crew, bot)
@@ -277,6 +285,9 @@ func _fill() -> void:
 		bots.remove(_spare_bot())
 	while bots.brains.size() < wanted and Session.players.size() + _pending.size() < Session.MAX_PLAYERS:
 		var crews := _count(false)
+		for id: int in _pending: # the side they chose in the lobby is kept free
+			if Session.wishes.has(id):
+				crews[Session.wishes[id]] += 1
 		if not bots.add(0 if crews[0] <= crews[1] else 1):
 			break
 

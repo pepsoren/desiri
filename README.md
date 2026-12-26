@@ -9,7 +9,7 @@ A five against five first-person hero shooter that takes its time. Two crews of 
 - **[Windows](https://github.com/pepsoren/desiri/releases/latest/download/Desiri-windows.zip)**: unzip, start `Desiri.exe`. Windows warns about an unknown app: *More info*, *Run anyway*.
 - **[Linux](https://github.com/pepsoren/desiri/releases/latest/download/Desiri-linux.tar.gz)**: unpack, start `Desiri.x86_64`.
 
-**With friends:** one presses `join`, then `host`. The others press `join` and type that person's address. Everyone needs the same version. Not on the same network? Use Hamachi or Tailscale, or let UDP port 8810 through on the host's router.
+**With friends:** one presses `host`, copies the address in the lobby and sends it to the others. They press `join` and type it. Pick sides, and the host presses `play` when everyone is there. Everyone needs the same version. Not on the same network? Use Hamachi or Tailscale, or let UDP port 8810 through on the host's router.
 
 ## How a round goes
 
