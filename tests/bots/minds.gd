@@ -1,0 +1,211 @@
+extends "res://tests/cart/cart_test.gd"
+## What the bots know and how they fight, on the real map, ticked by hand.
+##   tests/bots/minds.sh            everything
+##   tests/bots/minds.sh aim        one part
+
+const Level := preload("res://bots/level.gd")
+const React := preload("res://bots/react.gd")
+
+const INES := 2
+const KOSHEN := 3
+
+
+func _init() -> void:
+	parts = ["level", "sight", "aim", "claws", "lines", "stands", "wait", "leave"]
+
+
+func _level() -> void:
+	check(Level.NAMES == ["easy", "normal", "hard"], "three levels: %s" % [Level.NAMES])
+	game.bot_level = "hard"
+	fresh()
+	check(game.bots.crews[0].level.name == "hard" and game.bots.crews[1].level.name == "hard", "the host's setting reaches both crews")
+	game.bot_level = "easy"
+	check(game.bots.crews[1].level.name == "easy", "at once, in the middle of a match too")
+	game.bot_level = "nonsense"
+	check(game.bot_level == "normal", "a name that is none means normal")
+	var e := Level.of("easy")
+	var n := Level.of("normal")
+	var h := Level.of("hard")
+	check(e.reaction > n.reaction and n.reaction > h.reaction and h.reaction > 0.2, "slower to faster, never faster than a person")
+	check(e.wander > n.wander and n.wander > h.wander and h.wander * h.steady > 0.3, "and never perfect")
+
+
+## Nobody knows what no one could have seen or heard.
+func _sight() -> void:
+	fresh()
+	var bot := _bot(0, YARD, YARD)
+	var me: Player = bot[0]
+	var mind: Brain = bot[1]
+	var far := someone(1, Vector3(40, 0, 0))
+	run(120)
+	check(mind.ken.all.is_empty() and not mind._target, "somebody at the other end, walls between: not known of")
+	far.place(YARD + Vector3(-9, 0, 0), 0) # behind its back
+	far.safe_until = 0
+	mind._yaw = -PI / 2 # looks toward +x
+	mind._target = null
+	mind.eyes = [YARD + Vector3(30, 0, 0)] as Array[Vector3]
+	run(30)
+	check(not mind._target, "standing still behind its back: not seen")
+	Session.server.damage(me, 20, far.id)
+	run(50)
+	check(mind._target == far, "but turned to once it has been shot")
+	far.place(Vector3(40, 0, 0), 0)
+	run(240)
+	check(not mind._target and mind.ken.foes(tick, 150).is_empty(), "gone, and forgotten where")
+
+
+## How much of it hits, by level, on somebody who steps from side to side.
+func _aim() -> void:
+	var share := {}
+	var first := {}
+	for level: String in Level.NAMES:
+		var hits := 0
+		var shots := 0
+		var waited := 0
+		for k in 6:
+			fresh()
+			var bot := _bot(0, YARD, YARD)
+			bot[1].rng.seed = k + 1
+			bot[1].level = Level.of(level)
+			var foe := someone(1, YARD + Vector3(0, 0, -14))
+			foe.health = 200
+			var began := tick
+			var fired := -1
+			var n := judged.size()
+			for i in 360:
+				foe.health = 200
+				bot[0].health = bot[0].hero.health
+				keys[foe.id] = Command.RIGHT if (i / 40) % 2 else Command.LEFT
+				run(1)
+				if fired < 0 and judged.size() > n:
+					fired = tick - began
+			waited += fired if fired >= 0 else 360
+			for j: Dictionary in judged:
+				shots += 1
+				hits += int(j.victim != 0 if j.has("victim") else false)
+		share[level] = float(hits) / maxi(1, shots)
+		first[level] = waited / 6.0 / 60.0
+		check(shots > 40, "%s: first shot after %.2f s, %d of %d hit (%.0f%%)" % [level, first[level], hits, shots, share[level] * 100])
+	check(share.easy < share.normal and share.normal < share.hard and share.hard < 0.8 and share.easy > 0.08, "better by level, never perfect, never hopeless")
+	check(first.easy > first.normal and first.normal > first.hard and first.hard > 0.2, "and quicker")
+
+
+## The fault this began with: Koshen walked into the cart to get at somebody on the other side.
+func _claws() -> void:
+	fresh()
+	put(0, 0.5)
+	var c := pose()
+	var bot := _bot(1, c * Vector3(0.2, 0, 3.6), c * Vector3(0, 0, -4.5))
+	Session.set_hero(bot[0], KOSHEN)
+	bot[0].place(c * Vector3(0.2, 0.05, 3.6), 0)
+	bot[0].safe_until = 0
+	var foe := someone(0, c * Vector3(0, 0, -4.0))
+	bot[1]._target = foe
+	var took := 0
+	while took < 400 and bot[0].global_position.distance_to(foe.global_position) > 2.6:
+		bot[1]._target = foe
+		bot[1]._last_seen = tick
+		run(1)
+		took += 1
+	check(took < 300, "Koshen gets round the cart to whoever is behind it, %.1f s" % (took / 60.0))
+
+
+## Recall is called through somebody: they step off the line.
+func _lines() -> void:
+	fresh()
+	var ines := someone(1, YARD + Vector3(0, 0, 14), INES)
+	var bot := _bot(0, YARD, YARD)
+	run(5)
+	bot[1].level = Level.of("hard")
+	React.Shots.add_mark(Session.server, ines, tick, YARD + Vector3(0, 1.3, -10))
+	React.Shots.predict(ines, tick, YARD + Vector3(0, 1.3, -10))
+	run(20)
+	bot[0].place(YARD + Vector3(0, 0.05, 0), 0)
+	bot[0].safe_until = 0
+	aims[ines.id] = YARD + Vector3(10, 1, 14)
+	keys[ines.id] = Command.ABILITY_1
+	run(2)
+	keys[ines.id] = 0
+	check(ines.kit.phase[React.Kit.ONE] == React.Phase.WINDUP, "Recall is called")
+	run(33)
+	check(absf(bot[0].global_position.x - YARD.x) > 0.7, "and the bot on the line steps off it, %.1f m" % absf(bot[0].global_position.x - YARD.x))
+
+
+## People come and go in the middle of a fight. Whoever is gone is gone from every mind, and nobody stumbles over it.
+func _leave() -> void:
+	fresh()
+	game.rules.debug_skip_vote()
+	var ids := []
+	for i in 10:
+		var p: Player = game.bots.add(i % 2)
+		p.place(Vector3((-6.0 if i % 2 == 0 else 6.0), 0.4, -4 + i), 0)
+		p.safe_until = 0
+		ids.append(p.id)
+	_with_bots(200)
+	var known: int = game.bots.crews[0].ken.all.size() + game.bots.crews[1].ken.all.size()
+	check(known >= 4, "in the fight they know of each other (%d)" % known)
+	for id: int in ids.slice(0, 5):
+		game.bots.remove(id)
+		await get_tree().process_frame # now they are really gone
+		_with_bots(20)
+	for i in 3:
+		game.bots.add(i % 2)
+	_with_bots(300)
+	var gone := 0
+	for crew: RefCounted in game.bots.crews:
+		for s in crew.ken.foes(tick, 9999):
+			gone += int(not is_instance_valid(s.p) or not Session.players.has(s.p.id))
+	check(Session.players.size() == 8, "five leave and three come: %d are there" % Session.players.size())
+	check(gone == 0, "nobody is remembered who has gone (%d)" % gone)
+
+
+## The bots and the rules, without the game that fills up the crews.
+func _with_bots(ticks: int) -> void:
+	for i in ticks:
+		tick += 1
+		Session.server.tick(tick)
+		game.bots.step(game.rules, tick)
+
+
+## Every place to stand is one.
+func _stands() -> void:
+	var nav: Nav = game.bots.nav
+	var wrong := 0
+	var alone := 0
+	for i in nav.stands.size():
+		wrong += int(blocked(nav.stands[i] + Vector3(0, 0.25, 0))) # some are on a ramp
+		var way := nav.path(Vector3(-62, 0, 0), nav.stands[i]) if i % 7 == 0 else PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+		alone += int(i % 7 == 0 and way.is_empty())
+	check(nav.stands.size() > 900 and wrong < nav.stands.size() / 50, "%d places to stand, %d with no room for a body" % [nav.stands.size(), wrong])
+	check(alone == 0, "a way to every one of them")
+
+
+## Beaten off, the ones who are left wait for the others instead of going in one by one.
+func _wait() -> void:
+	fresh()
+	game.rules.debug_skip_vote()
+	run(1, true)
+	var crew: RefCounted = game.bots.crews[0]
+	var mine: Array[Player] = []
+	for i in 5:
+		mine.append(game.bots.add(0))
+	for p in mine:
+		p.place(Vector3(-79, 0.05, -4 + p.slot), 0)
+	mine[0].place(Vector3(-9, 0.05, 1), 0)
+	var foes := [someone(1, Vector3(3, 0.4, 0)), someone(1, Vector3(4, 0.4, 3)), someone(1, Vector3(5, 0.4, -3))]
+	for f: Player in foes:
+		crew.ken.see(f, tick)
+	crew._round = game.rules.round_number
+	crew._since = tick - 1000
+	crew._playing = true
+	crew._mode = crew.GO
+	crew.orders(game.rules.public_state(0), mine, tick)
+	check(crew._mode == crew.GATHER and game.bots.brains[mine[0].id].crew_job == "gather", "one in the hall against three: back, to meet the others")
+	for p in mine:
+		p.place(crew._side(Vector3(crew.STREET.x, 0.05, crew._wing * -crew.STREET.z)), 0)
+	crew.orders(game.rules.public_state(0), mine, tick + 60)
+	check(crew._mode == crew.GO, "together again: in they go")
+	var ways := {}
+	for p in mine:
+		ways[str(game.bots.brains[p.id].via)] = true
+	check(ways.size() >= 2, "by %d different ways" % ways.size())

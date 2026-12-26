@@ -1,0 +1,54 @@
+![Desiri](source/brand/logo/desiri-dark.png)
+
+A five against five first-person hero shooter that takes its time. Two crews of scavengers fight over one cart in the ruins of a world that ended centuries ago. *Desiri* means dead city. Work in progress; the name may change.
+
+![Moda and Reva](docs/concepts/round-6/splash-both.jpg)
+
+## How a round goes
+
+1. Each crew votes in secret on the route it wants the cart to take.
+2. Both fight for the middle.
+3. Whoever takes it hauls the cart home. It only moves while someone is with it.
+4. The other crew can steal it and haul it to their side instead.
+
+First crew to five points wins. Bots fill the empty places.
+
+## Heroes
+
+| | Role | |
+|---|---|---|
+| **Sunday** | front | swings a church bell on a chain |
+| **Moda** | front | his right arm is a minigun |
+| **Ines** | damage | shots that miss hang in the air until she calls them back |
+| **Koshen** | flank | digs tunnels that anyone can use |
+| **Reva** | flank | throws a boomerang and has to catch it |
+| **Merjensy** | support | a caretaker robot whose lanterns heal and show enemies |
+| **Morra** | support | flies a kite that heals whoever is under it |
+
+## Play
+
+You need [Godot 4.7.2](https://godotengine.org).
+
+    git clone https://github.com/pepsoren/desiri && cd desiri
+    godot --headless --import            # once, takes a minute
+    godot                                # the menu
+    godot -- --host --map=hill           # straight into a match with bots (or --map=city)
+    godot -- --join=ADDRESS              # into a friend's match, UDP 8810
+
+Everyone in a match needs the same version. Left click attacks; right click, Q and E are the abilities, F1 explains them, B is the shop.
+
+## What is where
+
+| | |
+|---|---|
+| `net/` `sim/` `player/` | netcode, rules, movement. The server decides everything |
+| `heroes/` `abilities/` `bots/` | what each hero can do, and how bots play them |
+| `motion/` `vfx/` `ui/` `sounds/` | how it moves, looks and sounds |
+| `map/` | the two maps |
+| `tests/` | headless checks, e.g. `godot --headless --fixed-fps 60 res://tests/abilities/rules_test.tscn` |
+| `docs/` | the idea, the heroes, the art rules, concept pictures |
+| `source/` | what the models, the map, the sounds and the logo are made from (Blender and Python scripts). Some paths in there are those of the machine they were made on |
+
+## Credits
+
+Sounds are made from CC0 recordings on Freesound. Netcode clock and tick by [netfox](https://github.com/foxssake/netfox) (MIT). Everything is listed in [CREDITS.md](CREDITS.md).

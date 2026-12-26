@@ -1,0 +1,412 @@
+extends SceneTree
+## Films a hero's moves into strips of pictures, from the side and the front or through their own eyes,
+## and measures how far planted feet slide. Needs a window:
+##   tools/window_m.sh 90 <log> --script res://tests/motion/film.gd -- <folder> <hero> [own|seen] [move,move] [every=5] [cols=8] [size=240x300] [frames]
+## `frames` saves single 1920x1080 pictures (one camera) instead of a strip, for a clip.
+## Without a window (--headless) it measures, and with dump=<file> writes what see.py draws, see sheet.sh.
+
+const Kit := preload("res://abilities/kit.gd")
+const Ability := preload("res://abilities/ability.gd")
+const W := Ability.Phase.WINDUP
+const R := Ability.Phase.RECOVER
+const A := Ability.Phase.ACTIVE
+const DT := 1.0 / 60.0
+const Dump := preload("res://tests/motion/dump.gd")
+var dump: Dump
+
+class Kits extends RefCounted:
+	var now := 0
+	var what := 0
+	func act() -> int: return now
+	func shown() -> int: return what
+class Tracks extends RefCounted:
+	var act := 0
+	var alive := true
+	var shown := 0
+class Stub extends Node3D:
+	signal shot(from: Vector3, to: Vector3)
+	signal hurt(damage: int)
+	signal died(killer: int)
+	signal respawned
+	signal did(slot: int, moment: int, met: bool)
+	var id := 0
+	var is_local := false
+	var friendly := true
+	var alive := true
+	var grounded := true
+	var slot := 0
+	var crew := 0
+	var velocity := Vector3.ZERO
+	var reloading := false
+	var hero: RefCounted
+	var kit := Kits.new()
+	var track := Tracks.new()
+	var head := Node3D.new()
+	var view: Node3D
+	func is_reloading() -> bool: return reloading
+
+## A move is a list of [seconds, {what holds during it}]. move: x right, y ahead, 1 is full speed.
+var moves := {
+	"idle": [[7.0, {}]],
+	"run": [[2.4, {"move": Vector2(0, 1)}]],
+	"back": [[2.0, {"move": Vector2(0, -1)}]],
+	"left": [[2.0, {"move": Vector2(-1, 0)}]],
+	"right": [[2.0, {"move": Vector2(1, 0)}]],
+	"diag": [[1.6, {"move": Vector2(0.7, 0.7)}]],
+	"diagback": [[1.6, {"move": Vector2(-0.7, -0.7)}]],
+	"start": [[0.5, {}], [0.7, {"move": Vector2(0, 1)}], [1.2, {}]],
+	"zigzag": [[0.6, {"move": Vector2(1, 0)}], [0.6, {"move": Vector2(-1, 0)}], [0.6, {"move": Vector2(1, 0)}]],
+	"turn": [[0.4, {}], [1.0, {"spin": 3.0}], [0.6, {}], [0.7, {"spin": -5.0}], [0.5, {}]],
+	"jump": [[0.4, {}], [0.05, {"jump": true}], [1.5, {}]],
+	"runjump": [[0.5, {"move": Vector2(0, 1)}], [0.05, {"move": Vector2(0, 1), "jump": true}], [1.4, {"move": Vector2(0, 1)}]],
+	"fall": [[0.2, {"lift": 5.0}], [1.6, {}]],
+	"aim": [[0.4, {}], [0.6, {"pitch": 1.2}], [0.3, {}], [0.9, {"pitch": -1.2}], [0.3, {}], [0.5, {"pitch": 1.2}], [0.3, {}]],
+	"slowed": [[1.8, {"move": Vector2(0, 0.4), "flags": Kit.ACT_SLOW}]],
+	"hit": [[0.3, {}], [0.4, {"hurt": 55}], [0.4, {"hurt": 70}], [0.4, {}]],
+	"staggered": [[0.3, {}], [1.5, {"flags": Kit.ACT_SILENCE | Kit.ACT_SLOW}], [0.6, {}]],
+	"held": [[0.3, {}], [1.8, {"slot": 6, "phase": 0}], [0.4, {}]],
+	"death": [[0.4, {"move": Vector2(0, 1)}], [2.6, {"die": true}]],
+	"deathstill": [[0.3, {}], [2.6, {"die": true}]],
+	"shoot": [[0.3, {}], [0.8, {"shoot": true}], [0.8, {"shoot": true}]],
+	"runshoot": [[0.6, {"move": Vector2(0, 1)}], [0.8, {"shoot": true, "move": Vector2(0, 1)}], [0.8, {"shoot": true, "move": Vector2(1, 0)}]],
+	"reload": [[0.2, {}], [1.8, {"reload": true}], [0.4, {}]],
+	"throw": [[0.3, {}], [1.1, {"racked": 2}], [0.9, {"racked": 1}]],
+	"won": [[3.0, {"end": 1}]],
+	"lost": [[3.0, {"end": -1}]],
+}
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _abilities(hero: RefCounted) -> void:
+	var names := {Kit.WEAPON: "weapon", Kit.ALT: "alt", Kit.ONE: "one", Kit.TWO: "two", Kit.ULTIMATE: "ult"}
+	for slot: int in names:
+		var a: Ability = hero.abilities[slot]
+		if not a or a.passive:
+			continue
+		var list := [[0.3, {}]]
+		var part := []
+		for p: Array in [[W, a.windup], [A, a.active], [R, a.recover]]:
+			if p[1] > 0 and not (p[0] == A and a.free_hands):
+				part.append([minf(p[1] / 60.0, 1.6), {"slot": slot, "phase": p[0]}])
+		if slot == Kit.WEAPON:
+			for i in (12 if a.active == 1 else 2): # and again, for the other hand
+				list.append_array(part)
+		else:
+			list.append_array(part)
+		if slot == Kit.TWO and hero.key == "ines": # after her bullet
+			list.append([0.7, {"fly": Vector3(0, 4, -17)}])
+		if slot == Kit.TWO and hero.key == "morra": # up to the kite, and hangs there
+			list.append_array([[0.5, {"fly": Vector3(0, 11, -4)}], [1.4, {"fly": Vector3.ZERO}]])
+		list.append([0.9, {}])
+		moves[names[slot]] = list
+		if slot == Kit.WEAPON:
+			var run := list.duplicate(true)
+			for p: Array in run:
+				p[1]["move"] = Vector2(0, 1)
+			moves["runweapon"] = run
+	if hero.key == "moda": # the minigun is no ability: what is seen of it, see abilities/moda_minigun.gd
+		var fire := [[0.3, {}], [0.6, {"shown": 1}], [1.2, {"shown": 3, "shoot": true}], [0.8, {}]]
+		moves["fire"] = fire
+		moves["runfire"] = fire.map(func(q: Array) -> Array: return [q[0], q[1].merged({"move": Vector2(0, 1)})])
+		moves["aimfire"] = [[0.3, {"shown": 3}], [0.7, {"shown": 3, "pitch": 1.3}], [0.7, {"shown": 3, "pitch": -1.3}], [0.4, {"shown": 3}]]
+		moves["steam"] = [[0.4, {"shown": 3}], [1.4, {"shown": 4}], [0.6, {}]]
+	if hero.key == "reva": # his hand waits while the blade is away, and takes it back; dashing and Rush
+		moves.weapon = [[0.3, {}], [0.12, {"slot": Kit.WEAPON, "phase": W}], [0.8, {"out": true}], [0.8, {}]]
+		moves.runweapon = moves.weapon.duplicate(true)
+		for p: Array in moves.runweapon:
+			p[1]["move"] = Vector2(0, 1)
+		var on := Vector2(0, 1)
+		moves["dash"] = [[0.5, {"move": on}], [0.22, {"move": on, "dashing": true}], [0.6, {"move": on}]]
+		moves["rush"] = [[0.4, {"move": on}], [1.0, {"move": on, "rushing": true}], [0.5, {"move": on}]]
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	await process_frame
+	Engine.max_fps = 0
+	var headless := DisplayServer.get_name() == "headless"
+	var folder := args[0]
+	var key := args[1]
+	var own := "own" in args
+	var opts := {"every": "5", "cols": "8", "size": "240x300", "from": "side,front"}
+	var wanted: PackedStringArray = []
+	for a in args.slice(2):
+		if "=" in a:
+			opts[a.get_slice("=", 0)] = a.get_slice("=", 1)
+		elif not a in ["own", "seen", "frames"]:
+			wanted.append_array(a.split(","))
+	var single := "frames" in args
+	DirAccess.make_dir_recursive_absolute(folder)
+	var hero: RefCounted = load("res://heroes/%s.gd" % key).make()
+	hero.ready(0)
+	_abilities(hero)
+	if wanted.is_empty():
+		wanted = PackedStringArray(moves.keys())
+	var size := Vector2i(int(opts.size.get_slice("x", 0)), int(opts.size.get_slice("x", 1)))
+	if own:
+		size = Vector2i(480, 270)
+	if single:
+		size = Vector2i(1920, 1080)
+	var world := Node3D.new()
+	var views: Array[SubViewport] = []
+	var cameras: Array[Camera3D] = []
+	var angles: PackedStringArray = ["own"] if own else PackedStringArray(opts.from.split(","))
+	for i in angles.size():
+		var v := SubViewport.new()
+		v.size = size
+		v.msaa_3d = Viewport.MSAA_4X
+		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		root.add_child(v)
+		if i == 0:
+			v.own_world_3d = true
+			v.add_child(world)
+		else:
+			v.world_3d = views[0].find_world_3d()
+		var c := Camera3D.new()
+		c.fov = 75 if own else 30
+		v.add_child(c)
+		c.current = true
+		views.append(v)
+		cameras.append(c)
+	_room(world, "map" in args)
+	if opts.has("dump"):
+		dump = Dump.new(opts.dump)
+	for m in wanted:
+		if not moves.has(m):
+			continue
+		await _film(m, hero, key, own, folder, views, cameras, angles, world, opts, single, headless)
+	if dump:
+		dump.close()
+	quit()
+
+
+## A floor with squares half a metre wide, so a sliding foot shows.
+func _room(world: Node3D, _map: bool) -> void:
+	var Look: GDScript = load("res://desiri_look/look.gd")
+	var we := WorldEnvironment.new()
+	we.environment = Look.environment()
+	we.environment.background_mode = Environment.BG_COLOR
+	we.environment.background_color = Color("234a4c")
+	world.add_child(we)
+	var sun: DirectionalLight3D = Look.sun()
+	world.add_child(sun)
+	sun.rotation_degrees = Vector3(-46, -40, 0)
+	sun.directional_shadow_max_distance = 30
+	var floor_ := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(80, 80)
+	floor_.mesh = plane
+	var sh := Shader.new()
+	sh.code = "shader_type spatial; varying vec3 w; void vertex(){ w = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; } void fragment(){ vec2 g = abs(fract(w.xz * 2.0) - 0.5); float l = step(0.47, max(g.x, g.y)); ALBEDO = mix(vec3(0.16,0.24,0.24), vec3(0.30,0.42,0.42), l); ROUGHNESS = 1.0; SPECULAR = 0.0; }"
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	floor_.material_override = sm
+	world.add_child(floor_)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(80, 1, 80)
+	shape.shape = box
+	shape.position.y = -0.5
+	body.add_child(shape)
+	world.add_child(body)
+
+
+func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, views: Array[SubViewport], cameras: Array[Camera3D], angles: PackedStringArray, world: Node3D, opts: Dictionary, single: bool, headless: bool) -> void:
+	seed(4)
+	var p := Stub.new()
+	p.is_local = own
+	p.hero = hero
+	p.view = Node3D.new()
+	p.add_child(p.view)
+	p.view.add_child(p.head)
+	p.head.position.y = hero.eye
+	world.add_child(p)
+	var path := "res://heroes/%s_body.gd" % key
+	var whole := not FileAccess.file_exists(path)
+	var body: Node3D = load("res://heroes/%s_look.gd" % key if whole else path).new()
+	body.player = p
+	p.view.add_child(body)
+	if whole:
+		body.set_crew(Color("3d8bfd"))
+	else:
+		body.set_rim(load("res://desiri_look/look.gd").rim(true))
+	var figure: Node3D = body.get("_figure") if whole else body.figure
+	var clock := 1000.0
+	var y := 0.0
+	var vy := 0.0
+	var frame := 0
+	var shots: Array = []
+	for v in views:
+		shots.append([])
+	var feet := {}
+	for s: String in ["R", "L"]:
+		var at: BoneAttachment3D = null
+		var rest: Transform3D = figure.skeleton.get_bone_global_rest(figure.skeleton.find_bone("foot" + s))
+		var toe: Vector3 = rest.affine_inverse() * Vector3(rest.origin.x * 1.1, 0.0, rest.origin.z - 0.13)
+		var heel: Vector3 = rest.affine_inverse() * Vector3(rest.origin.x, 0.0, rest.origin.z + 0.02)
+		feet[s] = {"f_rest": rest, "at": figure.mark("foot" + s), "toe": toe, "heel": heel, "was": Vector3.INF, "slid": 0.0, "steps": 0, "down": false, "worst": 0.0, "this": 0.0, "drift": 0.0, "downs": 0, "stood": false, "ball": Vector3.INF, "ball_at": Vector3.INF, "f": body.figure.mover.gait.feet[0 if s == "R" else 1] if not whole and not own else null}
+	var every := int(opts.every)
+	var lead := 30
+	var segments: Array = [[lead / 60.0, moves[m][0][1] if m in ["run", "back", "left", "right", "diag", "diagback", "slowed"] else {}]] + moves[m]
+	var died := false
+	for si in segments.size():
+		var how: Dictionary = segments[si][1]
+		var ticks := roundi(segments[si][0] * 60.0)
+		for f in ticks:
+			var want: Vector2 = how.get("move", Vector2.ZERO)
+			p.view.rotation.y += how.get("spin", 0.0) * DT
+			p.head.rotation.x = move_toward(p.head.rotation.x, how.get("pitch", 0.0), DT * 5.0)
+			var wish := Basis(Vector3.UP, p.view.rotation.y) * Vector3(want.x, 0, -want.y) * 7.0
+			var flat := Vector3(p.velocity.x, 0, p.velocity.z).move_toward(wish, (70.0 if y <= 0.0 else 20.0) * DT)
+			if how.has("die"):
+				flat = Vector3.ZERO
+				if not died:
+					died = true
+					p.alive = false
+					p.track.alive = false
+					p.died.emit(0)
+			if how.has("lift") and f == 0:
+				y = how.lift
+			if how.has("jump") and f == 0:
+				vy = 7.0
+			vy -= 15.0 * DT
+			if how.has("fly"):
+				flat = Basis(Vector3.UP, p.view.rotation.y) * Vector3(how.fly.x, 0, how.fly.z)
+				vy = how.fly.y
+			for state: String in ["out", "dashing", "rushing"]:
+				if state in body:
+					body.set(state, how.get(state, false))
+			if how.has("racked"):
+				body.racked = how.racked
+			y += vy * DT
+			if y <= 0.0:
+				y = 0.0
+				vy = 0.0
+			p.grounded = y <= 0.0 and not how.has("fly")
+			p.velocity = Vector3(flat.x, vy, flat.z)
+			p.position += flat * DT
+			p.position.y = y
+			var slot: int = how.get("slot", -1)
+			var phase: int = how.get("phase", 0)
+			var act: int = ((slot + 1) | phase << 3 if slot >= 0 else 0) | how.get("flags", 0)
+			p.kit.now = act
+			p.track.act = act
+			if how.has("hurt") and f == 0:
+				p.hurt.emit(how.hurt)
+			if how.has("shoot") and f == 0:
+				p.shot.emit(p.head.global_position, p.head.global_position - p.head.global_basis.z * 20.0)
+			p.reloading = how.has("reload")
+			if how.has("end") and "ending" in body:
+				body.won = p.crew if how.end > 0 else p.crew + 1
+			var t := f * DT
+			if slot >= 0 and hero.abilities.size() > slot and phase == R and false:
+				pass
+			if whole:
+				body.show_act(act if p.alive else 0, clock)
+			elif key == "koshen":
+				body.show_act(slot, phase, t, DT, false)
+			elif key == "moda":
+				body.show_act(slot, phase, t, DT, how.get("shown", 0))
+			else:
+				body.show_act(slot, phase, t, DT)
+			clock += 1.0
+			var focus := p.position + Vector3(0, hero.body_height * 0.5 + (0.0 if y < 2.0 else 0.0), 0)
+			for i in cameras.size():
+				var c := cameras[i]
+				var b := p.view.global_basis if single and not m in ["turn"] else Basis.IDENTITY
+				match angles[i]:
+					"own": c.global_transform = p.head.global_transform
+					"side": c.look_at_from_position(focus + b * Vector3(5.0, 0.35, 0), focus)
+					"front": c.look_at_from_position(focus + b * Vector3(-1.6, 0.35, -4.7), focus)
+					"rear": c.look_at_from_position(focus + b * Vector3(2.6, 0.7, 4.3), focus)
+					"close": c.look_at_from_position(focus + b * Vector3(-1.3, 0.75, -2.0), focus + Vector3(0, hero.body_height * 0.32, 0))
+			await process_frame
+			if not own:
+				_feet(feet, p, frame >= lead)
+			if dump and frame >= lead and (frame - lead) % every == 0:
+				var eyes := {}
+				for i in cameras.size():
+					eyes[angles[i]] = [cameras[i].global_transform, cameras[i].fov]
+				dump.picture(p, ("own-" if own else "") + m, eyes, "%.2f" % ((frame - lead) * DT))
+			if frame >= lead and (frame - lead) % (every if not single else 2) == 0 and not headless:
+				await RenderingServer.frame_post_draw
+				for i in views.size():
+					var img := views[i].get_texture().get_image()
+					if single:
+						img.save_jpg(folder.path_join("%s-%s-%04d.jpg" % [key, m, (frame - lead) / 2]), 0.9)
+					else:
+						shots[i].append(img)
+			frame += 1
+	var line := "%s %s %s" % ["FEET", key, m]
+	var total := 0.0
+	var steps := 0
+	var worst := 0.0
+	for s: String in feet:
+		total += feet[s].slid
+		steps += feet[s].steps
+		worst = maxf(worst, feet[s].worst)
+	if not own:
+		print("%s  slide per step %.1f cm, worst %.1f cm, steps %d%s" % [line, total * 100.0 / maxf(1, steps), worst * 100.0, steps, _planted(feet)])
+	if not single and not headless and shots[0]:
+		var cols := int(opts.cols)
+		var size: Vector2i = shots[0][0].get_size()
+		var rows := ceili(shots[0].size() / float(cols))
+		var sheet := Image.create(size.x * cols, size.y * rows * shots.size(), false, shots[0][0].get_format())
+		for i in shots.size():
+			for k in shots[i].size():
+				sheet.blit_rect(shots[i][k], Rect2i(Vector2i.ZERO, size), Vector2i(k % cols * size.x, (k / cols * shots.size() + i) * size.y))
+		sheet.save_jpg(folder.path_join("%s-%s%s.jpg" % [key, "own-" if own else "", m]), 0.9)
+	if "won" in body:
+		body.won = -1
+	p.queue_free()
+	await process_frame
+
+
+## How far a foot moves from where it was put down until it is lifted again.
+func _planted(feet: Dictionary) -> String:
+	if feet.R.f == null:
+		return ""
+	return ", while planted %.1f cm in %d" % [(feet.R.drift + feet.L.drift) * 100.0 / maxf(1, feet.R.downs + feet.L.downs), feet.R.downs + feet.L.downs]
+
+
+## The ball of a foot, counted from its bone.
+func _ball(f: Dictionary) -> Vector3:
+	var flat: Transform3D = f.f_rest
+	return flat.affine_inverse() * (flat.origin - (f.f.ankle as Vector3))
+
+
+func _feet(feet: Dictionary, p: Node3D, count: bool) -> void:
+	for s: String in feet:
+		var f: Dictionary = feet[s]
+		var pose: Transform3D = f.at.global_transform
+		if f.f != null:
+			if f.ball_at == Vector3.INF: # the ball of the foot, on the foot
+				f.ball_at = _ball(f)
+			var ball: Vector3 = pose * (f.ball_at as Vector3)
+			if f.f.down and f.stood and count:
+				f.drift += Vector2(ball.x - f.ball.x, ball.z - f.ball.z).length()
+			if f.f.down and not f.stood:
+				f.downs += int(count)
+			f.stood = f.f.down
+			f.ball = ball
+		var toe: Vector3 = pose * f.toe
+		var heel: Vector3 = pose * f.heel
+		var low := toe if toe.y < heel.y else heel
+		var down := low.y < 0.03 and p.position.y < 0.01
+		if down and f.down and count:
+			# the part that is on the floor: whichever of the two moved least while both are near it
+			var by := Vector2(low.x - (f.toe_was if toe.y < heel.y else f.heel_was).x, low.z - (f.toe_was if toe.y < heel.y else f.heel_was).z).length()
+			f.slid += by
+			f.this += by
+			f.worst = maxf(f.worst, f.this)
+		if down and not f.down:
+			f.steps += int(count)
+			f.this = 0.0
+		f.down = down
+		f.toe_was = toe
+		f.heel_was = heel

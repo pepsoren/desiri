@@ -1,0 +1,370 @@
+class_name RoundRules
+extends RefCounted
+## The whole round, vote to match end. No nodes, no timers; the caller steps it.
+## players entries: {id, crew, pos (feet), alive, bot (optional, default false),
+## aboard (optional, default false): stands on the cart, so they are at it however it tilts,
+## under (optional, default false): shut in under a bell, so they count for nobody at the point or the cart}
+
+enum Phase { VOTE, PLAY, RESULT, MATCH_END }
+const EPS := 0.00001
+
+var phase: Phase = Phase.VOTE
+var time_left := Tuning.VOTE_TIME
+var round_number := 1
+var scores: Array[int] = [0, 0]
+
+var routes: Array[int] = [-1, -1] # secret: use public_state()
+var holder := -1
+var first_captor := -1
+var capture_crew := -1
+var capture := 0.0 # 0..1
+var steal := 0.0 # 0..1
+var path_crew := -1 # whose route the cart is on
+var cart_s := 0.0 # metres along that route from the point
+var cart_pos := Vector3(0, MapData.POINT_H, 0) # floor point under the cart
+var cart_body := Vector3.INF # where people see and touch it, a moment behind; INF: at cart_pos
+var cart_moving := false
+var result := {} # {winner (-1 none), points: [a, b], reason}
+var match_winner := -1
+var events: Array[Dictionary] = [] # server side; drain with take_events()
+
+var _votes: Array[Dictionary] = [{}, {}] # per crew: id -> {route, bot}
+var _players: Array = []
+var _revealed: Array[bool] = [false, false]
+var _rng: Array[RandomNumberGenerator] = [] # one per crew so votes never affect each other
+
+
+func _init(seed_value: int = -1) -> void:
+	var base := RandomNumberGenerator.new()
+	if seed_value < 0:
+		base.randomize()
+	else:
+		base.seed = seed_value
+	for c in 2:
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([base.randi(), base.randi(), c])
+		_rng.append(r)
+	_start_vote()
+
+
+func take_events() -> Array[Dictionary]:
+	var out := events.duplicate()
+	events.clear()
+	return out
+
+
+func cast_vote(id: int, crew: int, route: int, bot := false) -> void:
+	if phase != Phase.VOTE or crew < 0 or crew > 1 or route < 0 or route >= MapData.route_count():
+		return
+	_votes[1 - crew].erase(id)
+	_votes[crew][id] = {"route": route, "bot": bot}
+
+
+## Everyone who has a say has had it: no more than `seconds` to go of a vote or of a match's end.
+func hurry(seconds: float) -> void:
+	if phase == Phase.VOTE or phase == Phase.MATCH_END:
+		time_left = minf(time_left, seconds)
+
+
+func has_voted(id: int, crew: int) -> bool:
+	return _votes[crew].has(id)
+
+
+func step(dt: float, players: Array) -> void:
+	_players = players
+	cart_moving = false
+	var t := minf(dt, time_left)
+	time_left -= t
+	var expired := time_left <= EPS
+	match phase:
+		Phase.VOTE:
+			if expired:
+				_start_play()
+		Phase.PLAY:
+			if holder < 0:
+				_step_capture(t)
+			else:
+				_step_cart(t)
+			if holder >= 0 and path_crew == holder and cart_s >= _length(path_crew) - 0.001:
+				_end_round(holder, Tuning.POINTS_DELIVERED, "delivered")
+			elif expired:
+				_end_round(first_captor, Tuning.POINTS_TIMEOUT, "time")
+		Phase.RESULT:
+			if expired:
+				_after_result()
+		Phase.MATCH_END:
+			if expired:
+				scores = [0, 0]
+				match_winner = -1
+				round_number = 1
+				events.append({"type": "match_start"})
+				_start_vote()
+
+
+func respawn_points(crew: int) -> PackedVector3Array:
+	if not tunnels_open(crew):
+		return MapData.base_spawns(crew)
+	return MapData.tunnel_spots(holder, respawn_room(crew))
+
+
+## The tunnel room `crew` comes back in: the one for where the cart is, or of two whichever has fewer enemies
+## near its doors. Only while tunnels_open(crew).
+func respawn_room(crew: int) -> int:
+	var rooms := MapData.rooms_for(routes[path_crew], cart_s)
+	if rooms.size() == 1:
+		return rooms[0]
+	var near: Array[int] = [0, 0]
+	var closest: Array[float] = [INF, INF]
+	for room in 2:
+		for door in MapData.room_doors(holder, room):
+			for p: Dictionary in _players:
+				if p.alive and p.crew != crew:
+					var d: float = (p.pos as Vector3).distance_to(door.out)
+					closest[room] = minf(closest[room], d)
+					near[room] += int(d <= Tuning.TUNNEL_ENEMY_RADIUS)
+	# Fewer enemies near; if level, the one whose nearest enemy is farther.
+	var south := near[1] < near[0] or (near[1] == near[0] and closest[1] > closest[0])
+	return MapData.Room.SOUTH if south else MapData.Room.NORTH
+
+
+## The door to leave by right now: fewest enemies near it and in sight of it, then nearest the cart.
+func best_door(crew: int, room: int) -> int:
+	var best := 0
+	var score := INF
+	var doors := MapData.room_doors(holder, room)
+	for i in doors.size():
+		var out: Vector3 = doors[i].out
+		var threat := 0
+		for p: Dictionary in _players:
+			if not p.alive or p.crew == crew:
+				continue
+			var d: float = (p.pos as Vector3).distance_to(out)
+			threat += int(d <= Tuning.TUNNEL_ENEMY_RADIUS)
+			if d <= Tuning.TUNNEL_SIGHT_RADIUS and not MapData.segment_blocked(
+					(p.pos as Vector3) + Vector3(0, Tuning.PLAYER_EYE, 0), out + Vector3(0, 1.2, 0)):
+				threat += 1
+		var s := threat * 1000.0 + MapData.door_way(holder, room, i, routes[path_crew], cart_s)
+		if s < score:
+			score = s
+			best = i
+	return best
+
+
+## True when `crew` respawns at tunnels near the cart.
+func tunnels_open(crew: int) -> bool:
+	if phase != Phase.PLAY or holder < 0 or crew == holder or not MapData.has_rooms():
+		return false
+	var out := -cart_pos.x if holder == 0 else cart_pos.x
+	return out > Tuning.TUNNEL_LINE_X
+
+
+## Everything `crew` is allowed to know. Safe to send to its clients.
+func public_state(crew: int) -> Dictionary:
+	var enemy := 1 - crew
+	var my_votes := {}
+	for id: int in _votes[crew]:
+		my_votes[id] = _votes[crew][id].route
+	var xform := Transform3D(Basis.looking_at(Vector3.LEFT), cart_pos)
+	var progress := 0.0
+	if path_crew >= 0:
+		xform = MapData.cart_pose(_path(path_crew), cart_s)
+		progress = cart_s / _length(path_crew)
+	return {
+		"phase": phase,
+		"time_left": time_left,
+		"round": round_number,
+		"scores": scores.duplicate(),
+		"doors_open": phase != Phase.VOTE,
+		"my_votes": my_votes,
+		"my_route": routes[crew],
+		"enemy_route": routes[enemy] if _revealed[enemy] else -1,
+		"holder": holder,
+		"holder_route": routes[holder] if holder >= 0 else -1,
+		"first_captor": first_captor,
+		"capture_crew": capture_crew,
+		"capture": capture,
+		"steal": steal,
+		"cart_pos": cart_pos,
+		"cart_xform": xform,
+		"cart_moving": cart_moving,
+		"fought": holder >= 0 and _at_cart(holder) > 0 and _at_cart(1 - holder) > 0,
+		"path_crew": path_crew,
+		"progress": progress,
+		"tunnels_open": tunnels_open(crew),
+		"enemy_tunnels_open": tunnels_open(enemy),
+		"result": result.duplicate(true),
+		"match_winner": match_winner,
+	}
+
+
+# --- test help (server started with --test) ---
+
+func debug_skip_vote() -> void:
+	if phase == Phase.VOTE:
+		_start_play()
+
+
+## Give `crew` the cart at `fraction` of its own route.
+func debug_set_cart(crew: int, fraction: float) -> void:
+	debug_skip_vote()
+	_take(crew)
+	path_crew = crew
+	cart_s = clampf(fraction, 0.0, 1.0) * _length(crew)
+	cart_pos = MapData.path_point(_path(crew), cart_s)
+
+
+# --- internals ---
+
+func _path(crew: int) -> PackedVector3Array:
+	return MapData.route_path(crew, routes[crew])
+
+
+func _length(crew: int) -> float:
+	return MapData.route_length(routes[crew])
+
+
+func _start_vote() -> void:
+	phase = Phase.VOTE
+	time_left = Tuning.VOTE_TIME if round_number == 1 else Tuning.VOTE_TIME_LATER
+	routes = [-1, -1]
+	_revealed = [false, false]
+	_votes = [{}, {}]
+	holder = -1
+	first_captor = -1
+	capture_crew = -1
+	capture = 0.0
+	steal = 0.0
+	path_crew = -1
+	cart_s = 0.0
+	cart_pos = Vector3(0, MapData.POINT_H, 0)
+	result = {}
+	events.append({"type": "vote_start"})
+
+
+func _start_play() -> void:
+	for c in 2:
+		routes[c] = _tally(c)
+	phase = Phase.PLAY
+	time_left = Tuning.PLAY_TIME
+	events.append({"type": "play_start"})
+
+
+func _tally(crew: int) -> int:
+	var has_human := false
+	for p: Dictionary in _players:
+		if p.crew == crew and not p.get("bot", false) \
+				and not (_votes[crew].has(p.id) and _votes[crew][p.id].bot):
+			has_human = true
+	for v: Dictionary in _votes[crew].values():
+		if not v.bot:
+			has_human = true
+	var counts: Array[int] = []
+	counts.resize(MapData.route_count())
+	for v: Dictionary in _votes[crew].values():
+		if not (v.bot and has_human):
+			counts[v.route] += 1
+	var best: int = counts.max()
+	var tied: Array[int] = []
+	for r in counts.size():
+		if counts[r] == best:
+			tied.append(r)
+	return tied[_rng[crew].randi_range(0, tied.size() - 1)]
+
+
+func _at_cart(crew: int) -> int:
+	var n := 0
+	var cart := cart_body if cart_body != Vector3.INF else cart_pos
+	for p: Dictionary in _players:
+		if p.alive and p.crew == crew and not p.get("under", false) and not MapData.in_own_room(crew, p.pos): # no help from safety
+			var d: Vector3 = p.pos - cart
+			if p.get("aboard", false) or Vector2(d.x, d.z).length() <= Tuning.CART_REACH and absf(d.y) <= Tuning.CART_REACH_HEIGHT:
+				n += 1
+	return n
+
+
+func _step_capture(t: float) -> void:
+	var on: Array[int] = [0, 0]
+	for p: Dictionary in _players:
+		var pos: Vector3 = p.pos
+		if p.alive and not p.get("under", false) and MapData.on_point(pos):
+			on[p.crew] += 1
+	if on[0] > 0 and on[1] > 0:
+		return
+	if on[0] == 0 and on[1] == 0:
+		capture = maxf(capture - t / Tuning.CAPTURE_DRAIN_TIME, 0.0)
+		if capture <= 0.0:
+			capture_crew = -1
+		return
+	var crew := 0 if on[0] > 0 else 1
+	var rate := Tuning.CAPTURE_SPEEDS[mini(on[crew], Tuning.CAPTURE_SPEEDS.size()) - 1] / Tuning.CAPTURE_TIME
+	if capture_crew >= 0 and capture_crew != crew and capture > 0.0:
+		capture = maxf(capture - rate * t, 0.0) # take down the other crew's bar first
+		return
+	capture_crew = crew
+	capture += rate * t
+	if capture >= 1.0 - EPS:
+		_take(crew)
+		first_captor = crew
+		events.append({"type": "captured", "crew": crew})
+
+
+func _take(crew: int) -> void:
+	holder = crew
+	_revealed[crew] = true
+	if first_captor < 0:
+		first_captor = crew
+	capture = 0.0
+	capture_crew = -1
+	steal = 0.0
+	if path_crew < 0 or cart_s <= 0.0:
+		path_crew = crew
+		cart_s = 0.0
+
+
+func _step_cart(t: float) -> void:
+	var friends := _at_cart(holder)
+	var enemies := _at_cart(1 - holder)
+	if enemies > 0 and friends == 0:
+		steal += t / Tuning.STEAL_TIME
+		if steal >= 1.0 - EPS:
+			_take(1 - holder)
+			events.append({"type": "stolen", "crew": holder})
+		return
+	steal = maxf(steal - t / Tuning.STEAL_DRAIN_TIME, 0.0)
+	if friends == 0 or enemies > 0:
+		return
+	var speed := _length(path_crew) / Tuning.HAUL_TIME
+	cart_moving = true
+	if path_crew == holder:
+		cart_s = minf(cart_s + speed * t, _length(path_crew))
+	else: # a stolen cart goes back to the point first
+		cart_s -= speed * t
+		if cart_s <= 0.0:
+			path_crew = holder
+			cart_s = 0.0
+	cart_pos = MapData.path_point(_path(path_crew), cart_s)
+
+
+func _end_round(winner: int, points: int, reason: String) -> void:
+	var gained: Array[int] = [0, 0]
+	if winner >= 0:
+		gained[winner] = points
+		scores[winner] += points
+	result = {"winner": winner, "points": gained, "reason": reason}
+	phase = Phase.RESULT
+	time_left = Tuning.RESULT_TIME
+	cart_moving = false
+	events.append({"type": "delivered" if reason == "delivered" else "time_up", "crew": winner})
+	events.append({"type": "round_end", "winner": winner, "points": gained.duplicate(), "reason": reason})
+
+
+func _after_result() -> void:
+	for c in 2:
+		if scores[c] >= Tuning.SCORE_TO_WIN:
+			match_winner = c
+			phase = Phase.MATCH_END
+			time_left = Tuning.MATCH_END_TIME
+			events.append({"type": "match_end", "winner": c})
+			return
+	round_number += 1
+	_start_vote()

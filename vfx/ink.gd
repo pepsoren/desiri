@@ -1,0 +1,34 @@
+extends RefCounted
+## Whose colour is whose. The shaders make the pale heart and the dark edge from the one colour given.
+
+const Look := preload("res://ui/look.gd")
+
+const SUNDAY := Color("f3e3c4") # warm white, never amber
+const SUNDAY_DEEP := Color("5b6fd6") # the navy of the vest, where it shines
+const INES := Color("ff62b8")
+const INES_PALE := Color("ffc9ea")
+const MERJENSY := Color("3df07c")
+const MERJENSY_PALE := Color("c9ffd9")
+const KOSHEN := Color("9a6cf0")
+const BONE := Color("e9e2d2")
+const MORRA := Color("7cc8ff")
+const MORRA_PALE := Color("d4f1ff")
+const CLOTH := Color("efe9d8")
+const MODA := Color("d6f27a") # pale lime, all of his
+const REVA := preload("res://abilities/reva_blade.gd").COLOR
+
+const DUST := Color("7d847b")
+const STONE := Color("938c80")
+const WATER := Color("a8e0d6")
+const IRON := Color("8a8790")
+const CART := Color("ffb02e") # the cart alone
+const DAZED := Color("b48cff")
+
+
+static func side(mine: bool) -> Color:
+	return Look.side(mine)
+
+
+## Of player `p`, as whoever sits here sees them.
+static func of(p: Node) -> Color:
+	return Look.side(p.friendly or p.is_local)

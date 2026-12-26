@@ -1,0 +1,125 @@
+extends Node
+## Turns mouse and keys into commands for the player at this machine.
+
+const Command := preload("res://net/command.gd")
+const Binds := preload("res://player/binds.gd")
+const Kit := preload("res://abilities/kit.gd")
+
+var player: Node
+var sensitivity := 0.0022 # radians per mouse count
+var aim_sensitivity := 1.0 ## Times that, while an aimed ability is held.
+var invert := Vector2(1, 1) # -1 on an axis turns it round
+var aim_toggle := false ## Aimed abilities: one press to aim, the next to let go.
+var enabled := true ## False while a menu is open: the player stands still.
+var look_always := false ## Tests: a machine without a screen cannot capture the mouse.
+
+var _jump := false
+var _fire := false
+var _reload := false
+var _taps := 0 # ability keys pressed since the last tick, so a tap shorter than one still counts
+var _latched := 0 # ability keys held down by a toggle
+var _shot: Array = [] # the picture at the moment of the click, so a click lands where it was aimed
+var _keys := {} # action -> command bit, for the hero being played
+var _hero := ""
+
+
+## Which key presses what is the hero's: taken again whenever they change.
+func _mind_hero() -> void:
+	if player.hero.key != _hero:
+		_hero = player.hero.key
+		rebind()
+
+
+func rebind() -> void:
+	_keys = Binds.buttons(_hero)
+	Binds.apply(_hero)
+	_latched = 0
+
+
+## The slot this command bit presses, if it is one that is aimed while held and thrown on letting go; -1.
+func _aimed(bit: int) -> int:
+	var slot := Kit.BUTTONS.find(bit)
+	return slot if slot >= 0 and player.hero.abilities[slot] and player.hero.abilities[slot].on_release else -1
+
+
+func _aiming() -> bool:
+	for slot: int in player.hero.used:
+		if player.hero.abilities[slot].on_release and player.kit.held >> slot & 1:
+			return true
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not enabled:
+		return
+	_mind_hero()
+	if event is InputEventMouseMotion:
+		if look_always or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			# counts of the mouse itself: the same turn whatever the window or the resolution
+			var by: Vector2 = event.screen_relative * invert * sensitivity * (aim_sensitivity if _aiming() else 1.0)
+			player.look.x = wrapf(player.look.x - by.x, -PI, PI)
+			player.look.y = clampf(player.look.y - by.y, -PI / 2, PI / 2)
+		return
+	# apart, not one or the other: a key may be bound twice, and a wheel step is over at once
+	if event.is_action_pressed("jump"):
+		_jump = true
+	if event.is_action_pressed("reload"):
+		_reload = true
+	if event.is_action_pressed("fire"):
+		_fire = true
+		_shot = [player.look, player.drawn_tick, player.drawn_frac]
+	for action: String in _keys:
+		if event.is_action_pressed(action):
+			_press(_keys[action])
+
+
+func _press(bit: int) -> void:
+	var slot := _aimed(bit) if aim_toggle else -1
+	if slot >= 0 and _latched & bit:
+		_latched &= ~bit # let go: it is thrown
+	elif slot >= 0 and player.kit.can_use(slot):
+		_latched |= bit
+	else:
+		_taps |= bit
+
+
+func fill(_player: Node, c: Command) -> void:
+	_mind_hero()
+	c.yaw = player.look.x
+	c.pitch = player.look.y
+	if not enabled or not player.alive:
+		_latched = 0
+	if not enabled:
+		_jump = false
+		_fire = false
+		_reload = false
+		_taps = 0
+		return
+	c.set_direction(Input.get_vector("move_left", "move_right", "move_forward", "move_back"))
+	if _jump or Input.is_action_pressed("jump"):
+		c.buttons |= Command.JUMP
+	if _fire or Input.is_action_pressed("fire"):
+		c.buttons |= Command.FIRE
+	if _reload or Input.is_action_pressed("reload"):
+		c.buttons |= Command.RELOAD
+	c.buttons |= _taps
+	for action: String in _keys:
+		var bit: int = _keys[action]
+		var slot := _aimed(bit) if aim_toggle else -1
+		if slot < 0:
+			if Input.is_action_pressed(action):
+				c.buttons |= bit
+		elif _latched & bit:
+			if player.kit.phase[slot] != Kit.Phase.READY or not player.kit.can_use(slot): # gone off or taken away
+				_latched &= ~bit
+			else:
+				c.buttons |= bit
+	_taps = 0
+	if _fire:
+		c.yaw = _shot[0].x
+		c.pitch = _shot[0].y
+		c.view = _shot[1]
+		c.frac = _shot[2]
+	_jump = false
+	_fire = false
+	_reload = false

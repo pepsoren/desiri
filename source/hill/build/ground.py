@@ -1,0 +1,140 @@
+"""The ground as columns: shapes are painted one over the other, every patch of plan then knows what is solid above it, and walls stand exactly where that changes."""
+import numpy as np, shapely, shapely.geometry as G, shapely.affinity as A, sys
+from kit import *
+sys.path.insert(0, '~/projects/hero-shooter/mockups/maps2'); from aerial import smooth, box, ring
+HALF = G.box(-100, -70, 0, 70); VOID = -40.
+class Along:
+    """height along a way: pts (x, y, height)"""
+    def __init__(s, pts, n=10):
+        q = np.array(pts, float); s.p = smooth(q[:, :2], n=n) if len(q) > 2 else np.array([q[0, :2] + (q[1, :2] - q[0, :2]) * t for t in np.linspace(0, 1, 9)]); h = np.interp(np.linspace(0, len(q) - 1, len(s.p)), np.arange(len(q)), q[:, 2]); s.h = h; s.cum = np.r_[0, np.cumsum(np.hypot(*np.diff(s.p, axis=0).T))]
+    def at(s, P):
+        a, b = s.p[:-1], s.p[1:]; d = b - a; l2 = (d * d).sum(1); P = np.atleast_2d(P); t = np.clip(((P[:, None] - a) * d).sum(-1) / l2, 0, 1); D = np.linalg.norm(P[:, None] - a - t[..., None] * d, axis=-1); i = D.argmin(1); k = np.arange(len(P)); return s.cum[i] + t[k, i] * np.sqrt(l2[i]), D[k, i]
+    def __call__(s, P): return np.interp(s.at(P)[0], s.cum, s.h)
+    def poly(s, w, flat=True): return G.LineString(s.p).buffer(w / 2, cap_style='flat' if flat else 'round', join_style='round', quad_segs=4)
+    def pt(s, d): return np.array([np.interp(d, s.cum, s.p[:, 0]), np.interp(d, s.cum, s.p[:, 1])])
+    def side(s, d, off): t = s.pt(min(d + .3, s.cum[-1])) - s.pt(max(d - .3, 0)); t /= np.hypot(*t); return s.pt(d) + off * np.array([-t[1], t[0]]), t
+    def cuts(s, w, step=1.5):
+        out = []
+        for d in np.arange(step, s.cum[-1], step): (a, t), (b, _) = s.side(d, w / 2 + .3), s.side(d, -w / 2 - .3); out.append(G.LineString([a, b]))
+        return out
+class Up:
+    def __init__(s, f, d): s.f, s.d = f, d
+    def __call__(s, P): return s.f(P) + s.d
+class Flat:
+    def __init__(s, h): s.h = h
+    def __call__(s, P): return np.full(len(P), float(s.h))
+class Turned:
+    def __init__(s, f): s.f = f
+    def __call__(s, P): return s.f(-np.asarray(P))
+class Line:
+    """straight slope: height a at point p, b at point q, level beyond"""
+    def __init__(s, p, a, q, b): s.p, s.q, s.a, s.b = np.array(p, float), np.array(q, float), a, b
+    def __call__(s, P): d = s.q - s.p; t = np.clip(((np.asarray(P) - s.p) @ d) / (d @ d), 0, 1); return s.a + (s.b - s.a) * t
+class Blend:
+    """height f until point p, then over `l` metres along d into g"""
+    def __init__(s, f, g, p, d, l): s.f, s.g, s.p, s.d, s.l = f, g, np.array(p, float), np.array(d, float), l
+    def __call__(s, P): t = np.clip(((np.asarray(P) - s.p) @ s.d) / s.l, 0, 1); return s.f(P) * (1 - t) + s.g(P) * t
+fn = lambda h: h if callable(h) else Flat(h)
+class Plan:
+    def __init__(s): s.ops = []; s.extra = []
+    def _p(s, p): p = p if hasattr(p, 'geom_type') else G.Polygon(p); return shapely.set_precision(shapely.make_valid(p), .002)
+    def put(s, kind, p, top=None, bot=None, mat='pave', side='block', cuts=(), one=False, tag=''):
+        p = s._p(p)
+        for k in ((0,) if one else (0, 1)):
+            q = A.rotate(p, 180, origin=(0, 0)) if k else p; f = lambda h: None if h is None else Turned(fn(h)) if k else fn(h)
+            if not q.intersects(HALF): continue
+            s.ops.append(dict(kind=kind, p=q, top=f(top), bot=f(bot), mat=mat, side=side, tag=tag)); s.extra += [A.rotate(c, 180, origin=(0, 0)) if k else c for c in cuts]
+    def ground(s, p, h, mat, side='block', **k): s.put('ground', p, h, None, mat, side, **k)
+    def add(s, p, b, t, mat='pave', side='block', **k): s.put('add', p, t, b, mat, side, **k)
+    def lift(s, p, d, mat='pave', side='block', **k): s.put('lift', p, d, None, mat, side, **k)
+    def dig(s, p, b, t, mat='pave', side='room', **k): s.put('dig', p, t, b, mat, side, **k)
+    def road(s, pts, w, mat, side='block', lift=0, flat=True, kind='ground', **k): f = Along(pts); s.put(kind, f.poly(w, flat), Up(f, lift) if lift else f, None, mat, side, cuts=f.cuts(w), **k); return f
+    def build(s, log=print):
+        L = [shapely.boundary(o['p']) for o in s.ops] + [c for c in s.extra if c.intersects(HALF)] + [shapely.boundary(HALF)]; net = shapely.unary_union(L, grid_size=.002); net = shapely.intersection(net, HALF, grid_size=.002); faces = [f for f in shapely.get_parts(shapely.polygonize([net])) if f.area > 4e-4]
+        faces = [f for f in faces if f.representative_point().x < 0]; pts = np.array([f.representative_point().coords[0] for f in faces]); tree = shapely.STRtree([o['p'] for o in s.ops]); hit = {}
+        i, j = tree.query(shapely.points(pts), predicate='within'); 
+        for a, b in zip(i, j): hit.setdefault(a, []).append(b)
+        s.faces = []; s.floor = {}
+        for k, f in enumerate(faces):                         # its column: [bottom fn or None, top fn, op of the top, op of the bottom]
+            col = []; x = pts[k][None]; v = lambda g: VOID if g is None else float(g(x)[0])
+            for q in sorted(hit.get(k, [])):
+                o = s.ops[q]
+                if o['kind'] == 'ground':
+                    if o['mat'] != 'none': s.floor[k] = (o['top'], o)
+                    col = [[None, o['top'], o, o]]
+                elif o['kind'] == 'lift':
+                    if col: d = o['top'](x)[0]; col[-1] = [col[-1][0], Up(col[-1][1], d), o, col[-1][3]]
+                elif o['kind'] == 'add':
+                    b, t = v(o['bot']), v(o['top']); new = [o['bot'], o['top'], o, o]; out = []
+                    for c in col:
+                        cb, ct = v(c[0]), v(c[1])
+                        if ct < b - .01 or cb > t + .01: out.append(c)
+                        else:
+                            if cb < v(new[0]): new[0], new[3] = c[0], c[3]
+                            if ct > v(new[1]): new[1], new[2] = c[1], c[2]
+                    col = sorted(out + [new], key=lambda c: v(c[0]))
+                elif o['kind'] == 'dig':
+                    b, t = v(o['bot']), v(o['top']); out = []
+                    for c in col:
+                        cb, ct = v(c[0]), v(c[1])
+                        if ct <= b or cb >= t: out.append(c); continue
+                        if ct > t + .15: 
+                            if cb < b: out.append([c[0], o['bot'], o, c[3]])
+                            out.append([o['top'], c[1], c[2], o])
+                        else: out.append([c[0], o['bot'], o, c[3]]) if o.get('tag') == 'open' or ct > b else out.append(c)
+                    col = out
+            s.faces.append((f, col))
+        E = {}
+        for k, (f, _) in enumerate(s.faces):
+            f = G.polygon.orient(f)
+            for rg in (f.exterior, *f.interiors):
+                c = [tuple(q) for q in np.round(np.array(rg.coords), 4)]
+                for a, b in zip(c, c[1:]):
+                    if a != b: E.setdefault((a, b) if a < b else (b, a), []).append((k, a < b))
+        s.walls = []; s.odd = 0
+        for (a, b), us in E.items():
+            if max(a[0], b[0]) > -1e-3: continue               # the seam with the other half
+            P = np.array([a, b]); us = us + [(None, not us[0][1])] if len(us) == 1 else us; s.odd += len(us) > 2
+            for (k, fwd), (m, _) in ((us[0], us[1]), (us[1], us[0])):
+                if k is None: continue
+                A_, B_ = s.faces[k][1], [] if m is None else s.faces[m][1]; d = P[1] - P[0]; n = np.array([d[1], -d[0]]) / np.hypot(*d) * (1 if fwd else -1)     # outward from a ring going round to the left
+                ev = lambda g: np.full(2, VOID) if g is None else g(P)
+                for c in A_:
+                    parts = [(ev(c[0]), ev(c[1]), True)]
+                    for q in B_:
+                        qb, qt = ev(q[0]), ev(q[1]); new = []
+                        for lo, hi, top in parts: new += [(lo, np.minimum(hi, qb), top and not (qb < hi).any()), (np.maximum(lo, qt), hi, top)]
+                        parts = new
+                    for lo, hi, top in parts:
+                        hi = np.maximum(hi, lo)
+                        if (hi - lo).max() > .012: s.walls.append(dict(p=P if fwd else P[::-1], lo=lo if fwd else lo[::-1], hi=hi if fwd else hi[::-1], n=n, op=c[2] if top else c[3] if False else c[2], top=top, face=k, beyond=m))
+        log('faces', len(s.faces), 'walls', len(s.walls), 'odd', s.odd); return s
+    def height(s, x, y, under=None):
+        """top of the ground at a point (either half); under: the highest floor not above this"""
+        if x > 0: x, y = -x, -y
+        if not hasattr(s, '_t'): s._t = shapely.STRtree([f for f, _ in s.faces])
+        i = s._t.query(G.Point(x, y), predicate='intersects')
+        if not len(i): return None
+        h = [float(c[1](np.array([[x, y]]))[0]) for c in s.faces[i[0]][1]]; h = [v for v in h if under is None or v <= under]; return max(h) if h else None
+    def bare(s, x, y):
+        """the ground itself, None where something stands on it or it has been built over"""
+        if x > 0: x, y = -x, -y
+        if not hasattr(s, '_t'): s._t = shapely.STRtree([f for f, _ in s.faces])
+        i = s._t.query(G.Point(x, y), predicate='intersects')
+        if not len(i) or i[0] not in s.floor or s.faces[i[0]][1][-1][2]['kind'] == 'add' or s.faces[i[0]][1][-1][2]['mat'] == 'none' and s.faces[i[0]][1][-1][2]['kind'] != 'lift': return None
+        return float(s.floor[i[0]][0](np.array([[x, y]]))[0])
+    def solid(s):
+        """triangles you can touch: plan heights, both halves"""
+        out = []
+        P3 = lambda p, h: np.c_[p[:, 0], h - OFF, p[:, 1]]
+        for f, col in s.faces:
+            T = tri2(f)
+            if not len(T) or not col: continue
+            p = T.reshape(-1, 2)
+            for c in col:
+                for g, up in ((c[1], 1), (c[0], -1)):
+                    if g is None: continue
+                    V = P3(p, g(p)).reshape(-1, 3, 3); n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])[:, 1] * up < 0; V[n] = V[n][:, ::-1]; out.append(V)
+        for w in s.walls:
+            a, b, c, d = P3(np.r_[w['p'], w['p'][::-1]], np.maximum(np.r_[w['lo'], w['hi'][::-1]], -14)); q = np.array([[a, b, c], [a, c, d]]); n = np.cross(b - a, c - a) + np.cross(c - a, d - a); q = q if n @ np.array([w['n'][0], 0, w['n'][1]]) > 0 else q[:, ::-1]; out.append(q)
+        S = np.concatenate(out); ar = np.linalg.norm(np.cross(S[:, 1] - S[:, 0], S[:, 2] - S[:, 0]), axis=1); return S[ar > 1e-6]

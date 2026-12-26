@@ -1,0 +1,28 @@
+# ~/desiri/compose.yml on the home server. Its own container on its own network: it sees none of the
+# other services on that machine. 8810/udp is the only port open to others; 8811 is for Caddy alone.
+name: desiri
+services:
+  desiri:
+    container_name: desiri
+    build: ./app
+    image: desiri:latest
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:8810:8810/udp"
+      - "127.0.0.1:8811:8811/tcp"
+    environment:
+      # A page under tethr.lol with the newest build, once there is one: older games then link to it.
+      DESIRI_BUILD_URL: ""
+    user: "65532:65532"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777,noexec,nosuid,nodev
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2
+    mem_limit: 1g
+    memswap_limit: 1g
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
