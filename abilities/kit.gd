@@ -286,7 +286,9 @@ static func absent(act_byte: int) -> bool:
 	return act_byte & ACT_WHAT == ACT_UNDER or act_byte & ACT_WHAT == ACT_GONE
 
 
-func speed() -> float:
+## `legs` is what walking on the ground multiplies by (items), `rally` a friend's speed on top of that. A
+## burst of their own does not add to the rally: the bigger of the two counts.
+func speed(legs := 1.0, rally := 0.0) -> float:
 	var out := slow_to / 100.0 if status[SLOW] > 0 else 1.0
 	var faster := 1.0
 	for slot: int in hero.used:
@@ -294,7 +296,7 @@ func speed() -> float:
 			out *= hero.abilities[slot].windup_speed
 		elif phase[slot] == Phase.ACTIVE:
 			faster = maxf(faster, hero.abilities[slot].haste(self))
-	return out * faster
+	return out * maxf(faster * legs, legs + rally)
 
 
 ## Ends this ACTIVE ability at once, from inside a step.

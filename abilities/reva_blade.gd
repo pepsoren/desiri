@@ -156,7 +156,8 @@ static func turn(kit: RefCounted, far: float) -> void:
 	kit.memory[TURNED] = kit.memory[AGE]
 
 
-## What both sides know may stand in its way besides the map: bells and the cart. [metres or -1, bell or null]
+## What both sides know may stand in its way besides the map: bells, walls of light and the cart.
+## [metres or -1, the bell or wall, or null]
 func _stopped(p: Node, c: RefCounted, a: Vector3, b: Vector3) -> Array:
 	var out := [-1.0, null]
 	if p.cart:
@@ -168,6 +169,9 @@ func _stopped(p: Node, c: RefCounted, a: Vector3, b: Vector3) -> Array:
 			var d := Shape.cross_bell(a, b, t.pos, t.ability.thing_radius, t.ability.thing_height)
 			if d >= 0.0 and (out[0] < 0.0 or d < out[0]):
 				out = [d, t]
+		var screen: Array = p.things.screen(p.crew, a, b, c.tick, Cart.picture(c))
+		if screen[1] and (out[0] < 0.0 or screen[0] < out[0]):
+			out = screen
 	return out
 
 
@@ -203,7 +207,7 @@ func on_command(server: RefCounted, p: Node, c: RefCounted, _eye: Vector3) -> vo
 		elif met[0] < INF:
 			b = a + (b - a).normalized() * met[0]
 			stopped = met[1]
-			if met[1] in ["bell", "thing"]:
+			if met[1] in ["bell", "screen", "thing"]:
 				server.hurt_thing(met[2], damage, p)
 				log.things[met[2].id] = true
 			elif met[1] == "ring":
@@ -211,9 +215,13 @@ func on_command(server: RefCounted, p: Node, c: RefCounted, _eye: Vector3) -> vo
 			if met[1] != "cart" and is_out(p.kit):
 				turn(p.kit, take(p.kit, FROM).distance_to(b))
 				put(p.kit, AT, b)
-	else: # on the way back nothing turns it, but a bell it passes through is struck
-		for t: RefCounted in session.things.walls(tick):
-			if not log.things.has(t.id) and Shape.cross_bell(a, b, t.pos, t.ability.thing_radius, t.ability.thing_height) >= 0.0:
+	else: # on the way back nothing turns it, but a bell or wall it passes through is struck
+		var crossed: Array = session.things.walls(tick).filter(func(t: RefCounted) -> bool: return Shape.cross_bell(a, b, t.pos, t.ability.thing_radius, t.ability.thing_height) >= 0.0)
+		var screen: Array = session.things.screen(p.crew, a, b, tick, server.cart_seen(c))
+		if screen[1]:
+			crossed.append(screen[1])
+		for t: RefCounted in crossed:
+			if not log.things.has(t.id):
 				log.things[t.id] = true
 				server.hurt_thing(t, damage, p)
 	var done: Dictionary = log.back if m.back else log.out

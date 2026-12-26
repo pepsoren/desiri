@@ -19,7 +19,7 @@ const CORNER_HZ := 2500.0
 const CURVES := {
 	"hush": [1.5, 16.0, 6.0], "step": [2.5, 32.0, 5.0], "hit": [4.0, 42.0, 5.0], "act": [7.0, 48.0, 4.5],
 	"gun": [6.0, 110.0, 4.5], "warn": [10.0, 65.0, 4.0], "big": [10.0, 90.0, 4.5], "fall": [8.0, 80.0, 4.0], "ult": [11.0, 400.0, 6.2],
-	"cart": [5.0, 36.0, 5.0], "point": [9.0, 55.0, 4.0], "beam": [5.0, 45.0, 5.0], "hum": [1.5, 10.0, 6.0], "sail": [6.0, 32.0, 5.0], # the loops
+	"cart": [5.0, 36.0, 5.0], "point": [9.0, 55.0, 4.0], "beam": [5.0, 45.0, 5.0], "hum": [1.5, 10.0, 6.0], "sail": [6.0, 32.0, 5.0], "motor": [4.0, 34.0, 5.0], "blade": [3.5, 34.0, 5.5], # the loops
 }
 ## Reverb, by where the listener stands: [room_size, damping, predelay ms, hipass, wet near, mid, far]
 const ROOMS := {

@@ -36,4 +36,6 @@ func quiet(bits: int) -> bool:
 func sounds(was: int, now: int) -> PackedStringArray:
 	if now & SHOWN and not was & SHOWN and not now & HIDDEN:
 		return PackedStringArray([sound])
+	if was & SHOWN and not now & (SHOWN | HIDDEN):
+		return PackedStringArray(["reva_rush_end"])
 	return PackedStringArray()

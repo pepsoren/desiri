@@ -1,6 +1,6 @@
 extends "res://tests/abilities/shots.gd"
 ## Pictures of what Reva does, through his own eyes and through an enemy's, to screens/reva/. Needs a window:
-##   tools/window_m.sh 90 <log> --audio-driver Dummy res://tests/abilities/reva_shots.tscn [-- own | enemy]
+##   tools/window_m.sh 90 <log> --audio-driver Dummy res://tests/abilities/reva_shots.tscn [-- own | enemy | pick]
 
 const OUT := "res://screens/reva/"
 const Heroes := preload("res://heroes/list.gd")
@@ -13,6 +13,26 @@ func _save(shot: String) -> void:
 	await RenderingServer.frame_post_draw
 	screen.get_texture().get_image().save_png(OUT + shot + ".png")
 	print("saved ", shot)
+
+
+func _run() -> void:
+	if not "pick" in OS.get_cmdline_user_args():
+		super._run()
+		return
+	screen.size = Vector2i(1920, 1080) # the size the menus are drawn for
+	await get_tree().create_timer(1.0).timeout
+	main.ui.play(8937)
+	await get_tree().create_timer(1.0).timeout
+	await _ticks(120)
+	var pick: Control = main.ui._vote
+	pick.doors[R].pressed.emit()
+	await _ticks(30)
+	await _save("pick_01_doors")
+	pick.abilities_wanted.emit()
+	await _ticks(60)
+	await _save("pick_02_abilities")
+	Session.leave()
+	get_tree().quit()
 
 
 func _own_eyes(me: Player, foes: Array, mates: Array) -> void:

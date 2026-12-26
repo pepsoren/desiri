@@ -19,6 +19,7 @@ var stats := {rounds = 0, captured = 0, kept = 0, stolen = 0, steals = 0, thieve
 	nothing = 0, play_seconds = [], wins = [0, 0], points = [0, 0], deaths = 0, shots = 0,
 	still = 0.0, still_where = "", still_any = 0.0, tick_usec = 0.0, ticks = 0, errors = 0,
 	taken = [0, 0, 0], home = [0, 0, 0], first = [0, 0], # by route: the first captor's, and those it brought home by it
+	heroes = {}, # key -> [seconds alive in play, kills, deaths, longest it stood still by accident]
 	lives = [], point_kills = 0, balcony_kills = 0}
 
 var _steals := 0
@@ -110,7 +111,18 @@ func _on_death(victim: int, killer: int) -> void:
 		var at := k.global_position
 		if at.y > 2.5 and absf(at.x) < 14.5 and absf(at.z) > 9.4 and absf(at.z) < 15.0:
 			stats.balcony_kills += 1
+	if game.rules.phase == RoundRules.Phase.PLAY:
+		if k and k != v:
+			_hero(k)[1] += 1
+		if v:
+			_hero(v)[2] += 1
 	_end_life(victim, true)
+
+
+func _hero(p: Player) -> Array:
+	if not stats.heroes.has(p.hero.key):
+		stats.heroes[p.hero.key] = [0.0, 0, 0, 0.0]
+	return stats.heroes[p.hero.key]
 
 
 func _watch() -> void:
@@ -148,6 +160,8 @@ func _watch() -> void:
 		if args.verbose and (int(lost * 10.0) in [35, 60]):
 			print("STILL %.0f %s at %s wanting %s, seen %d ago, dest %s, path %d, round %d, cart %s at %s, velocity %s, %s, unstick %d, next %s%s, against %s" % [lost, b.crew_job, p.global_position, b.goal, tick - b._last_seen, b._dest, b._path.size(), b._round_way, Session.cart.at(tick).origin, Session.cart.at(tick).affine_inverse() * p.global_position, p.velocity, ["on the ground" if p.grounded else "in the air", "pulled" if p.pulled() else "", "under" if p.kit.under > 0 else "", "getting well" if tick < b._retreat_until else "", "ducked" if tick < b._duck_until else "", p.kit.status], b._unstick_until - tick, b._path.slice(0, 2), " jump" if b._leaps else "",
 					range(p.get_slide_collision_count()).map(func(n: int) -> String: return "%s %.2v" % [p.get_slide_collision(n).get_collider(), p.get_slide_collision(n).get_normal()])])
+		_hero(p)[0] += 0.1
+		_hero(p)[3] = maxf(_hero(p)[3], lost)
 		if lost > stats.still:
 			stats.still = lost
 			stats.still_where = "%s at (%.1f, %.1f, %.1f) wanting (%.1f, %.1f, %.1f)" % [b.crew_job, p.global_position.x, p.global_position.y, p.global_position.z, b.goal.x, b.goal.y, b.goal.z]

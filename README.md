@@ -18,7 +18,7 @@ A five against five first-person hero shooter that takes its time. Two crews of 
 3. Whoever takes it hauls the cart home. It only moves while someone is with it.
 4. The other crew can steal it and haul it to their side instead.
 
-First crew to five points wins. Bots fill the empty places.
+Taking the middle is one point at once, bringing the cart home makes it two. Stealing it and bringing it home is two for the thieves. First crew to five wins, on the spot. Bots fill the empty places.
 
 ## Heroes
 

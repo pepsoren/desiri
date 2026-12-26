@@ -30,8 +30,9 @@ const SHARED := {
 	"count_tick": [1, 0.0], "count_near": [1, 0.0], "count_3": [1, 0.0], "count_2": [1, 0.0], "count_1": [1, 0.0], "count_go": [1, 0.0],
 	"count_end": [1, 0.0], "count_back": [1, -4.0],
 	"shot": [4, 0.0],
+	"moda_wall_hit": [4, 0.0], "moda_wall_break": [1, 0.0], "moda_wall_gone": [1, 0.0],
 	"ring_hit": [4, 0.0], "bell_hit": [4, 0.0], "rubble_hit": [4, 0.0], "hole_knock": [2, 0.0], "ripple": [3, 0.0], "listen_ping": [1, 0.0],
-	"seen_through": [1, 0.0], # these seven: DRAWN
+	"seen_through": [1, 0.0], # these ten: DRAWN
 }
 const CALLS := ["captured_us", "captured_them", "stolen_us", "stolen_them", "tunnels", "round_won", "round_lost", "round_none", "match_won", "match_lost"]
 
@@ -65,9 +66,20 @@ const ALL := {
 	"ride_windup": [1, "warn", 0.0], "ride_up": [1, "act", 0.0],
 	"sail_crack": [1, "ult", 0.0], "sail_open": [1, "ult", -4.0],
 	"kite_snap": [1, "big", 0.0], "kite_up": [1, "act", 0.0],
+	# Reva
+	"reva_blade_throw": [5, "act", 0.0], "reva_blade_turn": [3, "act", 0.0], "reva_blade_catch": [4, "act", 0.0],
+	"reva_blade_hit": [4, "hit", 0.0], "reva_blade_wall": [4, "hit", 0.0],
+	"reva_dash": [1, "act", 0.0], "reva_rush": [1, "act", 0.0], "reva_rush_end": [1, "act", 0.0],
+	"reva_unseen_windup": [1, "warn", 0.0], "reva_unseen_end": [1, "big", 0.0],
+	# Moda; his shots are loops, see MODA_GUN
+	"moda_spin_up": [1, "warn", 0.0], "moda_spin_down": [1, "act", 0.0], "moda_fire_end": [3, "gun", 0.0], "moda_overheat": [1, "warn", 0.0],
+	"moda_shotgun_wind": [1, "warn", 0.0], "moda_shotgun": [1, "big", -1.0],
+	"moda_wall_slam": [1, "warn", 0.0], "moda_wall_up": [1, "big", 0.0], "moda_wall_hit": [4, "hit", 0.0],
+	"moda_wall_break": [1, "big", 0.0], "moda_wall_gone": [1, "act", 0.0],
+	"moda_rally_roar": [1, "ult", 0.0], "moda_rally_on": [1, "ult", 0.0],
 	# everyone
 	"fall_sunday": [1, "fall", 0.0], "fall_ines": [1, "fall", 0.0], "fall_koshen": [1, "fall", 0.0],
-	"fall_merjensy": [1, "fall", 0.0], "fall_morra": [1, "fall", 0.0], "fall_gun": [1, "fall", 0.0],
+	"fall_merjensy": [1, "fall", 0.0], "fall_morra": [1, "fall", 0.0], "fall_reva": [1, "fall", 0.0], "fall_moda": [1, "fall", 0.0], "fall_gun": [1, "fall", 0.0],
 	"near_miss": [5, "act", 0.0], "ult_ready": [1, "act", 0.0],
 	"step_heavy_stone": [6, "step", 0.0], "step_heavy_wood": [6, "step", 0.0], "step_heavy_water": [6, "step", 0.0],
 	"step_boots_stone": [6, "step", 0.0], "step_boots_wood": [6, "step", 0.0], "step_boots_water": [6, "step", 0.0],
@@ -80,20 +92,29 @@ const ALL := {
 const VERSIONS := {
 	"shot": {"_near": 4, "_far": 3}, "ines_shot": {"_near": 6, "_far": 4, "_in": 6}, "bolt_fire": {"_near": 6, "_far": 3},
 	"swing": {"_near": 4}, "claw_swing": {"_near": 4},
+	"reva_blade_throw": {"_near": 4},
+	"moda_fire_end": {"_near": 3, "_far": 2},
 }
-const GUNS := {"shot": true, "ines_shot": true, "bolt_fire": true}
+const GUNS := {"shot": true, "ines_shot": true, "bolt_fire": true, "moda_fire_end": true}
 ## Loops: name -> dB. ui/sound.gd looper() makes them, run() starts them.
 const LOOPS := {
 	"ambient": 8.0, "cart_loop": 0.0, "capture_loop": 0.0, "low_health": 5.0,
 	"beam_loop": 4.0, "beam_burn": 4.0, "beam_heal": 2.0, "hurt_burn": 8.0, "lamp_hum": 0.0, "sail_hum": 6.0,
+	"reva_blade_loop": 4.0,
+	"moda_fire": -1.5, "moda_fire_near": 0.0, "moda_fire_far": 0.0, "moda_barrels": 0.0, "moda_heat": 0.0, "moda_steam": 0.0,
 }
+
+## Moda's shots, 11 a second for as long as he holds the trigger: at your own ear, from close by, from far off.
+## They begin with the first shot, never somewhere in the middle.
+const MODA_GUN := ["moda_fire", "moda_fire_near", "moda_fire_far"]
 
 ## Heard where and when they are drawn (abilities/things_view.gd and koshen_view.gd ask for them by name);
 ## everything else is ui/ears.gd and ui/ears_world.gd. And what kind the cart's sounds are.
 const DRAWN := {"ring_hit": "hit", "bell_hit": "hit", "rubble_hit": "hit", "hole_knock": "warn", "ripple": "hit", "listen_ping": "warn", "seen_through": "act",
+		"moda_wall_hit": "hit", "moda_wall_break": "big", "moda_wall_gone": "act",
 		"jump": "step", "cart_creak": "act", "cart_go": "act", "cart_stop": "act", "capture_step": "big"}
 
 ## How each hero walks; everyone else wears boots.
-const FEET := {"sunday": "heavy", "koshen": "paws", "merjensy": "thin", "ines": "wire", "moda": "heavy"}
+const FEET := {"sunday": "heavy", "koshen": "paws", "merjensy": "thin", "ines": "wire", "moda": "heavy", "reva": "boots"}
 ## When this is heard, that wind-up of the same player is over.
 const ENDS := {"lamp_break": "overload_whine", "overload_burst": "overload_whine", "kite_snap": "sail_crack", "bell_break": "bell_fall"}

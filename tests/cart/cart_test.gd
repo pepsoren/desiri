@@ -31,7 +31,7 @@ func fresh() -> void:
 
 
 func _init() -> void:
-	parts = ["shape", "wire", "solid", "stand", "push", "pin", "ride0", "ride1", "ride2", "corner0", "corner1", "corner2", "shots", "swing", "drop", "bell", "spawn", "rules", "replay0", "replay1", "replay2", "bots"]
+	parts = ["shape", "wire", "solid", "stand", "push", "pin", "ride0", "ride1", "ride2", "corner0", "corner1", "corner2", "shots", "swing", "drop", "bell", "spawn", "rules", "replay0", "replay1", "replay2", "lean", "bots"]
 	if "--map=hill" in OS.get_cmdline_user_args():
 		where = "hill"
 		usual = 0
@@ -627,6 +627,54 @@ func _replay_on(route: int) -> void:
 						worst_of = "%s, route %d at %.2f from %d" % [kind, route, start, from]
 	check(rolled > 20 / SLOWER and moved > 20 / SLOWER, "(the cart rolls %.0f m and the people move %.0f m in fifteen runs)" % [rolled, moved])
 	check(worst < 0.003, "%d times run again: the same end (%.1f mm off at worst: %s)" % [runs, worst * 1000, worst_of])
+
+
+## Leaning on it and walking along it where the ground falls away: from any state the same to the last bit.
+func _lean() -> void:
+	var runs := 0
+	var off := 0.0
+	var touched := 0
+	var route := mini(1, usual + 1)
+	var length := MapData.path_length(MapData.route_path(0, route))
+	for metres: float in [10.0, 13.0]:
+		for phase: int in [110, 220]:
+			fresh()
+			put(0, metres / length, route)
+			var h := hauler(0)
+			var p := someone(0, yard)
+			var first := tick + 1
+			for i in 240:
+				h.place(pose() * Vector3(0, 2.12, 0), 0)
+				h.grounded = true
+				tick += 1
+				game.tick(tick)
+			p.place(Session.cart.at(first - 1) * Vector3(2.4, 0.3, 0), 0)
+			p._tick = first - 1
+			var states := []
+			var commands := []
+			for i in 240:
+				var c := Command.new()
+				c.tick = first + i
+				var here := Session.cart.at(c.tick).affine_inverse() * p.global_position
+				var side := -signf(here.x)
+				var way: Vector3 = [Vector3(side, 0, 0), Vector3(side, 0, 0), Vector3(side * 0.5, 0, -signf(here.z)),
+						Vector3(-side if absf(here.x) < 2.4 else 0.0, 0, -signf(here.z))][(c.tick + phase) / 80 % 4]
+				way = Session.cart.at(c.tick).basis * way
+				c.set_direction(Vector2(way.x, way.z).normalized())
+				commands.append(c)
+				states.append(p.save())
+				p.step(c)
+				touched += int(Cart.press(p.global_position, Session.cart.at(c.tick), 0.03)[0] > 0.0)
+			states.append(p.save())
+			for from in range(0, 240, 5):
+				p._tick = commands[from].tick - 1
+				p.load_state(states[from])
+				runs += 1
+				for i in range(from, mini(240, from + 30)):
+					p.step(commands[i])
+					off = maxf(off, p.global_position.distance_to(states[i + 1][0]))
+	check(touched > 300, "(up against it for %d ticks)" % touched)
+	check(off < 0.000002, "%d times run again: the very same steps (%.3f mm off at worst)" % [runs, off * 1000])
 
 
 # ---- bots

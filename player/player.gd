@@ -47,6 +47,7 @@ var kit := Kit.new() # abilities and status effects, also part of the state belo
 var things: Things # what abilities have put in the world, shared by all
 var rooms: Rooms # whether the tunnel rooms are open, shared by all
 var cart: Cart # the solid cart, shared by all
+var _aside := false # on the hill: beside the cart and clear of it, so to be kept out of it
 
 # State the prediction needs, see save() and load_state()
 var grounded := false
@@ -195,7 +196,10 @@ func step(c: Command) -> bool:
 	_before = global_position
 	var was_grounded := grounded
 	_meet_cart(last, c.tick)
+	var clear := global_position
 	_step_move(c)
+	if _aside:
+		_leave_cart(cart.at(c.tick), clear)
 	if things and grounded and things.all and kit.holes_take():
 		_step_holes(c, was_grounded)
 	for slot: int in hero.used:
@@ -412,11 +416,13 @@ func _step_move(c: Command) -> void:
 	if _step_held_up(c):
 		return
 	var d := c.direction()
-	var speed := kit.speed()
-	if speed < 1.0 and things and things.frees_slow(global_position, c.tick):
-		speed = 1.0
+	var legs: float = kit.mods.run(kit) if grounded else 1.0
+	var rally: float = kit.hurry if grounded else 0.0
+	var speed := kit.speed(legs, rally)
+	if kit.speed() < 1.0 and things and things.frees_slow(global_position, c.tick):
+		speed = legs + rally
 	var rooted := kit.rooted()
-	var wish := (Basis(Vector3.UP, c.yaw) * Vector3(d.x, 0, d.y)).normalized() * hero.speed * speed * kit.pace() * (kit.mods.run(kit) + kit.hurry if grounded else 1.0)
+	var wish := (Basis(Vector3.UP, c.yaw) * Vector3(d.x, 0, d.y)).normalized() * hero.speed * speed * kit.pace()
 	flung = flung and not grounded
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	if not flung:
@@ -444,6 +450,10 @@ func _into_wall(wish: Vector3) -> bool:
 	if wish == Vector3.ZERO:
 		return false
 	var way := wish.normalized()
+	if _aside:
+		var side: Array = Cart.press(global_position + Vector3(0, 0.3, 0) + way * T.WALL_REACH, cart.at(_tick))
+		if side[0] > 0.0 and absf(side[1].y) < 0.4 and side[1].dot(way) < -0.35:
+			return true
 	var hit := KinematicCollision3D.new()
 	return test_move(global_transform.translated(Vector3(0, 0.3, 0)), way * T.WALL_REACH, hit) and absf(hit.get_normal().y) < 0.4 and hit.get_normal().dot(way) < -0.35
 
@@ -452,6 +462,7 @@ func _into_wall(wish: Vector3) -> bool:
 ## doors allow. Someone it cannot move is let through: it is not solid to them until they are clear of it.
 func _meet_cart(last: int, tick: int) -> void:
 	_mind_doors(tick)
+	_aside = false
 	if not cart or not cart.is_here():
 		return
 	var was := cart.at(last)
@@ -471,15 +482,36 @@ func _meet_cart(last: int, tick: int) -> void:
 		if need < 0.002 or left < 0.001:
 			break
 		if way.y < 0.7: # to the side, not up
-			var flat := Vector3(way.x, 0, way.z)
-			if flat.length() < 0.1:
-				flat = Vector3(global_position.x - pose.origin.x, 0, global_position.z - pose.origin.z)
+			var flat := _flat_way(way, pose)
 			need /= clampf(flat.length(), 0.3, 1.0)
 			way = flat.normalized()
 		need = minf(need, left)
 		left -= need
 		_shift(way * need)
 	_mind_cart(pose, tick)
+
+
+func _flat_way(way: Vector3, pose: Transform3D) -> Vector3:
+	if Vector2(way.x, way.z).length() < 0.1:
+		way = global_position - pose.origin
+	return Vector3(way.x, 0, way.z)
+
+
+## On the hill, after a move: out of the side of the cart they walked into, along it. The engine would have to settle
+## their feet between its leaning side and a floor that slopes, and does that differently on each machine.
+## With no way out there, back to where they were `clear` of it.
+func _leave_cart(pose: Transform3D, clear: Vector3) -> void:
+	for i in 4:
+		var press := Cart.press(global_position, pose)
+		if press[0] < 0.0005:
+			return
+		var flat := _flat_way(press[1], pose)
+		var out := flat.normalized()
+		_shift(out * press[0] / clampf(flat.length(), 0.3, 1.0))
+		velocity -= out * minf(0.0, velocity.dot(out))
+	if Cart.press(global_position, pose)[0] > 0.005:
+		global_position = clear
+		velocity = Vector3(0, minf(0.0, velocity.y), 0)
 
 
 ## Moves this player that far, sliding along what is in the way.
@@ -494,6 +526,9 @@ func _shift(motion: Vector3) -> void:
 ## Makes the cart solid to them, unless they are in it.
 func _mind_cart(pose: Transform3D, tick: int) -> void:
 	if Cart.press(global_position, pose)[0] < 0.01:
+		if MapData.terrain and (pose.affine_inverse() * global_position).y < T.CART_BED.y - 0.02:
+			_aside = true
+			return
 		cart.put(tick, get_world_3d().space)
 		collision_mask |= Cart.LAYER
 

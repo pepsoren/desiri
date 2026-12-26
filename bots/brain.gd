@@ -156,11 +156,12 @@ func think(p: Player, c: Command) -> void:
 		_consider_retreat(p, now)
 
 	var move := onward(p, now)
+	var way := move
 	var shooting := _aim(p, now, move)
 	if p.protected and _target and p.global_position.distance_to(_target.global_position) > CLOSE:
 		shooting = false # shooting would end the protection: use it to get somewhere first
 	if not _melee and _target and now - _last_seen < TICKS and now >= _retreat_until and now >= _duck_until and not _wants_cover(p, now) \
-			and not _aboard(p.global_position, now):
+			and not _adrift(p.global_position):
 		move = _fight_step(p, now, move)
 	if now < _unstick_until:
 		move = _unstick_dir
@@ -179,6 +180,8 @@ func think(p: Player, c: Command) -> void:
 	move = React.step(p, c, self, move)
 	if _hero and _hero.has_method("holds_fire") and _hero.holds_fire(p):
 		c.buttons &= ~Command.FIRE
+	if move == Vector3.ZERO and way != Vector3.ZERO and (_adrift(p.global_position) or MapData.terrain and _penned(p)):
+		move = way
 	if p.kit.rooted(): # standing on purpose
 		_check_at = now + TICKS
 		_check_from = p.global_position
@@ -773,7 +776,7 @@ func _go(p: Player, now: int, to: Vector3, close: float) -> Vector3:
 		_path.remove_at(0)
 	while MapData.terrain and _path.size() > 1 and Session.cart.is_here() and Session.cart.covers(_path[0], 0.5, 1.6, now):
 		_path.remove_at(0) # the cart stands on it: on to the one behind
-	if _leaps and p.grounded and at.y < _path[0].y - 0.3: # again, if it did not get up there
+	if _leaps and _path and p.grounded and at.y < _path[0].y - 0.3: # again, if it did not get up there
 		_jump_until = now + 2
 	if _path.is_empty():
 		return Vector3.ZERO
@@ -787,9 +790,19 @@ func _go(p: Player, now: int, to: Vector3, close: float) -> Vector3:
 	return d.normalized()
 
 
-## On top of the cart, on the hill: the floor it knows is below, so first get off.
+## Nowhere to step to: there only its way leads out.
+func _penned(p: Player) -> bool:
+	return not [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT].any(func(d: Vector3) -> bool: return room_for(p, d, 0.8))
+
+
+## On top of the cart, on the hill: ways start from the ground beside it.
 func _aboard(at: Vector3, now: int) -> bool:
-	return MapData.terrain != null and Session.cart.is_here() and Session.cart.covers(at + Vector3(0, -0.2, 0), 0.1, 1.0, now)
+	return MapData.terrain != null and Session.cart.is_here() and Session.cart.covers(at + Vector3(0, -0.2, 0), 0.3, 1.0, now)
+
+
+## On the cart, a rock or a steep bank, on the hill: it knows no floor there to step about on, so first get off.
+func _adrift(at: Vector3) -> bool:
+	return MapData.terrain != null and MapData.terrain.cell_near(at) < 0
 
 
 ## A step to another place near where it gets well that they cannot see into either.
@@ -875,7 +888,7 @@ func onward(p: Player, now: int) -> Vector3:
 ## Turns the way to go so that it leads round the cart, if that is in between, and off it, if on top of it.
 func _round_cart(p: Player, now: int, move: Vector3, to := Vector3.INF) -> Vector3:
 	var at := p.global_position
-	if move == Vector3.ZERO and not Session.cart.covers(at + Vector3(0, -0.2, 0), 0.1, 1.0, now) or not Session.cart.is_here():
+	if move == Vector3.ZERO and not Session.cart.covers(at + Vector3(0, -0.2, 0), 0.1, 1.0, now) and not _aboard(at, now) or not Session.cart.is_here():
 		return move
 	var pose := Session.cart.at(now)
 	if absf(at.y - pose.origin.y) > 3.0 or _flat(at, pose.origin) > 9.0:

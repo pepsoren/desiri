@@ -8,8 +8,8 @@ Yellow: the cart. SOLIDS.json: another track file to take the map from.
 import json, subprocess, sys
 
 W, H, Z = 1920, 1080, 12.0
-HUES = [["#4da3ff", "#1f6fd6", "#7cc4ff", "#2fb7d9", "#8f9bff"], ["#ff5a4d", "#d6321f", "#ff8f7c", "#e0559a", "#ffb07a"]]
-HEROES = ["sunday", "ines", "koshen", "merjensy", "morra"]
+HUES = [["#4da3ff", "#1f6fd6", "#7cc4ff", "#2fb7d9", "#8f9bff", "#35c9a5", "#b9d8ff"], ["#ff5a4d", "#d6321f", "#ff8f7c", "#e0559a", "#ffb07a", "#c94f8f", "#ffd0c4"]]
+HEROES = ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva"]
 
 
 def main(track, out, number=0, start=0, end=9999, solids=None):

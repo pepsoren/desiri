@@ -9,11 +9,12 @@ const READY_TIME := 10.0 # what is left of either once every person has chosen
 const LATE_PICK_TIME := 8.0 # to pick a hero for someone who joins after the vote
 const PLAY_TIME := 360.0 # capture, haul and steal
 const RESULT_TIME := 6.0 # round result on screen
+const CAPTURE_WIN_TIME := 2.5 # when a capture has won the match
 const MATCH_END_TIME := 20.0 # match winner on screen
 const AGAIN_TIME := 4.0 # what is left of that once every person has said Again
 const SCORE_TO_WIN := 5
-const POINTS_DELIVERED := 2 # to whoever gets the cart home
-const POINTS_TIMEOUT := 1 # to the first captor when time runs out
+const POINTS_CAPTURED := 1 # at once, to whoever takes the point
+const POINTS_DELIVERED := 2 # to whoever gets the cart home; for the captor their first point is one of them
 
 # Capture
 const POINT_REACH := 7.5 # max |x| and |z| of a player counted as on the point

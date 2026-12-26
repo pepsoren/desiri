@@ -471,7 +471,7 @@ func _on_shot(from: Vector3, to: Vector3, p: Player) -> void:
 			sound.threat.shot_at(p.slot, to.distance_to(me.center()) < 1.0)
 		if near.distance_to(me.center()) < 1.2:
 			hud.shot_from(from)
-			if to.distance_to(me.center()) > 1.0: # past you, not into you
+			if to.distance_to(me.center()) > 1.0 and (p.hero.key != "moda" or randf() < 0.3): # past you, not into you; of his eleven a second, some
 				sound.heard("near_miss", near)
 
 
@@ -495,7 +495,8 @@ func _on_event(e: Dictionary) -> void:
 		"tunnels":
 			sound.play("tunnels")
 		"round_end":
-			sound.play("round_none" if e.winner < 0 else "round_won" if e.winner == me.crew else "round_lost")
+			if e.reason != "captured": # that one won the match, which is heard next
+				sound.play("round_none" if e.winner < 0 else "round_won" if e.winner == me.crew else "round_lost")
 		"match_end":
 			sound.play("match_won" if e.winner == me.crew else "match_lost")
 

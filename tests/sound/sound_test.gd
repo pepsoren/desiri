@@ -1,5 +1,5 @@
 extends Node
-## Every ability of all five heroes, used by you, by an enemy and by a mate, and which sound that made: for
+## Every ability of the heroes, used by you, by an enemy and by a mate, and which sound that made: for
 ## whom, how far off, when, and that nothing sounds twice. Silent: no screen and no sound card needed.
 ##   tests/sound/sounds.sh [hero ...]
 
@@ -10,6 +10,9 @@ const Kit := preload("res://abilities/kit.gd")
 const Heroes := preload("res://heroes/list.gd")
 const Sound := preload("res://ui/sound.gd")
 const List := preload("res://ui/sound_list.gd")
+
+const Ears := preload("res://ui/ears.gd")
+const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda"]
 
 const YARD := Vector3(-62, 0, 0)
 const FAR := YARD + Vector3(0, 0, -9)
@@ -110,22 +113,33 @@ func _run() -> void:
 	for p: Player in bots:
 		p.brain = _brain
 		keys[p.id] = 0
+		Session.set_hero(p, 0) # whoever they came in as: only the scenes count
+	await _ticks(10)
+	main.ui.sound.unknown.clear()
 	foes = bots.filter(func(p: Player) -> bool: return p.crew != me.crew)
 	mates = bots.filter(func(p: Player) -> bool: return p.crew == me.crew)
 	check(main.ui.sound.enabled, "the test hears")
 	for sound: String in List.ALL:
 		if main.ui.sound._streams[sound].size() != List.ALL[sound][0]:
 			missing.append(sound)
-	check(missing.is_empty(), "every file is there")
+		for more: String in List.VERSIONS.get(sound, {}):
+			if main.ui.sound._streams[sound + more].size() != List.VERSIONS[sound][more]:
+				missing.append(sound + more)
+	for sound: String in List.LOOPS:
+		if main.ui.sound._streams[sound].is_empty():
+			missing.append(sound)
+	check(missing.is_empty(), "every file is there: %s" % [missing])
+	_all_have_sounds(OS.get_cmdline_user_args())
 	main.ui.sound.played.connect(_on_played)
 	var only := OS.get_cmdline_user_args()
-	for hero: String in ["sunday", "ines", "koshen", "merjensy", "morra"]:
+	for hero: String in SCENES:
 		if only and not hero in only:
 			continue
 		for role: String in ["you", "enemy", "mate"]:
 			await _scene(hero, role)
 	if not only or "everybody" in only:
 		await _others()
+	check(main.ui.sound.unknown.is_empty(), "nothing asked for a sound that does not exist: %s" % [main.ui.sound.unknown.keys()])
 	if not only:
 		var never := List.ALL.keys().filter(func(s: String) -> bool: return not every.has(s))
 		check(never.is_empty(), "every sound was heard; never: %s" % [never])
@@ -135,17 +149,45 @@ func _run() -> void:
 	get_tree().quit(1 if failed else 0)
 
 
+## Whatever a hero's abilities ask for must exist: a new hero without sounds fails here, scene or no scene.
+func _all_have_sounds(only: PackedStringArray) -> void:
+	var states := [0] # of Ability.shown(): nothing, each bit and each two of them
+	for i in 12:
+		states.append(1 << i)
+		for j in i:
+			states.append(1 << i | 1 << j)
+	for h in Heroes.all():
+		if h.key == "gunner" or only and not h.key in only:
+			continue
+		var asked := {"fall_" + h.key: true}
+		for slot: int in h.used:
+			var a: RefCounted = h.abilities[slot]
+			if a.windup > 0:
+				var name := Ears._name(a)
+				asked[name] = true
+				if Ears.LANDS.has(name):
+					asked[Ears.LANDS[name]] = true
+			if a.sound and a.sound != "none":
+				asked[a.sound] = true
+			for was: int in states:
+				for now: int in states:
+					for name: String in a.sounds(was, now):
+						asked[name] = true
+		var lacks := asked.keys().filter(func(name: String) -> bool: return not main.ui.sound.has(name) or main.ui.sound._streams[name].is_empty())
+		check(lacks.is_empty(), "%s: all %d sounds the abilities ask for exist%s" % [h.key, asked.size(), "" if lacks.is_empty() else "; NOT: %s" % [lacks]])
+
+
 ## No items or cards: every sound by the ability's own time. Before every scene, as a player's own hand of
 ## cards is sent to the server when it likes (a Long Ring lasts 0.3 s more).
 func _strip() -> void:
-	for hero in ["sunday", "ines", "koshen", "merjensy", "morra"]:
+	for hero in SCENES:
 		main.game.shop.sets[hero] = PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 	for worn: Dictionary in main.game.shop._worn.values(): # what you came in with, if you happen to be that hero already
 		worn.cards = PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 	for purse in main.game.shop.rules.purses.values():
 		purse.items = PackedByteArray([0, 0, 0, 0])
 		purse.scrap = -1e6
-		for hero in ["sunday", "ines", "koshen", "merjensy", "morra"]:
+		for hero in SCENES:
 			purse.sets[hero] = PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 
 
@@ -429,7 +471,7 @@ func _merjensy(p: Player, t: Player, role: String) -> void:
 	_expect("overload_whine", p, 60, 1, 200)
 	_expect("overload_burst", p, 820, 1, 200)
 	aims[p.id] = YARD + Vector3(-3, 0, -6)
-	await _ticks(20)
+	await _ticks(120) # the next lamp takes 4 s
 	await _hold(p, Command.ABILITY_2, 3)
 	await _ticks(50)
 	_start("a lamp shot out")
@@ -504,6 +546,147 @@ func _morra(p: Player, t: Player, _role: String) -> void:
 	Session.server.damage(p, 10000)
 	await _ticks(20)
 	_expect("fall_morra", p)
+
+
+func _loops(name: String) -> bool:
+	return main.ui.find_children("*", "Node", true, false).any(func(n: Node) -> bool: return n.get_meta("name", "") == name and n.playing)
+
+
+func _reva(p: Player, t: Player, role: String) -> void:
+	_put(t, "", YARD + Vector3(0, 0, -5), YARD + Vector3(0, 1, 30))
+	aims[p.id] = t.center()
+	await _ticks(5)
+	_start("the blade, through somebody and back")
+	await _hold(p, Command.FIRE)
+	await _ticks(20)
+	check(_loops("reva_blade_loop"), "reva_blade_loop: heard while it flies")
+	await _ticks(70)
+	check(not _loops("reva_blade_loop"), "and not once it is caught")
+	_expect("reva_blade_throw", p, 20)
+	_expect("reva_blade_hit", p, 320, 2, 200) # out and back
+	_never("swing_hit")
+	_expect("reva_blade_catch", p, -1)
+	check(heard.filter(func(h: Dictionary) -> bool: return h.sound in ["reva_blade_turn", "reva_blade_wall"]).size() == 1, "it turns round, or strikes, once")
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	aims[p.id] = YARD + Vector3(0, 0, -3)
+	await _ticks(5)
+	_start("the blade at the ground")
+	await _hold(p, Command.FIRE)
+	await _ticks(50)
+	_expect("reva_blade_wall", p, 260, 1, 200)
+	_never("reva_blade_turn")
+	aims[p.id] = YARD + Vector3(0, 40, -9)
+	await _ticks(5)
+	_start("the blade at the sky")
+	await _hold(p, Command.FIRE)
+	await _ticks(90)
+	_expect("reva_blade_turn", p, 720, 1, 200)
+	_never("reva_blade_wall")
+	aims[p.id] = YARD + Vector3(0, 1.4, 9)
+	await _ticks(5)
+	_start("dash")
+	await _hold(p, Command.ALT)
+	await _ticks(40)
+	_expect("reva_dash", p, 20)
+	await _set_up("reva", role)
+	_start("rush")
+	await _hold(p, Command.ABILITY_1 if p.hero.abilities[Kit.ONE] else Command.ABILITY_2)
+	await _ticks(270)
+	_expect("reva_rush", p, 20)
+	_expect("reva_rush_end", p, 4020, 1, 250)
+	_start("unseen, until he throws")
+	aims[p.id] = YARD + Vector3(0, 40, -9)
+	p.kit.charge = p.hero.charge
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(70)
+	_expect("reva_unseen_windup", p, 20)
+	_never("reva_unseen_end")
+	await _hold(p, Command.FIRE)
+	await _ticks(20)
+	_expect("reva_unseen_end", p, -1)
+	Session.server.damage(p, 10000)
+	await _ticks(20)
+	_expect("fall_reva", p)
+	check(not _loops("reva_blade_loop"), "the blade falls silent with him")
+
+
+func _playing(names: Array) -> Array:
+	return main.ui.find_children("*", "Node", true, false).filter(func(n: Node) -> bool: return n.get_meta("name", "") in names and n.playing)
+
+
+func _moda(p: Player, t: Player, role: String) -> void:
+	var guns := ["moda_fire"] if role == "you" else ["moda_fire_near", "moda_fire_far"]
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	aims[p.id] = YARD + Vector3(0, 1.2, -9)
+	await _ticks(5)
+	var shots := []
+	var on_shot := func(_a: Vector3, _b: Vector3) -> void: shots.append(Time.get_ticks_msec())
+	p.shot.connect(on_shot)
+	_start("minigun")
+	keys[p.id] |= Command.FIRE
+	await _ticks(20)
+	check(_playing(guns).is_empty(), "no shots while it comes up to speed")
+	var began := 0
+	for i in 40:
+		await _ticks(1)
+		if _playing(guns):
+			began = Time.get_ticks_msec()
+			break
+	check(_playing(guns).size() == guns.size() and shots and absi(began - shots[0]) < 130, "the shots are heard from the first: %d ms after it" % (began - shots[0] if shots else -1))
+	await _ticks(130)
+	check(_playing(["moda_barrels", "moda_heat"]).size() == 2, "its barrels turn, and glow")
+	keys[p.id] &= ~Command.FIRE
+	await _ticks(40)
+	check(_playing(guns).is_empty(), "silent with the last shot")
+	await _ticks(20)
+	_expect("moda_spin_up", p, 20)
+	_expect("moda_fire_end", p, -1, 1 if role == "you" else -1)
+	_expect("moda_spin_down", p)
+	_never("shot")
+	check(_playing(["moda_barrels"]).is_empty(), "and the barrels stand still")
+	_start("until it boils over")
+	await _hold(p, Command.FIRE, 330)
+	await _ticks(10)
+	_expect("moda_overheat", p)
+	_never("moda_spin_down")
+	check(_playing(["moda_steam"]).size() == 1 and _playing(guns).is_empty(), "it steams and shoots no more")
+	p.shot.disconnect(on_shot)
+	await _set_up("moda", role)
+	_start("shotgun")
+	await _hold(p, Command.ALT)
+	await _ticks(50)
+	_expect("moda_shotgun_wind", p, 20)
+	_expect("moda_shotgun", p, 270)
+	await _set_up("moda", role)
+	_start("shield")
+	await _hold(p, Command.ABILITY_1)
+	await _ticks(60)
+	_expect("moda_wall_slam", p, 20)
+	_expect("moda_wall_up", p, 370)
+	_put(t if role != "enemy" else mates[1], "", YARD + Vector3(0, 0, -9), YARD + Vector3(0, 1.2, 0))
+	await _ticks(5)
+	await _hold(t if role != "enemy" else mates[1], Command.FIRE, 40)
+	check(heard.any(func(h: Dictionary) -> bool: return h.sound == "moda_wall_hit"), "moda_wall_hit: shots stop at it")
+	await _ticks(330)
+	_expect("moda_wall_gone", p, -1)
+	await _set_up("moda", role)
+	await _hold(p, Command.ABILITY_1)
+	await _ticks(50)
+	_start("the shield broken")
+	for x: RefCounted in Session.things.all:
+		if x.owner == p.slot and x.ability.sound == "moda_wall_slam":
+			Session.server.hurt_thing(x, 100000, t)
+	await _ticks(20)
+	_expect("moda_wall_break", p)
+	await _set_up("moda", role)
+	_start("rally")
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(110)
+	_expect("moda_rally_roar", p, 20)
+	_expect("moda_rally_on", p, 1220)
+	Session.server.damage(p, 10000)
+	await _ticks(20)
+	_expect("fall_moda", p)
 
 
 ## Feet, near misses, small blows, the heart, the ready ultimate, the plain gun.

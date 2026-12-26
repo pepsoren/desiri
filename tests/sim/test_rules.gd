@@ -108,8 +108,9 @@ func _scoring() -> void:
 		r = _captured(a)
 		_steal_by(r, b)
 		_deliver(r, b)
-		c.that(r.scores[b] == 2 and r.scores[a] == 0, "thieves deliver: 2, captor 0 (%s)" % [r.scores])
+		c.that(r.scores[b] == 2 and r.scores[a] == 1 and r.result.points[b] == 2, "thieves deliver: 2, the captor keeps 1 (%s)" % [r.scores])
 		r = _captured(a)
+		c.that(r.scores[a] == 1 and r.scores[b] == 0 and r.phase == RoundRules.Phase.PLAY, "a capture counts at once (%s)" % [r.scores])
 		_idle(r)
 		c.that(r.scores[a] == 1 and r.scores[b] == 0, "time after capture: 1 (%s)" % [r.scores])
 		c.that(r.result.reason == "time", "reason time")
@@ -117,6 +118,14 @@ func _scoring() -> void:
 		_steal_by(r, b)
 		_idle(r)
 		c.that(r.scores[a] == 1 and r.scores[b] == 0, "stolen then time: captor gets 1 (%s)" % [r.scores])
+	for a in 2: # 4 to 4: the capture is the match
+		var r := _new()
+		r.scores = [4, 4]
+		_time_until(r, _on_point.bind(a), func() -> bool: return r.phase != RoundRules.Phase.PLAY)
+		c.that(r.phase == RoundRules.Phase.RESULT and r.scores[a] == 5 and r.scores[1 - a] == 4 and r.result.reason == "captured", "a capture at 4 all wins (%s)" % [r.scores])
+		var wait := _time_until(r, _on_point.bind(1 - a), func() -> bool: return r.phase == RoundRules.Phase.MATCH_END)
+		c.near(wait, Tuning.CAPTURE_WIN_TIME, 0.1, "and the match ends at once")
+		c.that(r.match_winner == a and r.scores[a] == 5, "for whoever took it")
 	var none := _new()
 	var t := _time_until(none, func() -> Array: return [], func() -> bool: return none.phase == RoundRules.Phase.RESULT)
 	c.near(t, Tuning.PLAY_TIME, 0.1, "round length")
@@ -200,7 +209,7 @@ func _retrace_and_second_steal() -> void:
 		_run_for(r, 1.0, _escort.bind(r, b))
 		c.that(r.cart_s > s and r.path_crew == b, "third owner change carries on forward")
 		_deliver(r, b)
-		c.that(r.scores[b] == 2 and r.scores[a] == 0, "delivered by the other crew")
+		c.that(r.scores[b] == 2 and r.scores[a] == 1, "delivered by the other crew")
 
 
 func _place(r: RoundRules, crew: int, x_out: float) -> void:

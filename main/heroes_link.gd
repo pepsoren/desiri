@@ -15,13 +15,15 @@ const SHOT_ICON := "ines-shot"
 ## Tests and screenshots: more placeholder heroes.
 static var extra := 0
 static var _list: Array = []
+static var _padded := 0 # how many placeholders the list was made with
 
 
 ## Every hero, in the order of their index: {key, title, role, many, art, focus, abilities: [{title, slot, icon}]}.
 ## The keys are the player's own: Binds.key(hero.key, ability.slot).
 ## `focus` is where the figure stands in the picture and how tall it is: 1.0 is a splash that fills it. Names are HEROES.md's.
 static func list() -> Array:
-	if _list.is_empty() or _list.size() != 6 + extra:
+	if _list.is_empty() or _padded != extra:
+		_padded = extra
 		_list = [
 			_hero("sunday", "Sunday", "front", Vector3(0.47, 0.5, 1.0), [["Clapper", Kit.WEAPON, "sunday-clapper"], ["Ring", Kit.ONE, "sunday-ring"], ["Drop", Kit.TWO, "sunday-drop"], ["Toll", Kit.ULTIMATE, "sunday-toll"]]),
 			_hero("ines", "Ines", "damage", Vector3(0.42, 0.5, 1.0), [["Shot", Kit.WEAPON, "ines-shot"], ["Recall", Kit.ONE, "ines-recall"], ["Reel", Kit.TWO, "ines-reel"], ["Return", Kit.ULTIMATE, "ines-return"]]),

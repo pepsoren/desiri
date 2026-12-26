@@ -192,4 +192,5 @@ func _heroes_md(c: RefCounted) -> void:
 	c.that(keys.koshen == ["Claws LMB", "Rubble RMB", "Dig Q", "Listen F", "Cave-in E"], "Koshen's keys")
 	c.that(keys.merjensy == ["Beam LMB", "Lamp RMB", "Overload Q", "Every light E"], "Merjensy's keys")
 	c.that(keys.morra == ["Bolt LMB", "Stake RMB", "Ride Q", "Full cloth E"], "Morra's keys")
+	c.that(keys.moda == ["Minigun LMB", "Shotgun RMB", "Shield Q", "Rally E"], "Moda's keys")
 	c.that(keys.reva == ["Blade LMB", "Dash RMB", "Rush Q", "Unseen E"], "Reva's keys")

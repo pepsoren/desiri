@@ -15,7 +15,7 @@ const PER_PERSON := 2 # more of one sound from one person only turns to mush
 const FADE := 450.0 # dB a second, for what is cut short
 ## Seconds in which the same sound from the same person is the same sound: guessed here, then confirmed.
 const TWICE := 0.3
-const TWICE_FOR := {"hit": 0.05, "hit_big": 0.05, "hurt": 0.12, "near_miss": 0.15, "ring_hit": 0.07, "bell_hit": 0.07, "ripple": 0.1,
+const TWICE_FOR := {"hit": 0.05, "hit_big": 0.05, "hurt": 0.12, "near_miss": 0.15, "ring_hit": 0.07, "bell_hit": 0.07, "ripple": 0.1, "reva_blade_hit": 0.12, "moda_wall_hit": 0.12, "moda_fire_end": 0.1,
 		"ines_miss": 0.1, "claim": 6.0, "beam_on": 1.4, "beam_off": 1.4, "shot": 0.0, "ines_shot": 0.0, "bolt_fire": 0.0}
 ## What a sound out there gains or loses by whose it is: [first in line, next two, the rest, your crew], dB.
 const RANKS := {
@@ -37,12 +37,13 @@ const TALK := [-5.0, -2.0, -2.0] # the same while the announcer speaks
 const LET_GO := 45.0 # dB a second back up
 const TOLD := ["claim", "seen_through", "staggered", "kill", "ult_ready", "held"] # what you must know about yourself
 const FEEDBACK := ["hit", "hit_big", "kill", "ult_ready", "staggered"] # never pushed back by anything, no room on it
-const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "overload_start"]
-const OWN_ULT := ["toll_windup", "toll", "ines_ult", "ines_ult_go", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open"]
+const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "moda_shotgun", "moda_wall_up", "overload_start", "reva_dash", "reva_unseen_windup"]
+const OWN_ULT := ["toll_windup", "toll", "ines_ult", "ines_ult_go", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on"]
 ## What you do and what is done to you, on top of the same sound from somebody else, dB.
-const YOURS := {"shot": 1.5, "ines_shot": 2.5, "bolt_fire": 1.5, "ines_reload": -5.0, "reload": -4.0, "empty": -5.0, "hurt": -2.0, "down": 5.0, "ult_ready": 4.0, "staggered": 4.0, "seen_through": 6.5, "hit": 3.0,
+const YOURS := {"moda_spin_up": -3.0, "moda_spin_down": -3.0, "moda_shotgun": 2.0, "moda_wall_up": 3.0, "moda_rally_roar": 3.0, "moda_rally_on": 3.0, "shot": 1.5, "ines_shot": 2.5, "bolt_fire": 1.5, "ines_reload": -5.0, "reload": -4.0, "empty": -5.0, "hurt": -2.0, "down": 5.0, "ult_ready": 4.0, "staggered": 4.0, "seen_through": 6.5, "hit": 3.0,
 		"swing": 6.0, "swing_hit": 6.0, "claw_swing": 5.0, "claw_hit": 5.0, "bell_throw": 3.0, "bell_land": 4.0, "ring_windup": 1.0, "ring_up": 4.0, "rubble_throw": 3.0, "toll_windup": 3.0, "toll": 3.0, "ines_ult": 3.0, "ines_ult_go": 3.0,
-		"cave_start": 3.0, "cave_drop": 3.0, "every_light_buzz": 3.0, "every_light_on": 3.0, "sail_crack": 3.0, "sail_open": 3.0}
+		"cave_start": 3.0, "cave_drop": 3.0, "every_light_buzz": 3.0, "every_light_on": 3.0, "sail_crack": 3.0, "sail_open": 3.0,
+		"reva_blade_throw": 4.0, "reva_blade_catch": 2.0, "reva_dash": 3.0, "reva_unseen_windup": 1.0, "reva_unseen_end": 2.0}
 const HIT_AFTER := 0.035 # seconds behind your shot, or its crack would hide it
 const KILL_AFTER := 0.1 # and behind the hit
 const READY_AFTER := 0.55 # your ultimate does not speak over a kill
@@ -59,6 +60,7 @@ signal played(sound: String, who: int, at: Vector3, db: float, metres: float)
 static var forced := false
 
 var enabled := false ## False on a headless run: nothing is loaded or played.
+var unknown := {} ## Every name that was asked for and that nobody has made: tests look here.
 var threat := Threat.new()
 var spatial := Spatial.new()
 var _streams := {} # name -> Array[AudioStream]
@@ -227,7 +229,10 @@ func play(sound: String, db := 0.0) -> void:
 ## A sound in the world, or your own if it is yours. `who` is the slot of the player it comes from,
 ## -1 if nobody in particular; `everywhere` lets the whole map hear it.
 func heard(sound: String, at: Vector3, db := 0.0, everywhere := false, who := -1) -> void:
-	if not enabled or not List.ALL.has(sound):
+	if not enabled:
+		return
+	if not List.ALL.has(sound):
+		unknown[sound] = true
 		return
 	var me: Node = Session.local
 	if List.ENDS.has(sound):
@@ -244,6 +249,8 @@ func heard(sound: String, at: Vector3, db := 0.0, everywhere := false, who := -1
 
 ## Somebody's gun goes off.
 func gun(p: Node, from: Vector3) -> void:
+	if p.hero.key == "moda": # ui/ears.gd: one sound that goes on, and pellets that are one blast
+		return
 	var sound: String = "ines_shot" if p.hero.key == "ines" else "shot"
 	if p == Session.local:
 		play(sound)
@@ -529,7 +536,7 @@ func run(v: Node, on: float, db := 0.0, pitch := 1.0) -> void:
 	if v is AudioStreamPlayer3D:
 		if not v.playing:
 			v.volume_db = db
-			v.play(randf() * v.stream.get_length() if v.stream else 0.0)
+			v.play(randf() * v.stream.get_length() if v.stream and not v.get_meta("name") in List.MODA_GUN else 0.0)
 			var way := _way(_ear().origin, v.global_position, false)
 			spatial.start(v, _ear(), v.global_position, v.get_meta("kind"), way[1], false, -1.0, v.get_meta("kind") == "beam") # what burns you is not pushed back by your own blows
 		else:
@@ -537,7 +544,7 @@ func run(v: Node, on: float, db := 0.0, pitch := 1.0) -> void:
 	else:
 		v.volume_db = db
 		if not v.playing:
-			v.play(0.0 if v.get_meta("name") == "low_health" or not v.stream else randf() * v.stream.get_length())
+			v.play(0.0 if v.get_meta("name") == "low_health" or v.get_meta("name") in List.MODA_GUN or not v.stream else randf() * v.stream.get_length())
 
 
 ## What a foot of this hero sounds like: step("sunday", "stone"), or what = "land".

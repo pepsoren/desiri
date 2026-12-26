@@ -16,6 +16,7 @@ const Veil := preload("res://net/veil.gd")
 const Wire := preload("res://net/wire.gd")
 const Shop := preload("res://sim/shop_rules.gd")
 const Heads := preload("res://ui/heads.gd")
+const Wall := preload("res://abilities/moda_wall.gd")
 # compiled here because a headless game never loads them
 const LookScript := preload("res://heroes/reva_look.gd")
 const BodyScript := preload("res://heroes/reva_body.gd")
@@ -23,6 +24,7 @@ const BodyScript := preload("res://heroes/reva_body.gd")
 var REVA := Heroes.find("reva")
 var MERJENSY := Heroes.find("merjensy")
 var KOSHEN := Heroes.find("koshen")
+var MODA := Heroes.find("moda")
 var fwd := Vector3.FORWARD # from the yard, a way with nothing in it for 24 m
 var side := Vector3.RIGHT
 var walls: Array[Node] = []
@@ -152,6 +154,14 @@ func wall(centre: Vector3, way: Vector3, wide := 4.0, high := 4.0, thick := 0.3)
 
 func bell_on(owner: Player, at_: Vector3) -> Things.Thing:
 	var t := Session.things.add(owner, Kit.TWO, at_, tick - 20, tick, tick + 240, 300)
+	run(1)
+	return t
+
+
+## Moda's wall of light with its foot at `foot`, facing `faces`, standing from `later` ticks on.
+func wall_of(owner: Player, foot: Vector3, faces: Vector3, later := 0) -> Things.Thing:
+	var t := Session.things.add(owner, Kit.ONE, foot, tick - 20, tick + later, tick + 600, 500)
+	t.extra = Wall.yaw_byte(yaw_of(faces))
 	run(1)
 	return t
 
@@ -487,6 +497,24 @@ func _rush() -> void:
 			check(s.kit.phase[Kit.ONE] == Phase.ACTIVE and s.kit.quiet(s.kit.shown()), "no wind-up, and their steps are quiet while it lasts")
 			check(near(s.kit.speed(), 1.4, 0.001), "one factor, the biggest of what hurries them (%.2f)" % s.kit.speed())
 	check(near(went[1] / went[0], 1.4, 0.04), "40%% faster (%.2f against %.2f m in a second)" % [went[1], went[0]])
+	var rallied: Array = []
+	for on: bool in [false, true]: # Moda's Rally is 20% faster running: Rush does not add to it
+		fresh()
+		var s := reva()
+		var mate := foe(at(-3.0), MODA, 0)
+		run(3)
+		full(mate)
+		tap(mate, Command.ULTIMATE)
+		run(90)
+		if on:
+			tap(s, Command.ABILITY_1)
+		keys[s.id] = Command.FORWARD
+		run(30)
+		var from := s.global_position
+		run(60)
+		rallied.append(Vector2(s.global_position.x - from.x, s.global_position.z - from.z).length())
+	check(near(rallied[0] / went[0], 1.2, 0.04) and near(rallied[1] / went[0], 1.4, 0.04),
+			"rallied %.2f, rallied and rushing %.2f times as fast: the bigger counts, not both" % [rallied[0] / went[0], rallied[1] / went[0]])
 	fresh()
 	var s := reva()
 	run(3)
@@ -785,6 +813,23 @@ func _others() -> void:
 	run(110)
 	check(s.kit.status[Kit.SILENCE] > 0 and s.kit.status[Kit.SLOW] > 0, "Toll still reaches them unseen")
 	check(ult_on(s) and s.kit.phase[Kit.ONE] == Phase.ACTIVE, "silence ends neither rush nor unseen")
+	# Moda's wall of light turns it where it stands and takes the hit, as a bell does
+	fresh()
+	s = reva()
+	var moda := foe(at(20.0), MODA)
+	var behind := foe(at(10.0))
+	run(3)
+	var wall := wall_of(moda, at(6.0), -fwd)
+	var went := fly(s)
+	check(wall.health == 500 - 45 and went[1] < 6.5 and behind.health == behind.hero.health,
+			"Moda's wall turns it there, takes 45, and nobody behind is touched (%d left, %.1f m out)" % [wall.health, went[1]])
+	fresh()
+	s = reva()
+	moda = foe(at(20.0), MODA)
+	run(3)
+	wall = wall_of(moda, at(5.0), -fwd, 25) # up once it has gone past
+	went = fly(s)
+	check(wall.health == 500 - 45 and went[1] > 12.0, "one raised behind it is struck on the way home, once (%d left)" % wall.health)
 	# a bell shuts a dash in
 	fresh()
 	s = reva()

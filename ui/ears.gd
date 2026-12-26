@@ -12,9 +12,12 @@ const Ability := preload("res://abilities/ability.gd")
 const Swing := preload("res://abilities/swing.gd")
 const Lamp := preload("res://abilities/merjensy_lamp.gd")
 const Kite := preload("res://abilities/morra_kite.gd")
+const Blade := preload("res://abilities/reva_blade.gd")
 const Minigun := preload("res://abilities/moda_minigun.gd")
+const Rally := preload("res://abilities/moda_rally.gd")
 const Shots := preload("res://abilities/ines_shots.gd")
 const World := preload("res://ui/ears_world.gd")
+const Gun := preload("res://player/gun.gd")
 const Shape := preload("res://abilities/shape.gd")
 const Phase := Ability.Phase
 
@@ -23,8 +26,7 @@ const USUAL := ["swing", "alt", "ring_windup", "bell_throw", "move", "toll_windu
 const LANDS := {"ride_windup": "ride_up", "every_light_buzz": "every_light_on", "ines_recall": "ines_volley", "ines_ult": "ines_ult_go",
 		"moda_shotgun_wind": "moda_shotgun", "moda_wall_slam": "moda_wall_up", "moda_rally_roar": "moda_rally_on"}
 ## Heard in place of a sound that has no file yet: a warning that is missed is worse than a borrowed one.
-const STAND_IN := {"moda_spin_up": "overload_whine", "moda_shotgun_wind": "rubble_lift", "moda_shotgun": "rubble_throw",
-		"moda_wall_slam": "bell_land", "moda_rally_roar": "cave_start", "moda_overheat": "ines_reload"}
+const STAND_IN := {}
 const ALSO := {"cave_start": "cave_rumble", "dig_scrape": "dig_under", "bell_throw": "bell_fall"} # stops with it
 const MEETS := {"claw_swing": "claw_hit"} # what a blow sounds like when it meets someone, else swing_hit
 const SMALL := 12 # damage: up to here it is a burn
@@ -38,6 +40,10 @@ const RING := 4.5 # metres: inside a friend's bell
 const UP_AGAIN := 0.45 # seconds after you are back before you are told your ultimate is ready
 const THUMP := 7.0 # dB: the first beats of the heart are the loud ones
 const BEAM := ["beam_loop", "beam_burn", "beam_heal"] # the light itself, and what it does to what it meets
+const OUT_THERE := 9.0 # dB: what your own blade does far from you is yours all the same
+const NICKS := 0.3 # metres round a body that still look like a hit
+const SOUND_SPEED := 90.0 # metres a second: a good deal more doppler than there is, or nobody would hear it turn
+const HEAT_FROM := 0.25 # of its heat: from here his barrels are heard to glow
 const TAIL := 0.13 # seconds a beam is still on after its last tick
 
 var sound: Sound
@@ -54,7 +60,8 @@ var _burnt := 0.0 # seconds left in which it still burns
 var _burn := 0.0
 var _seared := 0.0 # seconds until it bites again
 var _reloads := {} # slot -> whether they were at it
-var _spins := {} # slot of a Moda -> his minigun's shown() bits
+var _blades := {} # slot of a Reva -> his blade in the air: {voice, on, at, from, back, met}
+var _miniguns := {} # slot of a Moda -> {voices, was, spin, fire, fired, steam}
 var _misses := {} # slot of an Ines -> {born: true} of her shots hanging in the air
 var _full := false
 var _held := false
@@ -98,7 +105,9 @@ func _process(dt: float) -> void:
 		if p.hero.key == "ines":
 			_hear_ines(p)
 		elif p.hero.key == "moda":
-			_hear_moda(p)
+			_hear_moda(p, dt)
+	_hear_blades(dt)
+	_drop_miniguns()
 	_hear_beams(dt)
 	_hear_lamps(dt)
 	_hear_kites(dt)
@@ -113,11 +122,14 @@ func _quiet() -> void:
 		s.voice.queue_free()
 	_sails.clear()
 	_misses.clear()
-	_spins.clear()
+	_drop_miniguns(true)
 	for b: Dictionary in _beams.values():
 		for v: Node in b.voices.values():
 			v.queue_free()
 	_beams.clear()
+	for b: Dictionary in _blades.values():
+		b.voice.queue_free()
+	_blades.clear()
 	for v in _lamps:
 		v.stop()
 	_heart.stop()
@@ -214,28 +226,152 @@ func _hear_shown(p: Player) -> void:
 		return
 	for slot: int in p.hero.used:
 		for what: String in p.hero.abilities[slot].sounds(was, now):
-			_say(what, p)
+			if what != "reva_blade_turn": # out there, not at him: _hear_blades()
+				_say(what, p)
 
 
 func _say(what: String, p: Player, everywhere := false) -> void:
 	if not sound.has(what):
+		sound.unknown[what] = true
 		what = STAND_IN.get(what, what)
 	sound.heard(what, _mouth(p), 0.0, everywhere, p.slot)
 
 
-## His minigun: coming up to speed is for everyone to hear, and so is running down and boiling over.
-func _hear_moda(p: Player) -> void:
-	var shown: int = (p.kit.shown() if p.is_local else p.track.shown) if p.alive else 0
-	var was: int = _spins.get(p.slot, 0)
-	_spins[p.slot] = shown
-	if shown & Minigun.SPINNING and not was & Minigun.SPINNING:
+## His minigun. Coming up to speed, boiling over and running down are for everyone to hear; the shots are one
+## sound that begins with the first and ends with the last, or eleven a second would eat every voice there is.
+func _hear_moda(p: Player, dt: float) -> void:
+	var shown: int = (p.kit.shown() if p.is_local else p.track.shown) if p.alive and (p.is_local or not Kit.absent(p.track.act)) else 0
+	if not _miniguns.has(p.slot):
+		var made := {"moda_barrels": "motor", "moda_heat": "motor", "moda_steam": "motor"}
+		if p.is_local:
+			made.moda_fire = ""
+		else:
+			made.moda_fire_near = "gun"
+			made.moda_fire_far = "gun"
+		for name: String in made:
+			made[name] = sound.looper(self, name, "" if p.is_local else made[name])
+		_miniguns[p.slot] = {voices = made, was = 0, spin = 0.0, fire = 0.0, fired = 0.0, steam = 0.0}
+	var g: Dictionary = _miniguns[p.slot]
+	var was: int = g.was
+	g.was = shown
+	var spinning := shown & Minigun.SPINNING != 0
+	var firing := shown & Minigun.FIRING != 0 and spinning
+	var steaming := shown & Minigun.STEAMING != 0
+	if spinning and not was & Minigun.SPINNING:
+		sound.cut("moda_spin_down", p.slot)
 		_say("moda_spin_up", p)
-	elif was & Minigun.SPINNING and not shown & Minigun.SPINNING:
-		sound.cut("moda_spin_up" if sound.has("moda_spin_up") else STAND_IN.moda_spin_up, p.slot)
-		if not shown & Minigun.STEAMING:
+	elif was & Minigun.SPINNING and not spinning:
+		sound.cut("moda_spin_up", p.slot)
+		if p.alive and not steaming:
 			_say("moda_spin_down", p)
-	if shown & Minigun.STEAMING and not was & Minigun.STEAMING:
+	if steaming and not was & Minigun.STEAMING:
 		_say("moda_overheat", p)
+	if firing and g.fired == 0.0:
+		g.fire = 1.0 # its first shot is whole
+	elif not firing and g.fired > 0.0:
+		_say("moda_fire_end", p)
+	g.fired = g.fired + dt if firing else 0.0
+	if not firing:
+		g.fire = move_toward(g.fire, 0.0, dt / 0.04)
+	g.spin = move_toward(g.spin, 1.0 if spinning else 0.0, dt / (0.6 if spinning else 0.15))
+	g.steam = move_toward(g.steam, 1.0 if steaming else 0.0, dt / 0.3)
+	var heat := Minigun.glow(p.kit) if p.is_local else Minigun.glow_shown(shown)
+	var hot := clampf((heat - HEAT_FROM) / (1.0 - HEAT_FROM), 0.0, 1.0) if not steaming else 0.0
+	var rank: int = sound.threat.rank(p.slot)
+	var gun_db := lerpf(0.0, -3.0, clampf(g.fired - 0.8, 0.0, 1.0)) # who goes on firing is no longer news: steps come through
+	var motor_db := 0.0
+	if not p.is_local:
+		gun_db += Sound.RANKS.gun[rank]
+		motor_db = Sound.RANKS.act[rank]
+	var quick: float = 1.0 + (p.kit.quick if p.is_local else Rally.FASTER if Rally.on(Session.things, p, int(NetworkTime.tick)) else 0.0)
+	var ear := get_viewport().get_camera_3d()
+	var metres: float = ear.global_position.distance_to(_mouth(p)) if ear else 0.0
+	var far := clampf((metres - Sound.GUN_FAR[0]) / (Sound.GUN_FAR[1] - Sound.GUN_FAR[0]), 0.0, 1.0)
+	for name: String in g.voices:
+		var v: Node = g.voices[name]
+		if v is AudioStreamPlayer3D:
+			v.global_position = _mouth(p)
+			v.set_meta("mate", p.crew == Session.local.crew)
+		match name:
+			"moda_barrels":
+				sound.run(v, g.spin, motor_db, lerpf(0.6, 1.0, g.spin) * quick)
+			"moda_heat":
+				sound.run(v, hot, motor_db, 0.9 + 0.3 * hot)
+			"moda_steam":
+				sound.run(v, g.steam * sqrt(heat), motor_db)
+			_: # near and far go on together, silent or not, or they would fall out of step
+				var share := 1.0 if p.is_local else cos(far * PI / 2) if name == "moda_fire_near" else sin(far * PI / 2)
+				sound.run(v, g.fire * maxf(share, 0.002), gun_db, quick)
+
+
+func _drop_miniguns(all := false) -> void:
+	for slot: int in _miniguns.keys():
+		var p: Player = Session.by_slot(slot)
+		if all or not p or p.hero.key != "moda":
+			for v: Node in _miniguns[slot].voices.values():
+				v.queue_free()
+			_miniguns.erase(slot)
+
+
+## Reva's blade where the screen has it (heroes/reva_look.gd draws it by the same rule): chopping the air as it comes and goes, turning round or
+## cracking against what stopped it, and biting whom it passes through, once each way.
+func _hear_blades(dt: float) -> void:
+	for p: Player in Session.players.values():
+		if p.hero.key != "reva":
+			continue
+		var shown: int = p.kit.shown() if p.is_local else p.track.shown
+		var b: Dictionary = _blades.get(p.slot, {})
+		if not p.alive or not shown & Blade.OUT or not p.is_local and Kit.absent(p.track.act):
+			if b:
+				b.at = Vector3.INF
+			continue
+		if b.is_empty():
+			b = {voice = sound.looper(self, "reva_blade_loop", "blade"), on = 0.0, at = Vector3.INF, back = false, met = {}, pitch = 1.0, age = 0.0}
+			_blades[p.slot] = b
+		var back := shown & Blade.COMING != 0
+		var blade: Ability = p.hero.abilities[Kit.WEAPON]
+		if b.at == Vector3.INF or b.back and not back: # just thrown
+			b.from = p.eye() if p.is_local else p.view.global_position + Vector3(0, p.hero.eye, 0)
+			b.at = b.from
+			b.back = false
+			b.met = {}
+			b.age = 0.0
+			b.way = Basis.from_euler(Vector3(p.track.pitch, p.track.yaw, 0)) * Vector3.FORWARD
+			b.far = b.from.distance_to(Gun.wall_point(p.get_world_3d().direct_space_state, b.from, b.way, blade.reach))
+		b.age += dt
+		var at: Vector3
+		if p.is_local:
+			at = Blade.take(p.kit, Blade.AT)
+		elif back:
+			at = b.at.move_toward(p.view.global_position + Vector3(0, Blade.HAND, 0), blade.back_speed * dt)
+		else:
+			at = b.from + b.way * minf(b.far, blade.speed * b.age)
+		if back and not b.back:
+			b.back = true
+			b.met = {}
+			sound.heard("reva_blade_wall" if b.from.distance_to(at) < blade.reach - 2.0 else "reva_blade_turn", at, OUT_THERE if p.is_local else 0.0, false, p.slot)
+		for q: Player in Session.players.values():
+			if q.crew == p.crew or not q.alive or b.met.has(q.id) or not q.is_local and not q.view.visible:
+				continue
+			if Gun.body_hit(b.at, at, q.view.global_position, q.hero.body_radius + NICKS, q.hero.body_height) >= 0.0:
+				b.met[q.id] = true
+				sound.heard("reva_blade_hit", at, OUT_THERE if p.is_local else 0.0, false, p.slot)
+		var ear := get_viewport().get_camera_3d()
+		if ear and dt > 0.0:
+			var closing: float = (b.at.distance_to(ear.global_position) - at.distance_to(ear.global_position)) / dt
+			b.pitch = lerpf(b.pitch, clampf(1.0 + closing / SOUND_SPEED, 0.75, 1.35), minf(1.0, dt * 20.0))
+		b.at = at
+		b.voice.global_position = at
+	for slot: int in _blades.keys():
+		var b: Dictionary = _blades[slot]
+		var p: Player = Session.by_slot(slot)
+		if not p or p.hero.key != "reva":
+			b.voice.queue_free()
+			_blades.erase(slot)
+			continue
+		b.on = move_toward(b.on, 1.0 if b.at != Vector3.INF else 0.0, dt / 0.06)
+		b.voice.set_meta("mate", p.crew == Session.local.crew and not p.is_local)
+		sound.run(b.voice, b.on, -3.0 if p.is_local else Sound.RANKS.act[sound.threat.rank(slot)], b.pitch)
 
 
 ## The wind-up is over. Others are only told so much: one that lasted nearly its whole time has landed.

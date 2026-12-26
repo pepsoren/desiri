@@ -199,7 +199,7 @@ func set_heat(wanted: float, dt: float) -> void:
 
 
 ## `slot` and `phase` of what he does, `t` seconds into it, `shown`: the bits of Minigun.shown().
-func show_act(slot: int, phase: int, t: float, dt: float, shown: int) -> void:
+func show_act(slot: int, phase: int, t: float, dt: float, shown := 0) -> void:
 	var into := _follow_act(slot, phase, t, dt, ENDS)
 	steaming = shown & Minigun.STEAMING != 0
 	_firing = shown & Minigun.FIRING != 0

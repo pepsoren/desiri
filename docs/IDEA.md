@@ -21,12 +21,12 @@ A 5v5 hero shooter in the spirit of Paladins, where scavenger crews fight over a
 ## Scoring
 | What happens | Points |
 |---|---|
-| Capture the cart | 1 |
+| Capture the cart | 1, on the board at once |
 | Capture it and bring it home | 2 |
-| Steal it and bring it home | 2 to the thieves, 0 to the crew that captured it |
+| Steal it and bring it home | 2 to the thieves; the crew that captured it keeps its 1 |
 | Steal it but time runs out | 1 to the crew that captured it, 0 to the thieves |
 
-The capture point is only lost if the thieves get the cart all the way home. First to 5 wins, as a starting point.
+A capture that makes it 5 wins the match on the spot. First to 5 wins, as a starting point.
 
 Winning a round gives points only, no bonus tech.
 

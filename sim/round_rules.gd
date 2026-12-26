@@ -24,7 +24,8 @@ var cart_s := 0.0 # metres along that route from the point
 var cart_pos := Vector3(0, MapData.POINT_H, 0) # floor point under the cart
 var cart_body := Vector3.INF # where people see and touch it, a moment behind; INF: at cart_pos
 var cart_moving := false
-var result := {} # {winner (-1 none), points: [a, b], reason}
+var gained: Array[int] = [0, 0] # this round, already in scores
+var result := {} # {winner (-1 none), points: [a, b] of the whole round, reason: delivered, captured (it won the match) or time}
 var match_winner := -1
 var events: Array[Dictionary] = [] # server side; drain with take_events()
 
@@ -85,10 +86,12 @@ func step(dt: float, players: Array) -> void:
 				_step_capture(t)
 			else:
 				_step_cart(t)
+			if phase != Phase.PLAY: # a capture won the match
+				return
 			if holder >= 0 and path_crew == holder and cart_s >= _length(path_crew) - 0.001:
 				_end_round(holder, Tuning.POINTS_DELIVERED, "delivered")
 			elif expired:
-				_end_round(first_captor, Tuning.POINTS_TIMEOUT, "time")
+				_end_round(first_captor, Tuning.POINTS_CAPTURED, "time")
 		Phase.RESULT:
 			if expired:
 				_after_result()
@@ -231,6 +234,7 @@ func _start_vote() -> void:
 	_votes = [{}, {}]
 	holder = -1
 	first_captor = -1
+	gained = [0, 0]
 	capture_crew = -1
 	capture = 0.0
 	steal = 0.0
@@ -305,7 +309,11 @@ func _step_capture(t: float) -> void:
 	if capture >= 1.0 - EPS:
 		_take(crew)
 		first_captor = crew
+		_bring_to(crew, Tuning.POINTS_CAPTURED)
 		events.append({"type": "captured", "crew": crew})
+		if scores[crew] >= Tuning.SCORE_TO_WIN: # nothing left to play for
+			_end_round(crew, gained[crew], "captured")
+			time_left = Tuning.CAPTURE_WIN_TIME
 
 
 func _take(crew: int) -> void:
@@ -345,16 +353,21 @@ func _step_cart(t: float) -> void:
 	cart_pos = MapData.path_point(_path(path_crew), cart_s)
 
 
+## `crew` has `points` from this round, whatever of it they had before.
+func _bring_to(crew: int, points: int) -> void:
+	scores[crew] += maxi(points - gained[crew], 0)
+	gained[crew] = maxi(points, gained[crew])
+
+
 func _end_round(winner: int, points: int, reason: String) -> void:
-	var gained: Array[int] = [0, 0]
 	if winner >= 0:
-		gained[winner] = points
-		scores[winner] += points
-	result = {"winner": winner, "points": gained, "reason": reason}
+		_bring_to(winner, points)
+	result = {"winner": winner, "points": gained.duplicate(), "reason": reason}
 	phase = Phase.RESULT
 	time_left = Tuning.RESULT_TIME
 	cart_moving = false
-	events.append({"type": "delivered" if reason == "delivered" else "time_up", "crew": winner})
+	if reason != "captured":
+		events.append({"type": "delivered" if reason == "delivered" else "time_up", "crew": winner})
 	events.append({"type": "round_end", "winner": winner, "points": gained.duplicate(), "reason": reason})
 
 

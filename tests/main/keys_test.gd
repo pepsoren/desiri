@@ -7,6 +7,7 @@ const Heroes := preload("res://main/heroes_link.gd")
 const Built := preload("res://heroes/list.gd")
 const Binds := preload("res://player/binds.gd")
 const Kit := preload("res://abilities/kit.gd")
+const Minigun := preload("res://abilities/moda_minigun.gd")
 
 ## hero -> [what is pressed, the slot it must reach], in the order on the HUD.
 const WANT := {
@@ -15,6 +16,7 @@ const WANT := {
 	"koshen": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.TWO], ["K:70", Kit.ONE], ["K:69", Kit.ULTIMATE]],
 	"merjensy": [["M:1", Kit.WEAPON], ["M:2", Kit.TWO], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
 	"morra": [["M:1", Kit.WEAPON], ["M:2", Kit.ONE], ["K:81", Kit.TWO], ["K:69", Kit.ULTIMATE]],
+	"moda": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
 	"reva": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
 }
 const SHOWN := {"M:1": "LMB", "M:2": "RMB", "K:81": "Q", "K:69": "E", "K:70": "F"}
@@ -105,6 +107,8 @@ func _note(me: Node, reached: Dictionary, refused: int, ammo: int) -> void:
 	for slot: int in me.hero.used:
 		if not me.hero.abilities[slot].passive and me.kit.phase[slot] != Kit.Phase.READY:
 			reached[slot] = true
+	if me.hero.key == "moda" and me.kit.memory[Minigun.SPIN] > 0: # held: the gun fires it, the slot stays ready
+		reached[Kit.WEAPON] = true
 	if me.kit.refused_tick > refused:
 		reached[me.kit.refused_slot] = true
 	if me.hero.gun and me.ammo < ammo:

@@ -118,9 +118,9 @@ func _process(dt: float) -> void:
 	var said: bool = _said or me.id in state.get("again", [])
 	again.disabled = said
 	again.word = "ready" if said else "again"
+	_page.queue_redraw() # first: who won is told whatever the figures do
 	for mate: Array in _mates:
 		mate[1].show_act(-1, 0, 0.0, dt)
-	_page.queue_redraw()
 
 
 ## Your crew, you in the middle; rebuilt only if it changes.

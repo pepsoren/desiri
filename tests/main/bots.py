@@ -30,7 +30,7 @@ def main():
                           f"--map={on}", f"--matches={matches}", f"--seed={seed + i * 101}", f"--budget={budget}") for i in range(RUNS)]
         for p in ps:
             p.wait(budget + 60)
-    total, plays, lives, failed = {}, [], [], []
+    total, plays, lives, failed, heroes = {}, [], [], [], {}
     for log in logs:
         text = open(log, errors="replace").read()
         line = next((l for l in text.splitlines() if l.startswith("RESULT ")), None)
@@ -42,6 +42,9 @@ def main():
               f"{r['tick_usec'] / 1000:.2f} ms per tick, stood still {r['still']:.1f} s ({r['still_where']})")
         plays += r.pop("play_seconds")
         lives += r.pop("lives")
+        for key, (seconds, kills, deaths, still) in r.pop("heroes").items():
+            h = heroes.setdefault(key, [0.0, 0, 0, 0.0])
+            heroes[key] = [h[0] + seconds, h[1] + kills, h[2] + deaths, max(h[3], still)]
         for k, v in r.items():
             if isinstance(v, list):
                 total[k] = [a + b for a, b in zip(total.get(k, [0] * len(v)), v)]
@@ -70,6 +73,8 @@ point-fight kills  {total['point_kills']}, {total['balcony_kills'] / max(1, tota
         seen = [(t, died) for t, died in lives if died or t >= seconds]
         return sum(died and t <= seconds for t, died in seen) / max(1, len(seen))
 
+    for key, (seconds, kills, deaths, still) in sorted(heroes.items()):
+        print(f"{key:18} {seconds / 60:.0f} minutes alive, {kills} kills, {deaths} deaths, still {still:.1f} s")
     alive = sorted(t for t, died in lives if died)
     print(f"tunnel lives       {len(lives)}: killed within 3 s {killed_within(3):.1%}, within 6 s {killed_within(6):.1%}, "
           f"median time alive {alive[len(alive) // 2] if alive else 0:.1f} s")

@@ -27,7 +27,7 @@ const WISHES := {
 	"koshen": ["flask", "salt", "hobnails", "watch"],
 	"merjensy": ["coat", "battery", "rations", "crowbar"],
 	"morra": ["watch", "coat", "rations", "crowbar"],
-	"moda": ["hobnails", "bandage", "coat", "crowbar"],
+	"moda": ["hobnails", "bandage", "battery", "crowbar"],
 	"reva": ["salt", "coat", "flask", "pack"],
 }
 const INSTEAD_OF_SALT := "crowbar"

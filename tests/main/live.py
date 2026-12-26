@@ -321,6 +321,26 @@ def lobby():
     check(people == {"Hal": 0, "Ana": 1, "Bo": 0, "Di": 0} and sizes == [5, 5], f"everyone by name, bots in the rest {people} {sizes}")
 
 
+def end():
+    """4 to 4: a capture wins, and the host and a guest, on one side or on two, both get the last page."""
+    os.makedirs(LOGS, exist_ok=True)
+    scene = "res://tests/main/end_test.tscn"
+    for port, extra in ((8855, []), (8856, ["--apart"])):
+        logs = [f"{LOGS}/end-{port}-{n}.log" for n in ("host", "guest")]
+        with Guard() as guard:
+            guard.room_for(2)
+            ps = [guard.godot(GAME, logs[0], scene, "--", "--role=Hal", f"--port={port}", *extra), guard.godot(GAME, logs[1], scene, "--", "--role=Ana", f"--port={port}")]
+            for p in ps:
+                p.wait(70)
+        for who, log in zip(("host", "guest"), logs):
+            r, errors = result(log)
+            how = f"{who}, {'against each other' if extra else 'together'}"
+            check(not errors, f"{how}: no script errors {errors[:2]}")
+            check(r["phases"] == [0, 1, 2, 3] and sorted(r["scores"]) == [4, 5], f"{how}: the capture ended the match {r.get('scores')}")
+            check(r["won"] == (who == "host" or not extra), f"{how}: won {r['won']}")
+            check(r["page"] and r["page_for"] > 5 and r["stand"] == 5 and r["all"], f"{how}: the last page with the crew on it")
+
+
 def join():
     # A full game of bots. One person comes during the vote and leaves, another comes mid-round.
     server, clients = play("join", 8831, "none", 40, [("Ana", ["--wait=2", "--life=13"]), ("Bo", ["--wait=16", "--life=27"])])
@@ -402,6 +422,6 @@ def perf():
     check(t["n"] > 1500 and t["mean"] < 4, f"server tick over {t['n']} ticks: mean {t['mean']:.2f} ms, median {t['p50']:.2f}, p99 {t['p99']:.2f}, worst {t['max']:.2f}")
 
 
-{"flow": flow, "lobby": lobby, "hosted": hosted, "net": net, "join": join, "perf": perf, "picks": picks, "help": help_, "friends": friends, "hero": hero}[sys.argv[1]]()
+{"flow": flow, "lobby": lobby, "end": end, "hosted": hosted, "net": net, "join": join, "perf": perf, "picks": picks, "help": help_, "friends": friends, "hero": hero}[sys.argv[1]]()
 print(f"{len(failures)} failed" if failures else "all passed")
 sys.exit(bool(failures))

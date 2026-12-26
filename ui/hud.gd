@@ -673,6 +673,8 @@ func _result(me: Player, state: Dictionary, mid: Vector2) -> void:
 	var title := "NO CAPTURE"
 	if result.reason == "delivered":
 		title = "DELIVERED" if winner == me.crew else "LOST THE CART"
+	elif result.reason == "captured":
+		title = "CAPTURED"
 	elif winner >= 0:
 		title = "TIME"
 	Look.wall(self, Vector2(mid.x, mid.y - 240), title, 110, color, 0)

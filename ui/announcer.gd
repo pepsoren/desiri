@@ -129,6 +129,8 @@ func _on_event(e: Dictionary) -> void:
 			say("our_tunnels" if ours else "their_tunnels", 1.0)
 		"round_end":
 			_waiting.clear()
+			if e.reason == "captured": # the match is over: that is what is said next
+				return
 			say("nobody" if e.winner < 0 else "round_us" if ours else "round_them", 0.9)
 		"match_end":
 			_waiting.clear()
