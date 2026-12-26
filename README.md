@@ -4,6 +4,13 @@ A five against five first-person hero shooter that takes its time. Two crews of 
 
 ![Moda and Reva](docs/concepts/round-6/splash-both.jpg)
 
+## Download
+
+- **[Windows](https://github.com/pepsoren/desiri/releases/latest/download/Desiri-windows.zip)**: unzip, start `Desiri.exe`. Windows warns about an unknown app: *More info*, *Run anyway*.
+- **[Linux](https://github.com/pepsoren/desiri/releases/latest/download/Desiri-linux.tar.gz)**: unpack, start `Desiri.x86_64`.
+
+**With friends:** one presses `join`, then `host`. The others press `join` and type that person's address. Everyone needs the same version. Not on the same network? Use Hamachi or Tailscale, or let UDP port 8810 through on the host's router.
+
 ## How a round goes
 
 1. Each crew votes in secret on the route it wants the cart to take.
@@ -25,7 +32,7 @@ First crew to five points wins. Bots fill the empty places.
 | **Merjensy** | support | a caretaker robot whose lanterns heal and show enemies |
 | **Morra** | support | flies a kite that heals whoever is under it |
 
-## Play
+## Run it from the source
 
 You need [Godot 4.7.2](https://godotengine.org).
 
@@ -35,7 +42,7 @@ You need [Godot 4.7.2](https://godotengine.org).
     godot -- --host --map=hill           # straight into a match with bots (or --map=city)
     godot -- --join=ADDRESS              # into a friend's match, UDP 8810
 
-Everyone in a match needs the same version. Left click attacks; right click, Q and E are the abilities, F1 explains them, B is the shop.
+Left click attacks; right click, Q and E are the abilities, F1 explains them, B is the shop.
 
 ## What is where
 
