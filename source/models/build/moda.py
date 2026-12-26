@@ -3,7 +3,7 @@ import sys, os, inspect; HERE = os.path.dirname(os.path.abspath(__file__)); sys.
 src = open(os.path.join(HERE, 'sunday.py')).read().split("PARTS = dict(")[0].replace("    face_f = f\n", "    face_f = f; globals().update(FACE=f, FG=g)\n"); exec(compile(src, 'sunday', 'exec'))
 from mathutils import Matrix, Vector, Euler
 K = 'c'
-MAIN, DARKER, LIGHT, SK, HAIR = {'a': ('2f7340', '1f5032', '4c9556', 'b98363', '2a2326'), 'b': ('b4502a', '7c3322', 'd0713f', 'e0ac86', '7a3a22'), 'c': ('858c38', '5b6230', 'a5aa52', '8a5c46', '1e1a20')}[K]
+MAIN, DARKER, LIGHT, SK, HAIR = {'a': ('2f7340', '1f5032', '4c9556', 'b98363', '2a2326'), 'b': ('b4502a', '7c3322', 'd0713f', 'e0ac86', '7a3a22'), 'c': ('737d3e', '4f5b34', '959f57', '8a5c46', '1e1a20')}[K]
 M_, MD, ML = mat('main', MAIN), mat('main_dark', DARKER), mat('main_light', LIGHT)
 SKIN = mat('skin_moda', SK); IR = mat('iron_dark', '4a4e5a'); ST = mat('steel_pale', '8d919c'); BL = mat('black', '15151b'); SHIRT = mat('shirt', '26262e'); HR = mat('hair', HAIR); LIME = mat('glow_lime', 'd6f27a', True)
 T = Matrix.Translation; D = lambda *s: Matrix.Diagonal((*s, 1))

@@ -520,11 +520,12 @@ func _vitals(me: Player) -> void:
 	if extra > 0:
 		Look.num(self, Vector2(after + 16, size.y - 90), "+%d" % extra, 44, Ink.MODA, -1)
 	var parts := ceili(full / 50.0)
-	var each := (430.0 - 5.0 * (parts - 1)) / parts
-	for i in parts:
-		_bar(Rect2(184 + i * (each + 5), size.y - 70, each, 30), (me.health - i * 50) / 50.0, Look.RED if low else Look.BONE)
+	var each := (430.0 - 5.0 * (parts - 1)) / (full / 50.0)
+	for i in parts: # the last is shorter if it stands for less
+		var share := minf(1.0, full / 50.0 - i)
+		_bar(Rect2(184 + i * (each + 5), size.y - 70, each * share, 30), (me.health - i * 50) / 50.0 / share, Look.RED if low else Look.BONE)
 	if extra > 0:
-		_bar(Rect2(184 + parts * (each + 5) + 6, size.y - 70, extra / 50.0 * each, 30), 1.0, Ink.MODA)
+		_bar(Rect2(184 + 430 + 11, size.y - 70, extra / 50.0 * each, 30), 1.0, Ink.MODA)
 
 
 ## Bottom right: the attack, the abilities and the ultimate, and the gun's rounds.
