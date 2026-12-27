@@ -2,6 +2,7 @@ extends RefCounted
 ## How the city looks: stones, houses, roofs and what stands about, all from tools/city (map/city/look.glb), its lamps and the mill's sails.
 ## desiri_look/scenery.gd calls dress(), never on a headless server.
 const Look := preload("res://desiri_look/look.gd")
+const Blimps := preload("res://map/blimps.gd")
 const CITY := preload("res://map/city/look.glb")
 const SAILS := preload("res://map/city/sails.glb")
 const LAMPS := preload("res://map/city/lamps.json")
@@ -49,6 +50,7 @@ static func dress(map: Node3D) -> void:
 	_paint(wheel)
 	sails.add_child(wheel)
 	map.add_child(sails)
+	map.add_child(Blimps.new())
 
 
 static func _paint(root: Node3D) -> void:

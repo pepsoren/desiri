@@ -3,6 +3,7 @@ extends RefCounted
 ## The models come from work/hill/build (one crew's half; the other is the same turned half round).
 const Look := preload("res://desiri_look/look.gd")
 const Scenery := preload("res://desiri_look/scenery.gd")
+const Blimps := preload("res://map/blimps.gd")
 const HALF := preload("res://map/hill/look/look.glb")
 const VALLEY := preload("res://map/hill/look/valley.glb")
 const PLACE := preload("res://map/hill/look/place.gdshader")
@@ -68,6 +69,7 @@ static func dress(map: Node3D) -> void:
 	map.add_child(_shafts(sun.basis))
 	map.add_child(_hill(map.terrain.plan.get("lamps", [])))
 	map.add_child(_valley())
+	map.add_child(Blimps.new())
 	_doors(map)
 
 
