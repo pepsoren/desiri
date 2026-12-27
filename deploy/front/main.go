@@ -280,6 +280,7 @@ func (f *front) pass(fl *flow, b []byte) {
 		return
 	}
 	fl.seen.Store(now.UnixNano())
+	shorten(b)
 	fl.game.Write(b)
 }
 

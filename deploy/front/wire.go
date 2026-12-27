@@ -98,6 +98,21 @@ func answer(q []byte, s status, ticket []byte, key []byte) []byte {
 	return b
 }
 
+// The longest packet the two ends may send each other. Not every line carries ENet's own 1392.
+const longest = 1200
+
+// Both ends keep to the size in the player's hello, so a smaller one is written into it.
+// Only for a datagram that enetCommands found good.
+func shorten(b []byte) {
+	o := 2
+	if binary.BigEndian.Uint16(b)&0x8000 != 0 {
+		o = 4
+	}
+	if len(b) >= o+48 && b[o]&0x0f == 2 && binary.BigEndian.Uint32(b[o+8:]) > longest {
+		binary.BigEndian.PutUint32(b[o+8:], longest)
+	}
+}
+
 // Reads one ENet datagram the way ENet will, and counts its commands. Refuses what a Desiri client never
 // sends: pieces of big packets (they reserve memory), commands that do not add up, anything unknown.
 func enetCommands(b []byte) (int, bool) {

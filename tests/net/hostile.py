@@ -4,11 +4,12 @@ player on it all the time, and attackers. Needs build/front (deploy/build.sh fro
 
   python3 tests/net/hostile.py calls     from inside the game: forbidden calls, wrong types, floods, bad names
   python3 tests/net/hostile.py wire      from outside: junk, forged tickets, thousands of connections, WebSockets
+  python3 tests/net/hostile.py narrow    a line that swallows packets over 1200 bytes and loses one in five of the rest
   python3 tests/net/hostile.py doors     every rpc a client may call asks Session.allow() first
 """
 import base64, json, os, re, socket, struct, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from netrig import Guard
+from netrig import Guard, Proxy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(os.path.dirname(HERE))
@@ -200,6 +201,37 @@ def wire():
     check(not re.search(r"\b127\.0\.0\.1\b", text), "no whole address in the log")
 
 
+def narrow():
+    base = 8920
+    with Guard() as g:
+        g.room_for(2)
+        shared_server(g, base, "narrow")
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(1)
+        s.connect(("127.0.0.1", base))
+        s.send(question())
+        s.send(b"DESIRI+\x01" + s.recv(4096)[16:32])
+        s.send(struct.pack(">HHBBHHBBIIIIIIIIII", 0x8fff, 1, 0x82, 0xff, 1, 0, 0xff, 0xff, 1392, 65536, 3, 0, 0, 5000, 2, 2, 7, 0))
+        hello, size = b"", 0
+        for _ in range(5):
+            hello = s.recv(4096)
+            o = 4 if hello[0] & 0x80 else 2
+            while o < len(hello) and hello[o] & 15 == 1:
+                o += 8
+            if o < len(hello) and hello[o] & 15 == 3:
+                size = struct.unpack(">I", hello[o + 8:o + 12])[0]
+                break
+        check(size == 1200, f"both ends agree on packets of {size} bytes")
+        line = Proxy(base + 9, base, rtt_ms=100, loss_pct=20, biggest=1200)
+        line.start()
+        g.godot(GAME, f"{LOGS}/narrow.log", SCENE, "--", "--role=honest", f"--at=127.0.0.1:{base + 9}", "--life=25").wait(60)
+        line.close()
+    r = result(f"{LOGS}/narrow.log")
+    longest = max(line.sizes["down"] + line.sizes["up"])
+    check(r["here"] and not r["left"] and r.get("snapshots", 0) > 500, f"still in after 25 s: {r.get('snapshots')} snapshots")
+    check(longest <= 1200, f"the longest packet {longest}, swallowed {line.too_big}")
+
+
 ## Which calls a client may make. A new one has to be thought about, and then written here.
 CALLS = {"net/session.gd": {"commands"}, "main/game.gd": {"_hello", "_vote"}, "main/picks.gd": {"_ask"}, "main/flow.gd": {"_again"}, "main/lobby.gd": {"_hello", "_switch"}, "main/shop.gd": {"_buy", "_sell", "_undo", "_sets"}}
 
@@ -220,6 +252,6 @@ def doors():
 
 if __name__ == "__main__":
     os.makedirs(LOGS, exist_ok=True)
-    {"calls": calls, "wire": wire, "doors": doors}[sys.argv[1]]()
+    {"calls": calls, "wire": wire, "narrow": narrow, "doors": doors}[sys.argv[1]]()
     print(f"\n{len(failures)} failed" if failures else "\nall passed")
     sys.exit(bool(failures))

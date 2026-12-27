@@ -98,7 +98,10 @@ func _ready() -> void:
 # ---- starting and stopping
 
 ## Dedicated server: nobody plays on this machine.
-## `bind`: only this address of the machine, "127.0.0.1" when nobody else may join.
+## `bind`: only this address of the machine, "127.0.0.1" when nobody else may join, or only through deploy/front.
+## People who come straight to this port may come over a VPN, where long packets never arrive (see parcel.gd).
+## ENet joins what it sends again up to 1392 bytes, and packing it keeps that short. The front wants to read
+## what passes, and has both ends agree on short packets instead.
 func serve(port := DEFAULT_PORT, max_clients := MAX_PLAYERS, bind := "*") -> Error:
 	leave()
 	var peer := ENetMultiplayerPeer.new()
@@ -106,6 +109,8 @@ func serve(port := DEFAULT_PORT, max_clients := MAX_PLAYERS, bind := "*") -> Err
 	var err := peer.create_server(port, max_clients + SPARE)
 	if err != OK:
 		return err
+	if bind == "*":
+		peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
 	enet = peer
 	gate = Gate.new(peer)
 	multiplayer.multiplayer_peer = gate
@@ -134,12 +139,15 @@ func alone() -> void:
 
 
 ## Joining takes a moment: player_added fires for everyone, then `local` is set. left() if it fails.
-func join(address: String, port := DEFAULT_PORT) -> Error:
+## `direct`: not through deploy/front, see serve().
+func join(address: String, port := DEFAULT_PORT, direct := true) -> Error:
 	leave()
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, port)
 	if err != OK:
 		return err
+	if direct:
+		peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
 	refusal = ""
 	enet = peer
 	multiplayer.multiplayer_peer = peer
@@ -394,7 +402,9 @@ func _on_tick(_dt: float, tick: int) -> void:
 
 
 func _after_ticks() -> void:
-	if enet and enet.host:
+	if gate:
+		gate.flush()
+	elif enet and enet.host:
 		enet.host.flush() # do not let packets wait for the next frame
 	if server:
 		server.end()

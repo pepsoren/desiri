@@ -18,6 +18,7 @@ from netrig import Guard, Proxy
 
 LOGS = os.path.join(GAME, ".godot", "main-test-logs")
 SCENE = "res://tests/main/live_test.tscn"
+NARROW = 1200 # bytes of ours in a packet: every line carries that
 failures = []
 
 
@@ -322,16 +323,23 @@ def lobby():
 
 
 def end():
-    """4 to 4: a capture wins, and the host and a guest, on one side or on two, both get the last page."""
+    """4 to 4: a capture wins, and the host and a guest, on one side or on two, both get the last page.
+    Between them a line that swallows longer packets, as a VPN such as Hamachi may, and the second time also
+    one in five of the others."""
     os.makedirs(LOGS, exist_ok=True)
     scene = "res://tests/main/end_test.tscn"
-    for port, extra in ((8855, []), (8856, ["--apart"])):
+    for port, extra, loss in ((8855, [], 0), (8856, ["--apart"], 20)):
         logs = [f"{LOGS}/end-{port}-{n}.log" for n in ("host", "guest")]
         with Guard() as guard:
             guard.room_for(2)
-            ps = [guard.godot(GAME, logs[0], scene, "--", "--role=Hal", f"--port={port}", *extra), guard.godot(GAME, logs[1], scene, "--", "--role=Ana", f"--port={port}")]
+            line = Proxy(port + 40, port, rtt_ms=5 * loss, loss_pct=loss, biggest=NARROW)
+            line.start()
+            ps = [guard.godot(GAME, logs[0], scene, "--", "--role=Hal", f"--port={port}", *extra), guard.godot(GAME, logs[1], scene, "--", "--role=Ana", f"--port={port + 40}")]
             for p in ps:
                 p.wait(70)
+            line.close()
+        longest = max(line.sizes["down"] + line.sizes["up"])
+        check(longest <= NARROW and not sum(line.too_big.values()), f"no packet over {NARROW} bytes: the longest {longest}, swallowed {line.too_big}")
         tables = [result(log)[0].get("table", []) for log in logs]
         check(len(tables[0]) == 10 and tables[0] == tables[1], f"both have the same numbers of everyone ({len(tables[0])} and {len(tables[1])} rows)")
         for who, log in zip(("host", "guest"), logs):

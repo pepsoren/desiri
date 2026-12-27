@@ -240,8 +240,8 @@ func join() -> Error:
 		_tunnel = Tunnel.new()
 		if not _tunnel.start(web):
 			return ERR_CANT_CREATE
-		return Session.join("127.0.0.1", _tunnel.port)
-	var err: Error = Session.join(_best.ip, _best.port)
+		return Session.join("127.0.0.1", _tunnel.port, false)
+	var err: Error = Session.join(_best.ip, _best.port, false)
 	if err == OK:
 		_knock = {ip = _best.ip, port = _best.port, bytes = Tunnel.ticket_words(_best.ticket), until = _now() + 5.0, next = 0.0}
 		_go_on_knocking()

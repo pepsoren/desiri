@@ -11,6 +11,7 @@ const HeroesLink := preload("res://main/heroes_link.gd")
 const Flow := preload("res://main/flow.gd")
 const Lobby := preload("res://main/lobby.gd")
 const Cart := preload("res://sim/cart.gd")
+const Parcel := preload("res://net/parcel.gd")
 const CITY := preload("res://map/map.tscn")
 const TerrainMap := preload("res://map/terrain_map.gd")
 const YardMap := preload("res://map/yard/yard_map.gd")
@@ -59,6 +60,7 @@ var _maps := {} # key -> the maps made so far; only the one that is up is in the
 var _pending := {} # peer id -> true: joining, a place is held for them
 var _tunnels := [false, false]
 var _key: Array = []
+var _parts := PackedByteArray() # of a message still arriving
 var _bot_votes := {} # bot id -> tick
 var _rng := RandomNumberGenerator.new()
 
@@ -185,6 +187,7 @@ func reset() -> void:
 	_pending = {}
 	_tunnels = [false, false]
 	_key = []
+	_parts.clear()
 	_bot_votes = {}
 	if map:
 		map.doors_open = true
@@ -507,21 +510,31 @@ func _publish(force: bool) -> void:
 		_apply(_state_for(Session.local.crew))
 	for id: int in _people():
 		if changed:
-			_state_sure.rpc_id(id, _state_for(Session.players[id].crew))
+			_say(id, "state", Parcel.short_state(_state_for(Session.players[id].crew)))
 		elif now % STATE_EVERY == 0:
-			_state.rpc_id(id, _state_for(Session.players[id].crew))
+			_state.rpc_id(id, Parcel.short_state(_state_for(Session.players[id].crew)))
 
 
 func _tell(e: Dictionary) -> void:
 	happened.emit(e)
+	var sent := e.duplicate()
+	if e.has("table"):
+		sent.table = Parcel.short_rows(e.table)
 	for id: int in _people():
-		_event.rpc_id(id, e)
+		_say(id, "event", sent)
 
 
 func _send_roster() -> void:
 	roster_changed.emit()
 	for id: int in _people():
-		_roster.rpc_id(id, roster)
+		_say(id, "roster", [roster.keys(), Parcel.short_rows(roster.values())])
+
+
+## Surely, in the order it was said, and in pieces that get through anywhere.
+func _say(id: int, kind: String, what: Variant) -> void:
+	var parts := Parcel.pieces(what)
+	for i in parts.size():
+		_said.rpc_id(id, kind if i == parts.size() - 1 else "", parts[i])
 
 
 func _apply(s: Dictionary) -> void:
@@ -542,11 +555,11 @@ func _hello(their_name: String) -> void:
 		return
 	var called := _clean(their_name)
 	if called == roster[id].name:
-		_state_sure.rpc_id(id, _state_for(Session.players[id].crew))
+		_say(id, "state", Parcel.short_state(_state_for(Session.players[id].crew)))
 		return
 	roster[id].name = called
 	_send_roster()
-	_state_sure.rpc_id(id, _state_for(Session.players[id].crew))
+	_say(id, "state", Parcel.short_state(_state_for(Session.players[id].crew)))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -558,21 +571,42 @@ func _vote(route: int) -> void:
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _state(s: Dictionary) -> void:
+func _state(short: Array) -> void:
+	_state_came(Parcel.full_state(short))
+
+
+## `kind` comes with the last piece of a message.
+@rpc("authority", "call_remote", "reliable")
+func _said(kind: String, part: PackedByteArray) -> void:
+	_parts.append_array(part)
+	if _parts.size() > Parcel.MOST:
+		_parts.clear()
+	if kind == "":
+		return
+	var what: Variant = bytes_to_var(_parts)
+	_parts.clear()
+	match kind:
+		"state":
+			_state_came(Parcel.full_state(what))
+		"event":
+			if what.has("table"):
+				what.table = Parcel.full_rows(what.table)
+			_event_came(what)
+		"roster":
+			var rows := Parcel.full_rows(what[1])
+			var r := {}
+			for i in rows.size():
+				r[what[0][i]] = rows[i]
+			_roster_came(r)
+
+
+func _state_came(s: Dictionary) -> void:
 	if keep_record:
 		record.append(["state", s])
 	_apply(s)
 
 
-@rpc("authority", "call_remote", "reliable")
-func _state_sure(s: Dictionary) -> void:
-	if keep_record:
-		record.append(["state", s])
-	_apply(s)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _event(e: Dictionary) -> void:
+func _event_came(e: Dictionary) -> void:
 	if keep_record:
 		record.append(["event", e])
 	happened.emit(e)
@@ -580,14 +614,13 @@ func _event(e: Dictionary) -> void:
 		get_tree().create_timer(3.0).timeout.connect(func() -> void: ready_map(e.next_map))
 
 
-@rpc("authority", "call_remote", "reliable")
-func _use_map(key: String) -> void:
-	use_map(key)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _roster(r: Dictionary) -> void:
+func _roster_came(r: Dictionary) -> void:
 	if keep_record:
 		record.append(["roster", r])
 	roster = r
 	roster_changed.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _use_map(key: String) -> void:
+	use_map(key)

@@ -12,11 +12,14 @@ UDP_IP_HEADER = 28
 class Proxy(threading.Thread):
     """Clients talk to `listen`; everything is passed on to `server` and back, half the round trip each way."""
 
-    def __init__(self, listen: int, server: int, rtt_ms=0.0, loss_pct=0.0, jitter_ms=0.0, seed=1, host="127.0.0.1"):
+    def __init__(self, listen: int, server: int, rtt_ms=0.0, loss_pct=0.0, jitter_ms=0.0, seed=1, host="127.0.0.1", biggest=65536):
         super().__init__(daemon=True)
         self.one_way, self.loss, self.jitter = rtt_ms / 2000.0, loss_pct / 100.0, jitter_ms / 1000.0
         self.server = (host, server)
         self.rng = random.Random(seed)
+        self.biggest = biggest               # bytes of ours in one packet; longer ones never arrive, as over some VPNs
+        self.sizes = {"up": [], "down": []}
+        self.too_big = {"up": 0, "down": 0}
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("127.0.0.1", listen))
         self.sock.setblocking(False)
@@ -58,6 +61,10 @@ class Proxy(threading.Thread):
                         way, out, dest = "down", self.sock, client
                     self.stats[client][way + "_bytes"] += len(data) + UDP_IP_HEADER
                     self.stats[client][way + "_packets"] += 1
+                    self.sizes[way].append(len(data))
+                    if len(data) > self.biggest:
+                        self.too_big[way] += 1
+                        continue
                     if self.rng.random() < self.loss:
                         self.lost[way] += 1
                         continue

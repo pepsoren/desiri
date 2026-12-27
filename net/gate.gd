@@ -12,6 +12,8 @@ const ASKS_BURST := 40.0 ## and at once.
 const STRIKES := 40.0 ## Out at this many; one is forgiven a second.
 const PATHS := 64 ## Nodes a client may name. An honest one names a handful.
 const LATE := 10.0 ## Seconds from connecting to playing.
+const TOGETHER := 1000 ## Bytes for one person that may wait to go out together: packets over about 1300 do not get through everywhere.
+const EXTRA := 12 # what ENet adds to each
 const SILENT := 20.0 ## Seconds without a command.
 
 signal put_out(id: int, port: int, why: String) ## `port` is theirs, as this machine sees it.
@@ -47,6 +49,7 @@ var _target := 0
 var _mode := TRANSFER_MODE_RELIABLE
 var _channel := 0
 var _at := 0.0
+var _waiting := {} # peer id -> bytes handed to ENet since it last sent; 0: to everyone
 
 
 func _init(real: ENetMultiplayerPeer) -> void:
@@ -107,6 +110,13 @@ func allow(id: int) -> bool:
 	return true
 
 
+## What waits goes out now.
+func flush() -> void:
+	_waiting.clear()
+	if enet.host:
+		enet.host.flush()
+
+
 ## They are playing, and this moment gave a sign of life.
 func alive(id: int) -> void:
 	var g: Guest = guests.get(id)
@@ -139,6 +149,7 @@ func _poll() -> void:
 			if enet.get_peer(id):
 				enet.disconnect_peer(id, true)
 			_gone(id)
+	_waiting.clear()
 	enet.poll()
 	var before := _at
 	_at = _now()
@@ -207,6 +218,14 @@ func _get_packet_script() -> PackedByteArray:
 func _put_packet_script(bytes: PackedByteArray) -> Error:
 	if _target > 0 and guests.has(_target) and guests[_target].leaving >= 0.0:
 		return OK # nothing more for them
+	var to := maxi(_target, 0)
+	var most := 0
+	for id: int in _waiting:
+		if id == to or to == 0:
+			most = maxi(most, _waiting[id])
+	if most and most + _waiting.get(0, 0) * int(to != 0) + bytes.size() + EXTRA > TOGETHER:
+		flush()
+	_waiting[to] = _waiting.get(to, 0) + bytes.size() + EXTRA
 	enet.set_target_peer(_target)
 	enet.transfer_mode = _mode
 	enet.transfer_channel = _channel
