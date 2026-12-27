@@ -29,6 +29,7 @@ signal judged(info: Dictionary)
 signal acted(info: Dictionary) ## The same for abilities: {ability, player, tick, ...}
 signal healed(info: Dictionary) ## Healing that did something: {healer, target, amount}
 signal harmed(by: int, victim: int, amount: float) ## Damage that took health away
+signal kept(by: int, amount: float) ## Damage `by` kept off someone: a ring, a bell, a shield, health on top of full
 
 const PAIN_LASTS := 600 # ticks: who hurt you longer ago had no part in it
 
@@ -390,9 +391,13 @@ func damage(p: Node, amount: int, by := 0, area := false, weapon := false) -> fl
 	var most: int = p.max_health()
 	var share: float = p.kit.mods.taken(weapon, s.hp <= most * Items.LOW)
 	var sheltered := 1.0
+	var shelter: RefCounted = null
 	for t in _session.things.all:
 		if t.stands(_now):
-			sheltered = minf(sheltered, t.ability.shelters(t, p, _now))
+			var lets: float = t.ability.shelters(t, p, _now)
+			if lets < sheltered:
+				sheltered = lets
+				shelter = t
 	var dealt := amount * share * sheltered
 	if foe:
 		dealt *= foe.kit.mods.hurts(weapon, _now)
@@ -402,7 +407,12 @@ func damage(p: Node, amount: int, by := 0, area := false, weapon := false) -> fl
 	var soaked := 0.0 # by health on top of full, which is lost first
 	for t in _session.things.all:
 		if t.stands(_now):
-			soaked += t.ability.soaks(self, t, p, dealt - soaked)
+			var took: float = t.ability.soaks(self, t, p, dealt - soaked)
+			soaked += took
+			if took > 0.0 and foe:
+				_say_kept(t, took)
+	if shelter and foe:
+		_say_kept(shelter, dealt / sheltered - dealt)
 	var taken := maxf(0.0, minf(dealt, s.hp + soaked))
 	harmed.emit(by, p.id, taken)
 	if foe:
@@ -426,6 +436,12 @@ func damage(p: Node, amount: int, by := 0, area := false, weapon := false) -> fl
 	if s.hp <= 0:
 		_kill(p, by)
 	return taken
+
+
+func _say_kept(t: RefCounted, amount: float) -> void:
+	var owner: Node = _session.by_slot(t.owner)
+	if owner:
+		kept.emit(owner.id, amount)
 
 
 ## Life steal: `real` health has just been taken off `from`. It gives no scrap and shields give none back.

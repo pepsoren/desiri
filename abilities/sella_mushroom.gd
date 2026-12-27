@@ -1,7 +1,8 @@
 extends "res://abilities/ability.gd"
 ## Sella's Q, the bounce mushroom: aimed at a spot on the floor. Anybody who lands or walks on it, of either
 ## crew, is thrown up and keeps what they had forwards. The throw is part of Player.step(), so whoever is
-## thrown feels it at once; the mushroom itself is a Thing everyone hears of NOTICE ticks ahead.
+## thrown feels it at once; the mushroom itself is a Thing everyone hears of NOTICE ticks ahead. Her pods
+## spring off it too, see sella_pod.gd.
 
 const Ground := preload("res://abilities/ground.gd")
 const Kit := preload("res://abilities/kit.gd")

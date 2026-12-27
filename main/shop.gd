@@ -107,7 +107,7 @@ func _trickle() -> void:
 	var r: RoundRules = game.rules
 	for p: Player in Session.players.values():
 		var amount := Rules.TRICKLE
-		if p.alive and _at_work(r, p.global_position):
+		if p.alive and at_work(r, p.global_position):
 			amount += Rules.PRESENCE
 			var warmth: float = p.kit.mods.warmth() # Thermos, fight or no fight
 			if warmth > 0.0 and _server:
@@ -116,10 +116,12 @@ func _trickle() -> void:
 		if p.kit.stopped > 0.0:
 			if p.hero.charge_per_stopped > 0.0:
 				rules.pay(p.id, "stopped", p.kit.stopped / p.hero.charge_per_stopped)
+				if _server:
+					_server.kept.emit(p.id, p.kit.stopped / p.hero.charge_per_stopped)
 			p.kit.stopped = 0.0
 
 
-static func _at_work(r: RoundRules, at: Vector3) -> bool:
+static func at_work(r: RoundRules, at: Vector3) -> bool:
 	if r.holder < 0:
 		return MapData.on_point(at)
 	return Vector2(at.x - r.cart_pos.x, at.z - r.cart_pos.z).length() <= Tuning.CART_REACH

@@ -31,6 +31,7 @@ def lag(which, extra=()):
 
     happened(s, cs)
     met(s, sellas, loss)
+    hopped(s, sellas, loss)
     grown(s, cs, loss)
     bounced(s, cs, loss)
 
@@ -92,7 +93,8 @@ def met(s, sellas, loss):
         for throw in of(s, "sella_pod", c["id"]):
             born, start, way = throw["tick"], throw["from"], throw["way"]
             victim = None
-            for k in range(1, 100):
+            hop = min([h["age"] for h in of(s, "sella_hop", c["id"]) if h["tick"] == born], default=100)
+            for k in range(1, hop):
                 others = drawn.get(str(born + k))
                 if others is None:
                     break
@@ -114,6 +116,22 @@ def met(s, sellas, loss):
                 print(f"    miss: saw {victim}, server {[(e['met'], e['age'], [round(v, 1) for v in e['at']]) for e in end]} hit {a and a['direct']}, from {[round(v, 1) for v in start]}")
             counted += a is not None and a["direct"] == victim
     check(seen >= 8 and counted >= seen * (0.85 if not loss else 0.75), f"whom a pod met on the thrower's screen, the server says it hit: {counted} of {seen}")
+
+
+def hopped(s, sellas, loss):
+    """A pod that springs off her mushroom does so on her screen where and when it does on the server."""
+    n = right = 0
+    for c in sellas:
+        mine = {born: at for born, at in c["hopped"]}
+        for h in of(s, "sella_hop", c["id"]):
+            if h["hops"] != 1:
+                continue
+            n += 1
+            at = mine.get(h["tick"])
+            right += at is not None and math.dist(at, h["at"]) < 0.4
+            if at is None or math.dist(at, h["at"]) >= 0.4:
+                print(f"    hop {h['tick']}: server {[round(v, 1) for v in h['at']]}, {c['role']} {at and [round(v, 1) for v in at]}")
+    check(n >= 2 and right >= n * (0.85 if not loss else 0.75), f"pods that sprang off her mushroom, the same on her own screen: {right} of {n}")
 
 
 def grown(s, cs, loss):

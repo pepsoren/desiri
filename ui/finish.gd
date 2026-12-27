@@ -1,6 +1,7 @@
 extends Control
-## The end of a match: who won, your crew standing there, the best numbers of the match, then Again or
-## Leave. The next match starts by itself whatever anyone presses.
+## The end of a match: who won, your crew standing there with the best numbers, then the table with
+## everyone's (finish_table.gd). It turns to the table by itself unless a page was picked. Again or Leave are
+## in one place on both; the next match starts by itself whatever anyone presses.
 
 signal again_pressed
 signal leave_pressed
@@ -31,15 +32,20 @@ const WallButton := preload("res://ui/wall_button.gd")
 const Heroes := preload("res://main/heroes_link.gd")
 const Faces := preload("res://ui/faces.gd")
 const Player := preload("res://player/player.gd")
+const Table := preload("res://ui/finish_table.gd")
 
 const LINE := Rect2(160, 268, 1600, 470) # where your crew stands
 const SPACING := 1.85 # metres between two of them
 const STAGE := Vector3(0, 500, 0) # far from any place on the map, which a body would take for the cart
+const TURNS := 6.0 # seconds of the crew before the table comes
 const WORDS := {"hauled": ["HAULED", "%d m"], "healed": ["HEALED", "%d"], "damage": ["DAMAGE", "%d"], "steals": ["STEALS", "%d"]}
 
 var game: Node
 var again: WallButton
 var leave: WallButton
+var crew_tab: WallButton
+var stats_tab: WallButton
+var stats := false ## The page with the table is up.
 
 var _page := Control.new() # 1920x1080, centred
 var _stage: SubViewport
@@ -51,6 +57,8 @@ var _crew: Array = [] # [id, name, hero key], in the order they stand
 var _built := ""
 var _age := 0.0
 var _said := false
+var _picked := false # a page was asked for: it stays
+var _since := 0.0 # seconds the table has been up
 
 
 func _ready() -> void:
@@ -64,17 +72,19 @@ func _ready() -> void:
 	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_view.mouse_filter = MOUSE_FILTER_IGNORE
 	_page.add_child(_view)
+	crew_tab = _tab("crew", 1410, false)
+	stats_tab = _tab("stats", 1640, true)
 	again = WallButton.new("again", 50, "amber")
-	again.position = Vector2(700, 934)
-	again.size = Vector2(340, 104)
+	again.position = Vector2(1290, 944)
+	again.size = Vector2(320, 100)
 	again.focus_mode = FOCUS_NONE
 	again.pressed.connect(func() -> void:
 		_said = true
 		again_pressed.emit())
 	_page.add_child(again)
 	leave = WallButton.new("leave", 44, "word")
-	leave.position = Vector2(1100, 950)
-	leave.size = Vector2(240, 72)
+	leave.position = Vector2(1662, 958)
+	leave.size = Vector2(200, 72)
 	leave.focus_mode = FOCUS_NONE
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
 	_page.add_child(leave)
@@ -86,8 +96,36 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 
+func _tab(word: String, x: float, to: bool) -> WallButton:
+	var tab := WallButton.new(word, 40, "word")
+	tab.position = Vector2(x, 50)
+	tab.size = Vector2(WallButton.Look.wall_width(word, 40) + 12, 64)
+	tab.focus_mode = FOCUS_NONE
+	tab.pressed.connect(func() -> void:
+		_picked = true
+		_turn(to))
+	_page.add_child(tab)
+	return tab
+
+
+## The scoreboard's key turns the page too.
+func turn() -> void:
+	if game.flow.table:
+		_picked = true
+		_turn(not stats)
+
+
+func _turn(to: bool) -> void:
+	if stats != to:
+		stats = to
+		_since = 0.0
+	queue_redraw()
+
+
 func clear() -> void:
 	_said = false
+	_picked = false
+	stats = false
 	_built = ""
 	_age = 0.0
 	_dismiss()
@@ -101,7 +139,8 @@ func _dismiss() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Look.TEAL)
-	draw_rect(Rect2(0, _page.position.y + 268, size.x, 470), Look.WALL_TEAL)
+	if not stats:
+		draw_rect(Rect2(0, _page.position.y + 268, size.x, 470), Look.WALL_TEAL)
 
 
 func _process(dt: float) -> void:
@@ -114,7 +153,17 @@ func _process(dt: float) -> void:
 			_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
 	_age += dt
+	_since += dt
+	var table: Array = game.flow.table
+	if _age > TURNS and not _picked and table and not stats:
+		_turn(true)
+	for tab: WallButton in [crew_tab, stats_tab]: # who came in after the end has no table
+		tab.visible = not table.is_empty()
+		tab.hot = stats == (tab == stats_tab)
+	_view.visible = not stats
 	_gather(me)
+	if _stage and stats:
+		_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var said: bool = _said or me.id in state.get("again", [])
 	again.disabled = said
 	again.word = "ready" if said else "again"
@@ -217,6 +266,14 @@ func _draw_page() -> void:
 	if not me or state.is_empty() or state.phase != RoundRules.Phase.MATCH_END:
 		return
 	var won: bool = state.match_winner == me.crew
+	_draw_foot(state)
+	if stats:
+		Look.wall(_page, Vector2(80, 44), "victory" if won else "defeat", 92, Look.side(won), -1)
+		var x := 80.0 + Look.wall_width("victory" if won else "defeat", 92) + 60.0
+		Look.score(_page, Rect2(x, 46, 86, 80), true, state.scores[me.crew])
+		Look.score(_page, Rect2(x + 106, 46, 86, 80), false, state.scores[1 - me.crew])
+		Table.draw(_page, game.flow.table, me, _since)
+		return
 	var grown := 1.0 + 0.3 * exp(-_age * 9.0)
 	_page.draw_set_transform(Vector2(960, 110), 0.0, Vector2(grown, grown))
 	Look.wall(_page, Vector2(0, -70), "victory" if won else "defeat", 130, Look.side(won), 0)
@@ -228,19 +285,23 @@ func _draw_page() -> void:
 		var you: bool = _crew[i][0] == me.id
 		var hero := Heroes.hero(Heroes.find(_crew[i][2]))
 		var words: String = _crew[i][1]
-		var wide := maxf(Look.width(words, 28, "black"), 120.0) + 28
+		var letters := _fit(words, 28, "black", _spot(1) - _spot(0) - 48.0)
+		var wide := maxf(Look.width(words, letters, "black"), 120.0) + 28
 		_page.draw_rect(Rect2(x - wide / 2.0, 746, wide, 40), Look.BONE if you else Look.LIFT)
-		Look.plain(_page, Vector2(x, 776), words, 28, Look.TEAL if you else Look.BONE, 0, "black")
+		Look.plain(_page, Vector2(x, 776), words, letters, Look.TEAL if you else Look.BONE, 0, "black")
 		if hero:
 			Look.plain(_page, Vector2(x, 812), hero.title, 22, Look.DIM, 0)
 	_draw_best(me, state.get("best", []))
-	var seconds := ceili(state.time_left)
-	Look.plain(_page, Vector2(960, 1062), "next match %d" % seconds, 24, Look.DIM, 0)
+
+
+## When it goes on, and who has said Again.
+func _draw_foot(state: Dictionary) -> void:
+	Look.plain(_page, Vector2(80, 1004), "next match %d" % ceili(state.time_left), 26, Look.DIM, -1)
 	var people: int = state.get("people", 1)
 	if people > 1:
 		var ready: int = state.get("again", []).size()
 		for n in people:
-			var mark := Rect2(560 + n * 24 - (people - 1) * 12, 972, 18, 28)
+			var mark := Rect2(1262 - (people - n) * 24, 980, 18, 28)
 			_page.draw_colored_polygon(Look.arch(mark), Look.BLUE if n < ready else Look.LIFT)
 
 
@@ -262,8 +323,14 @@ func _draw_best(me: Player, best: Array) -> void:
 		var words: Array = WORDS[entry.key]
 		Look.caps(_page, box.position + Vector2(92, 34), words[0], 20, Color(Look.DIM, shown), -1)
 		var who: String = "You" if entry.id == me.id else entry.name
-		var size_of := 28
-		while size_of > 16 and Look.width(who, size_of, "black") > 140:
-			size_of -= 1
+		var number: String = words[1] % entry.value
+		var size_of := _fit(who, 28, "black", 140.0)
 		Look.plain(_page, box.position + Vector2(92, 70), who, size_of, Color(Look.pale(Look.side(ours)), shown), -1, "black")
-		Look.plain(_page, Vector2(box.end.x - 18, box.position.y + 62), words[1] % entry.value, 40, Color(Look.BONE, shown), 1, "black")
+		Look.plain(_page, Vector2(box.end.x - 18, box.position.y + 62), number, _fit(number, 40, "black", 112.0), Color(Look.BONE, shown), 1, "black")
+
+
+## The size at which the words are no wider than `room`.
+static func _fit(words: String, size_: int, kind: String, room: float) -> int:
+	while size_ > 14 and Look.width(words, size_, kind) > room:
+		size_ -= 1
+	return size_

@@ -395,6 +395,7 @@ func _on_rule_event(e: Dictionary) -> void:
 			_tell(e)
 		"match_end":
 			e.next_map = _next_map()
+			e.table = flow.rows()
 			_tell(e)
 		"captured", "stolen", "round_end":
 			_tell(e)

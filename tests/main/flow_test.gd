@@ -7,7 +7,7 @@ const Game := preload("res://main/game.gd")
 const Player := preload("res://player/player.gd")
 const MAP := preload("res://map/map.tscn")
 
-const MATCHES := 20
+var MATCHES := 20 # fewer: --matches=3
 
 var game: Game
 var map: Node3D
@@ -53,8 +53,15 @@ func check(ok: bool, what: String) -> void:
 	if ok:
 		print("  ok    " + what)
 
+var match_at := 0
+var moved_at_start := 0
+var totals := {} # of all tables
+
 
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--matches="):
+			MATCHES = int(a.split("=")[1])
 	rng.seed = 11
 	map = MAP.instantiate()
 	add_child(map)
@@ -85,6 +92,7 @@ func _ready() -> void:
 			said = matches
 			print("  match %d done: %d rounds so far, %d people now, %d s simulated, %d s real" %
 					[matches, rounds, people.size(), tick / 60, (Time.get_ticks_msec() - began) / 1000])
+	print("tables: ", totals)
 	print("%d rounds; %d joined, %d left; arrived in phases %s, left in %s" % [rounds, joined, left_again, joins_in.values(), leaves_in.values()])
 	check(matches == MATCHES, "%d matches in a row, nobody touching the server" % MATCHES)
 	check(joins_in.values().all(func(n: int) -> bool: return n > 0) and leaves_in.values().all(func(n: int) -> bool: return n > 0),
@@ -187,6 +195,24 @@ func _new_phase(before: int) -> void:
 func _on_event(e: Dictionary) -> void:
 	if e.type == "match_start":
 		matches += 1
+		match_at = tick
+		moved_at_start = left_again + joined
+	elif e.type == "match_end":
+		var rows: Array = e.get("table", [])
+		note(rows.size() == Session.players.size() and rows == game.flow.table and rows.all(func(r: Dictionary) -> bool: return r.name != "" and r.hero != "" and r.items.size() == 6),
+				"the table has everyone in it, with a hero, a name and six places for items")
+		var sums := [{}, {}]
+		for r: Dictionary in rows:
+			for key: String in game.flow.COLUMNS:
+				note(r[key] >= 0, "no number is below nothing: %s" % key)
+				sums[r.crew][key] = sums[r.crew].get(key, 0) + r[key]
+			note(r.cart <= (tick - match_at) / 60.0 + 1.0, "nobody was longer at the cart than the match")
+		for crew in 2: # (some left and took their numbers with them; a fall is nobody's kill)
+			if left_again + joined == moved_at_start:
+				note(sums[crew].kills <= sums[1 - crew].deaths, "one crew's kills are not more than the other's deaths")
+				note(absf(sums[crew].damage - sums[1 - crew].taken) <= maxf(12.0, sums[1 - crew].taken * 0.02), "what one crew dealt is what the other took: %d, %d" % [sums[crew].damage, sums[1 - crew].taken])
+		for key: String in game.flow.COLUMNS:
+			totals[key] = totals.get(key, 0) + sums[0].get(key, 0) + sums[1].get(key, 0)
 	elif e.type == "stolen":
 		thefts += 1
 		theft_until = 0

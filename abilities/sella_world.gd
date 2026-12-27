@@ -23,7 +23,9 @@ const JOINS := 9.0 # ticks in which a pod drawn from her hand joins the line it 
 
 var view: Node3D # things_view.gd
 
-var _pods := [] # {slot, born, from, way, speed, start, own, rain, node, off, end, end_at, met, normal, hidden}
+var _pods := [] # {slot, born, from, way, speed, start, own, rain, node, off, end, end_at, met, normal, hidden,
+	# first: when it left the hand, hops: how often it sprang off her mushroom, seen: the age it was last looked at,
+	# told: what the server says of its hops}
 var _rest := 0 # one's own, to see a new bounce
 var _aim: Draw.Piece
 var _own: Draw.Piece
@@ -61,6 +63,10 @@ func _on_told(kind: String, data: Array) -> void:
 					p.end_at = Time.get_ticks_msec() * 0.001 + 0.4
 					return
 			_ended(data[0], data[2], data[3], data[4], data[1] < 0) # one never seen in the air
+		"sella_pod_hop":
+			for p: Dictionary in _pods:
+				if p.slot == data[0] and p.born == data[1]:
+					p.told.append(data)
 		"sella_bounce":
 			_bounced(data[0], data[2], Session.players.get(data[1]))
 
@@ -89,7 +95,8 @@ func _throw(data: Array) -> void:
 			var hand := _hand(p)
 			off = hand - from if hand != Vector3.INF else p.view.global_basis * Vector3(0.25, -0.35, -0.3)
 	_pods.append({slot = data[0], born = data[1], from = from, way = data[3], speed = data[5], start = float(data[4]), own = own, mine = mine, rain = rain,
-			node = node, off = off, end = Vector3.INF, end_at = 0.0, met = "", normal = Vector3.UP, was = Vector3.INF, side = view._color(p.crew), hidden = false})
+			node = node, off = off, end = Vector3.INF, end_at = 0.0, met = "", normal = Vector3.UP, was = Vector3.INF, side = view._color(p.crew), hidden = false,
+			first = float(data[4]), hops = 0, seen = 0.0, told = []})
 	var at := from + off
 	if rain:
 		Vfx.play("sella_rain", at, {"way": data[3], "own": mine})
@@ -110,6 +117,10 @@ func _fly() -> void:
 	var keep := []
 	for r: Dictionary in _pods:
 		var age: float = (_now() if r.own else _their_now()) - r.start
+		if r.hidden and r.told.any(func(told: Array) -> bool: return told[6] > r.hops):
+			r.hidden = false # this screen had it end at somebody; the server knows it went on
+		if not r.rain and not r.hidden and age > 0.0:
+			age = _spring(r, age)
 		var line := Lob.at(r.from, r.way, r.speed, Pod.GRAVITY, maxf(0.0, age))
 		var done: bool = age > 300.0 or line.distance_to(r.from) > Pod.REACH
 		var node: Node3D = r.node
@@ -131,7 +142,10 @@ func _fly() -> void:
 				r.end_at = maxf(r.end_at, Time.get_ticks_msec() * 0.001 + 0.6)
 		if r.end != Vector3.INF:
 			var there: float = Vector2(r.end.x - r.from.x, r.end.z - r.from.z).length()
-			if r.hidden or Vector2(line.x - r.from.x, line.z - r.from.z).length() >= there - 0.15 or there < 0.6 \
+			var come: bool = Vector2(line.x - r.from.x, line.z - r.from.z).length() >= there - 0.15 or there < 0.6
+			if come and r.hops > 0: # what goes nearly straight up has yet to come down
+				come = line.distance_to(r.end) < 0.8 or Lob.way_at(r.way, r.speed, Pod.GRAVITY, age).y < 0.0 and line.y <= r.end.y
+			if r.hidden or come \
 					or Time.get_ticks_msec() * 0.001 > r.end_at:
 				_ended(r.slot, r.end, r.met, r.normal, r.rain)
 				done = true
@@ -150,6 +164,62 @@ func _fly() -> void:
 			r.was = at
 		keep.append(r)
 	_pods = keep
+
+
+## Off her own mushroom it flies on: seen here as the server works it out, at once and on every machine; what
+## the server says of it counts where this machine saw none. Returns its age on the line it is on now.
+func _spring(r: Dictionary, age: float) -> float:
+	var thrower: Player = Session.by_slot(r.slot)
+	while r.told:
+		var data: Array = r.told[0]
+		if data[6] > r.hops and age < r.first + data[5] - r.start:
+			break # that is still to come
+		r.told.pop_front()
+		if data[6] > r.hops:
+			age -= r.first + data[5] - r.start
+			_fly_on(r, data[2], data[3], data[4], r.first + data[5])
+			r.hops = data[6]
+			_sprung(data[2], thrower)
+			return maxf(0.0, age)
+	if thrower and r.hops < Pod.HOPS and age > r.seen:
+		var now := int(_now() if r.own else _their_now())
+		while r.seen < age: # a tick at a time, as the server goes
+			var next := minf(age, floorf(r.seen) + 1.0)
+			var a := Lob.at(r.from, r.way, r.speed, Pod.GRAVITY, r.seen)
+			var b := Lob.at(r.from, r.way, r.speed, Pod.GRAVITY, next)
+			var off := Pod.cap(Session.things, thrower.crew, a, b, now)
+			if off[0] < INF:
+				# (the whole tick is the server's: it goes on from there with the next one)
+				var when := ceilf(next)
+				var at := a.move_toward(b, off[0])
+				at.y = maxf(at.y, off[1].pos.y + Mushroom.TALL)
+				var on := Pod.hop(Lob.way_at(r.way, r.speed, Pod.GRAVITY, when))
+				_fly_on(r, at, on.normalized(), on.length(), r.start + when)
+				r.hops += 1
+				_sprung(at, thrower)
+				return maxf(0.0, age - when)
+			r.seen = next
+	return age
+
+
+func _fly_on(r: Dictionary, from: Vector3, way: Vector3, speed: float, start: float) -> void:
+	r.from = from
+	r.way = way
+	r.speed = speed
+	r.start = start
+	r.seen = 0.0
+	r.off = Vector3.ZERO
+
+
+## The cap under `at` gives and throws the pod back up.
+func _sprung(at: Vector3, by: Player) -> void:
+	for t: RefCounted in Session.things.all:
+		if by and t.ability is Mushroom and t.crew == by.crew and Vector2(t.pos.x - at.x, t.pos.z - at.z).length() < Mushroom.HALF + 0.4:
+			if view._drawn.has(t):
+				view._drawn[t][1].squash = _now()
+			Vfx.play("sella_bounce", t.pos, {"side": view._color(by.crew), "own": false})
+			view._heard("sella_bounce", t.pos + Vector3(0, 0.6, 0), by.slot)
+			return
 
 
 ## The server has said how one's way ended. One that stuck is drawn as a Thing from here on.

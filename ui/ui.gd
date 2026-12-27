@@ -633,14 +633,15 @@ func _screens(me: Player) -> void:
 		step = _reopened if _reopened != "" else "hero" if not locked else "route" if not voted else ""
 	elif phase != RoundRules.Phase.MATCH_END and game.picks.late_left() > 0.0:
 		step = "hero"
-	var scores := Input.is_action_pressed("scoreboard") and not paused
+	var ended := phase == RoundRules.Phase.MATCH_END
+	var scores: bool = Input.is_action_pressed("scoreboard") and not paused and not (ended and game.flow.table) # the last page has its own
 	var free := not paused and not scores
 	_vote.late = not voting and step == "hero"
 	_vote.changing = voting
 	_vote.has_route = voting and voted
 	_vote.visible = step == "hero" and free
 	_routes.visible = step == "route" and free
-	_finish.visible = phase == RoundRules.Phase.MATCH_END and free
+	_finish.visible = ended and free
 	_corner.visible = voting and step == "" and free
 	hud.board = scores
 	shop.mind(free)
@@ -743,4 +744,6 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("vote_%d" % (route + 1)) and not event.is_echo() and game.picks.locked(Session.local.id):
 			choose(route)
 	if event.is_action("scoreboard"):
+		if _finish.visible and event.is_pressed() and not event.is_echo():
+			_finish.turn()
 		get_viewport().set_input_as_handled() # Tab would move the focus around

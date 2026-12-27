@@ -18,6 +18,11 @@ static func at(from: Vector3, direction: Vector3, speed: float, gravity: float, 
 	return from + direction * speed * t + Vector3(0, -0.5 * gravity * t * t, 0)
 
 
+## Which way and how fast it goes at that age.
+static func way_at(direction: Vector3, speed: float, gravity: float, age: float) -> Vector3:
+	return direction * speed + Vector3(0, -gravity * age / 60.0, 0)
+
+
 ## Where the world stops the piece a->b, or b.
 static func wall(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Vector3:
 	var query := PhysicsRayQueryParameters3D.create(a, b, MASK)
@@ -42,6 +47,7 @@ class Shot:
 	var behind := 0.0 # ticks in the past at which the thrower saw the others
 	var picture := 0.0 # tick at which the thrower saw the cart
 	var age := 0
+	var flown := 0 # ticks before `age` began, for one that has sprung off something
 	var news := "" # what to call its end, told to everyone
 
 	## One tick further. False once it has met something or gone as far as it goes.
@@ -97,7 +103,7 @@ class Shot:
 		for t in session.things.all:
 			if t.crew == crew or not t.ability.thing_target or not t.stands(server.now()) or t.health <= 0:
 				continue
-			var s: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, born + age, server.now() - behind))
+			var s: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, born + flown + age, server.now() - behind))
 			if s.is_empty():
 				continue
 			var h := Gun.body_hit(a, b, s.centre - Vector3(0, s.height / 2.0 + radius, 0), s.radius + radius, s.height + radius * 2.0)
@@ -105,10 +111,21 @@ class Shot:
 				nearest = h
 				met = "thing"
 				who = t
+		var off: Array = springs(session, a, b, server.now())
+		if off[0] < nearest:
+			spring(server, off[1], a.move_toward(b, off[0]))
+			return true
 		if nearest == INF and not last:
 			return true
 		ends(server, thrower, a.move_toward(b, minf(nearest, length)), met, who, a, b)
 		return false
+
+	## What of its own crew's a->b would throw it on: [metres, thing], and what then becomes of it.
+	func springs(_session: Node, _a: Vector3, _b: Vector3, _tick: int) -> Array:
+		return [INF, null]
+
+	func spring(_server: RefCounted, _off: RefCounted, _at: Vector3) -> void:
+		pass
 
 	## What it does where it stops, having met `met` (see the top) with `who` the person or thing, or nothing
 	## at the end of its way. `a`->`b` is the piece of its way on which it did.

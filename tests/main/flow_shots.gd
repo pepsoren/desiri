@@ -120,8 +120,9 @@ func _run() -> void:
 	await _wait(0.5)
 	rules.scores.assign([4, 3] if me.crew == 0 else [3, 4])
 	var them: Array = _others(1 - me.crew)
-	main.game.flow.numbers = {me.id: {"hauled": 46.0, "steals": 2.0}, mates[0]: {"damage": 2140.0},
-			mates[1]: {"healed": 1310.0}, them[0].id: {"damage": 1800.0}}
+	_numbers(7)
+	main.game.roster[mates[1]].name = "WWWWWWWWWWWWWWWW"
+	main.game.flow.numbers[me.id].merge({"hauled": 46.0, "steals": 2.0}, true)
 	rules._end_round(me.crew, Tuning.POINTS_DELIVERED, "delivered")
 	await _until(func() -> bool: return rules.phase == RoundRules.Phase.MATCH_END, 10.0)
 	await _wait(1.8)
@@ -130,6 +131,20 @@ func _run() -> void:
 	main.game.flow.again[mates[0]] = true
 	await _wait(0.5)
 	await _save("15_finish_again")
+	await _until(func() -> bool: return main.ui._finish.stats, 8.0)
+	await _wait(0.25)
+	await _save("15_table_coming")
+	await _wait(1.0)
+	await _save("15_table")
+	var tab := InputEventAction.new()
+	tab.action = "scoreboard"
+	tab.pressed = true
+	screen.push_input(tab)
+	await _wait(0.4)
+	print("the scoreboard's key turns to the crew: ", not main.ui._finish.stats and main.ui._finish.visible)
+	_point(main.ui._finish.stats_tab.get_global_transform_with_canvas() * Vector2(40, 30))
+	await _wait(0.4)
+	await _save("15_crew_page")
 
 	# the other way it can go: they win, a new match first
 	rules.time_left = 0.1
@@ -139,11 +154,15 @@ func _run() -> void:
 	rules.debug_skip_vote()
 	await _wait(0.5)
 	rules.scores.assign([3, 4] if me.crew == 0 else [4, 3])
-	main.game.flow.numbers = {them[1].id: {"hauled": 61.0}, them[2].id: {"steals": 3.0, "damage": 2600.0}, me.id: {"healed": 240.0}}
+	_numbers(11)
+	main.game.flow.numbers[me.id] = {}
 	rules._end_round(1 - me.crew, Tuning.POINTS_DELIVERED, "delivered")
 	await _until(func() -> bool: return rules.phase == RoundRules.Phase.MATCH_END, 10.0)
 	await _wait(1.8)
 	await _save("17_finish_lost")
+	await _until(func() -> bool: return main.ui._finish.stats, 8.0)
+	await _wait(1.2)
+	await _save("18_table_lost")
 	Session.leave()
 	get_tree().quit()
 
@@ -168,3 +187,16 @@ func _point(at: Vector2) -> void:
 	move.position = at
 	move.global_position = at
 	screen.push_input(move)
+
+
+## A match's worth of numbers for everybody.
+func _numbers(seed_: int) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = seed_
+	for p: Player in Session.players.values():
+		var heals: bool = p.hero.key in ["koshen", "ines"]
+		main.game.roster[p.id].kills = dice.randi_range(0, 23)
+		main.game.roster[p.id].deaths = dice.randi_range(1, 14)
+		main.game.flow.numbers[p.id] = {"assists": dice.randi_range(0, 12),
+				"damage": dice.randf_range(900, 24000), "taken": dice.randf_range(2000, 21000), "healed": dice.randf_range(4000, 17000) if heals else 0.0,
+				"shielded": dice.randf_range(0, 5000) if dice.randf() < 0.3 else 0.0, "cart": dice.randf_range(5, 240)}

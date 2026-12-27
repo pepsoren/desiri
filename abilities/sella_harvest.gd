@@ -1,6 +1,6 @@
 extends "res://abilities/ability.gd"
-## Sella's right click: every pod of hers swells for 0.45 s and pops with the size it has by then. What that
-## does is in sella_pod.gd. A pod under a bell is shut off from her, unless she is under it too.
+## Sella's right click: every pod of hers swells for 0.45 s and pops, the big one, however young it is. What
+## that does is in sella_pod.gd. A pod under a bell is shut off from her, unless she is under it too.
 
 const Ability := preload("res://abilities/ability.gd")
 const Kit := preload("res://abilities/kit.gd")
@@ -40,5 +40,5 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, _eye:
 	var now: int = server.now()
 	var due := reach(p, now)
 	for t: RefCounted in due:
-		p.hero.abilities[Kit.WEAPON].swell(p.things, t, now)
+		p.hero.abilities[Kit.WEAPON].swell(p.things, t, now, true)
 	server.acted.emit({ability = "harvest", player = p.id, tick = c.tick, pods = due.size()})

@@ -98,7 +98,7 @@ func sella_hit(at: Vector3, _m: Dictionary) -> void:
 	_spores(at, 8, 3.0, 0.07, 0.5, Ink.SELLA)
 
 
-## Grown old, or pushed out by a ninth: it sags and drops its dust.
+## Grown old, or pushed out by a fifth: it sags and drops its dust.
 func sella_wither(at: Vector3, _m: Dictionary) -> void:
 	for i in Vfx.some(4):
 		_puff(at + on.around(Vector3.ZERO, 1.0) * 0.1, Vector3(0, -0.4, 0), 0.3, 0.6, Ink.SELLA_BONE.darkened(0.25))

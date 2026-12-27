@@ -1,11 +1,13 @@
 extends "res://abilities/ability.gd"
 ## Sella's left click, the spore pod: lobbed in an arc. On a person it pops at once; on floor, wall or cart
-## it sticks and grows, and once ripe it waits for an enemy to come close. Harvest (sella_harvest.gd) pops
-## all of hers. The server alone decides what a pod meets, how far it has grown and who it hurts; the
-## throw, the bag and the filling of it are predicted.
+## it sticks and grows, and once ripe it waits for an enemy to come close. One that goes off by itself is
+## the small pop; Harvest (sella_harvest.gd) pops all of hers and is the big one. Off her own mushroom
+## one springs and flies on. The server alone decides what a pod meets and who it hurts; the throw, the
+## bag and the filling of it are predicted.
 ##
 ## A pod is a Thing: `pos` is where it sits on its surface, `extra` which way that surface faces and whether
-## it is swelling or rides the cart. How ripe it is comes from `lands`, the same on every machine.
+## it is swelling or rides the cart, `health` whether Harvest has it. How ripe it is comes from `lands`, the
+## same on every machine.
 
 const Lob := preload("res://abilities/lob.gd")
 const Burst := preload("res://abilities/azza_burst.gd")
@@ -16,6 +18,9 @@ const Wire := preload("res://net/wire.gd")
 const Command := preload("res://net/command.gd")
 const Cart := preload("res://sim/cart.gd")
 const Gun := preload("res://player/gun.gd")
+const Shape := preload("res://abilities/shape.gd")
+const Mushroom := preload("res://abilities/sella_mushroom.gd")
+const Pod := preload("res://abilities/sella_pod.gd")
 
 const SPEED := 22.0
 const GRAVITY := 14.0
@@ -28,15 +33,15 @@ const FILL := 84 # 1.4 s to fill the bag again
 const DIRECT := 55
 const NEAR := 25
 const NEAR_WIDE := 1.8
-const FRESH := 35
-const FRESH_WIDE := 1.8
-const RIPE := 90
-const RIPE_WIDE := 3.0
-const GROW := 180 # 3 s
+const SMALL := 45 # one that goes off by itself
+const SMALL_WIDE := 2.2
+const BIG := 90 # one she harvests, however young
+const BIG_WIDE := 3.0
+const GROW := 180 # 3 s until it minds who comes near
 const TRIGGER := 1.6 # metres from a ripe pod to an enemy's body
 const SWELL := 27 # 0.45 s
 const LIFE := 840 # 14 s
-const MOST := 8
+const MOST := 4
 const SHARE := 0.4 # of every pod but the biggest, for one person in one popping
 const ALL_MOST := 170
 
@@ -45,6 +50,14 @@ const BODY := 0.22 # what a shot at a standing one hits
 const TALL := 0.36
 const BLOOM := 0.1 # metres each step of Wide Bloom adds
 const MIDDLE := 0.17 # its middle, off the surface it sits on
+
+const HOP := 11.0 # metres a second up off her mushroom, about 4.3 m
+const HOP_KEEPS := 0.5 # of its way forwards
+const HOPS := 3 # one thrown straight up does not go on for ever
+
+# Thing.health: a shot takes either
+const GROWS := 1
+const HARVESTED := 2
 
 # Thing.extra
 const SWELLING := 1
@@ -136,16 +149,59 @@ func sounds(was: int, now: int) -> PackedStringArray:
 
 func other_sounds() -> PackedStringArray:
 	return ["sella_pod_fly", "sella_pod_stick", "sella_pod_hit", "sella_pod_ripe", "sella_pod_swell",
-			"sella_pod_pop", "sella_pod_pop_big", "sella_pod_pop_run", "sella_pod_wither", "sella_pod_break", "sella_fill", "sella_full"]
+			"sella_pod_pop", "sella_pod_pop_big", "sella_pod_pop_run", "sella_pod_wither", "sella_pod_break", "sella_bounce", "sella_fill", "sella_full"]
 
 
 # ---- the throw
 
 class Flying extends Lob.Shot:
 	var pod: RefCounted # the ability, this script
+	var hops := 0
+
+	func springs(session: Node, a: Vector3, b: Vector3, tick: int) -> Array:
+		return Pod.cap(session.things, crew, a, b, tick) if hops < HOPS else [INF, null]
+
+	## From where it met the mushroom it is a new throw of the same pod.
+	func spring(server: RefCounted, off: RefCounted, at: Vector3) -> void:
+		at.y = maxf(at.y, off.pos.y + Mushroom.TALL)
+		var on := Pod.hop(Lob.way_at(direction, speed, gravity, age))
+		hops += 1
+		var before := age
+		from = at
+		direction = on.normalized()
+		speed = on.length()
+		launched += age
+		picture += age
+		flown += age
+		age = 0
+		server.tell("sella_pod_hop", [owner, born, from, direction, speed, flown, hops])
+		server.acted.emit({ability = "sella_hop", player = by, tick = born, at = at, way = on, age = before, hops = hops})
 
 	func ends(server: RefCounted, thrower: Node, stop: Vector3, met: String, who: Variant, a: Vector3, b: Vector3) -> void:
 		pod.land(server, self, thrower, stop, met, who, a, b)
+
+
+## Where a pod of `crew`'s on its way a->b comes down on one of its own mushrooms: [metres, mushroom], or
+## [INF, null]. The same on every machine.
+static func cap(things: RefCounted, crew: int, a: Vector3, b: Vector3, tick: int) -> Array:
+	var out := [INF, null]
+	for t: RefCounted in things.all:
+		if t.crew != crew or not t.ability is Mushroom or t.health <= 0 or not t.stands(tick):
+			continue
+		var wide: float = Mushroom.HALF + RADIUS
+		var foot: Vector3 = t.pos
+		var high := a.y - foot.y
+		if Vector2(a.x - foot.x, a.z - foot.z).length() < wide and high > 0.0 and high < Mushroom.TALL + (0.05 if b.y > a.y else 0.0):
+			continue # it is leaving it
+		var d := Shape.cylinder(a, b, foot + Vector3(0, Mushroom.TALL / 2.0, 0), wide, Mushroom.TALL)
+		if d >= 0.0 and d < out[0]:
+			out = [d, t]
+	return out
+
+
+## How one flies on that came at the mushroom with `way`.
+static func hop(way: Vector3) -> Vector3:
+	return Vector3(way.x * HOP_KEEPS, HOP, way.z * HOP_KEEPS)
 
 
 func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, eye: Vector3) -> void:
@@ -254,11 +310,13 @@ func _surface(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Dicti
 
 # ---- standing pods
 
-## Every pod of this player's that still stands to be popped: not shot, not withering, not already swelling.
+## Every pod of this player's she can harvest: not shot, not withering, not harvested already. One that has
+## begun to swell by itself is still hers to take.
 func pods(things: RefCounted, owner: int, now: int) -> Array:
 	return things.all.filter(func(t: RefCounted) -> bool:
-		return t.owner == owner and t.ability == self and t.health > 0 and not t.extra & SWELLING \
-				and t.lands <= now and t.gone > now + Things.NOTICE)
+		if t.owner != owner or t.ability != self or t.health != GROWS or t.lands > now:
+			return false
+		return t.gone > now + (1 if t.extra & SWELLING else Things.NOTICE))
 
 
 ## Server: one more, and the oldest withers if that makes too many.
@@ -273,7 +331,7 @@ func add_pod(server: RefCounted, by: Node, at: Vector3, normal: Vector3) -> RefC
 	mine.sort_custom(func(x: RefCounted, y: RefCounted) -> bool: return x.lands < y.lands)
 	while mine.size() >= MOST:
 		things.crack(mine.pop_front(), now)
-	var t: RefCounted = things.add(by, slot, at, now, now, now + LIFE + by.kit.mods.card_ticks("long_life"), 1)
+	var t: RefCounted = things.add(by, slot, at, now, now, now + LIFE + by.kit.mods.card_ticks("long_life"), GROWS)
 	var bloom := clampi(roundi(by.kit.mods.card("wide_bloom") / BLOOM), 0, 7)
 	things.set_extra(t, facing(normal) | bloom << 13, now)
 	return t
@@ -297,10 +355,14 @@ static func grown(t: RefCounted, time: float) -> float:
 	return clampf((time - t.lands) / GROW, 0.0, 1.0)
 
 
-## [damage, metres] of one that pops when this far grown.
+## [damage, metres] of its pop: big if she harvests it, small if it goes off by itself.
 ## `extra` is the pod's own, which remembers how many steps of Wide Bloom it was planted with.
-static func size(ripe: float, extra := 0) -> Array:
-	return [roundi(lerpf(FRESH, RIPE, ripe)), lerpf(FRESH_WIDE, RIPE_WIDE, ripe) + (extra >> 13 & 7) * BLOOM]
+static func size(big: bool, extra := 0) -> Array:
+	return [BIG if big else SMALL, (BIG_WIDE if big else SMALL_WIDE) + (extra >> 13 & 7) * BLOOM]
+
+
+static func is_big(t: RefCounted) -> bool:
+	return t.health == HARVESTED
 
 
 ## Where its middle is at `time`, and which way it faces: [centre, normal]. One on the cart goes where it goes.
@@ -388,7 +450,7 @@ func thing_danger(t: RefCounted) -> float:
 	if t.health <= 0:
 		return 0.0
 	if t.extra & SWELLING:
-		return size(grown(t, t.gone - 1.0), t.extra)[1] + 0.3
+		return size(is_big(t), t.extra)[1] + 0.3
 	return TRIGGER + 0.9 if grown(t, NetworkTime.tick) >= 1.0 else 0.0
 
 
@@ -418,9 +480,12 @@ func serve(server: RefCounted, p: Node) -> void:
 			server.acted.emit({ability = "sella_trigger", player = p.id, at = t.pos, thing = t.id, tick = now})
 
 
-## Server: it swells, and pops when it has.
-func swell(things: RefCounted, t: RefCounted, now: int) -> void:
+## Server: it swells, and pops when it has. The big one always gives the whole warning.
+func swell(things: RefCounted, t: RefCounted, now: int, big := false) -> void:
 	t.gone = now + SWELL
+	t.changed = now
+	if big:
+		t.health = HARVESTED
 	things.set_extra(t, t.extra | SWELLING, now)
 
 
@@ -491,12 +556,12 @@ func _pop(server: RefCounted, p: Node, due: Array) -> void:
 	var amounts := {"people": {}, "things": {}, "screens": {}, "rings": {}} # who or what -> [damage of each pod]
 	for pod: RefCounted in due:
 		var centre: Vector3 = place(pod, now)[0]
-		var worth: Array = size(grown(pod, pod.gone), pod.extra)
+		var worth: Array = size(is_big(pod), pod.extra)
 		var got := reached(server, p, centre, worth[1], now)
 		for kind: String in got:
 			for one: Object in got[kind]:
 				amounts[kind].get_or_add(one, []).append(worth[0])
-		server.acted.emit({ability = "sella_pop", player = p.id, tick = now, at = centre, wide = worth[1], damage = worth[0]})
+		server.acted.emit({ability = "sella_pop", player = p.id, tick = now, at = centre, wide = worth[1], damage = worth[0], big = is_big(pod)})
 	var hit := {}
 	for q: Node in amounts.people:
 		var amount := together(amounts.people[q])

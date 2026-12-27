@@ -332,13 +332,16 @@ def end():
             ps = [guard.godot(GAME, logs[0], scene, "--", "--role=Hal", f"--port={port}", *extra), guard.godot(GAME, logs[1], scene, "--", "--role=Ana", f"--port={port}")]
             for p in ps:
                 p.wait(70)
+        tables = [result(log)[0].get("table", []) for log in logs]
+        check(len(tables[0]) == 10 and tables[0] == tables[1], f"both have the same numbers of everyone ({len(tables[0])} and {len(tables[1])} rows)")
         for who, log in zip(("host", "guest"), logs):
             r, errors = result(log)
             how = f"{who}, {'against each other' if extra else 'together'}"
             check(not errors, f"{how}: no script errors {errors[:2]}")
             check(r["phases"] == [0, 1, 2, 3] and sorted(r["scores"]) == [4, 5], f"{how}: the capture ended the match {r.get('scores')}")
             check(r["won"] == (who == "host" or not extra), f"{how}: won {r['won']}")
-            check(r["page"] and r["page_for"] > 5 and r["stand"] == 5 and r["all"], f"{how}: the last page with the crew on it")
+            check(r["page"] and r["page_for"] > 7 and r["stand"] == 5 and r["all"], f"{how}: the last page with the crew on it")
+            check(r["turned"], f"{how}: and it turned to the numbers")
 
 
 def join():

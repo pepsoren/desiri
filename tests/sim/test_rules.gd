@@ -345,7 +345,7 @@ func _match() -> void:
 		_time_until(r, func() -> Array: return [], func() -> bool: return r.phase != RoundRules.Phase.RESULT)
 	c.that(rounds == 3 and r.scores == [0, 6] and r.match_winner == 1, "first to 5 (%d rounds, %s)" % [rounds, r.scores])
 	var t := _time_until(r, func() -> Array: return [], func() -> bool: return r.phase == RoundRules.Phase.VOTE)
-	c.near(t, Tuning.MATCH_END_TIME, 0.1, "winner shown 12 s")
+	c.near(t, Tuning.MATCH_END_TIME, 0.1, "winner shown 40 s")
 	c.that(r.scores == [0, 0] and r.match_winner == -1 and r.round_number == 1, "new match")
 	var types := r.take_events().map(func(e: Dictionary) -> String: return e.type)
 	for wanted in ["vote_start", "play_start", "delivered", "round_end", "match_end", "match_start"]:

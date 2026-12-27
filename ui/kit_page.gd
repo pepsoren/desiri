@@ -63,13 +63,13 @@ const TEXTS := {
 		Kit.ONE: "A slow orb. It takes {DAMAGE} from the first enemy it touches and flies back to heal you {HEAL}.",
 		Kit.ULTIMATE: "A great black orb. Press again to burst it. Up to {MIDDLE} damage, then black flames for {BURNS} s."},
 	"sella": {
-		Kit.WEAPON: "Lob a spore pod. {DIRECT} damage on a person. Elsewhere it sticks, grows ripe, and pops when an enemy comes close.",
-		Kit.ALT: "All your pods swell and pop. At most {ALL_MOST} damage on one enemy.",
-		Kit.ONE: "A mushroom that throws whoever steps on it high up, friend or enemy. Stands {STAND} s.",
+		Kit.WEAPON: "Lob a spore pod. {DIRECT} damage on a person. Elsewhere it sticks, {MOST} at most. Once ripe it pops for {SMALL} when an enemy comes close.",
+		Kit.ALT: "All your pods swell and burst for {BIG} each, ripe or not. At most {ALL_MOST} on one enemy.",
+		Kit.ONE: "A mushroom that throws whoever steps on it high up, friend or enemy. Your pods bounce off it too. Stands {STAND} s.",
 		Kit.ULTIMATE: "Float under a seed head for {FLOAT} s while ripe pods rain where you look. {TEAR} damage tears it."},
 }
 ## What a text needs from somewhere else than its own ability.
-static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST}
+static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG}
 
 var up := false
 var index := -1 ## The hero shown.

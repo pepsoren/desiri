@@ -7,8 +7,10 @@ const Heroes := preload("res://heroes/list.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Pod := preload("res://abilities/sella_pod.gd")
 const Mushroom := preload("res://abilities/sella_mushroom.gd")
+const World := preload("res://abilities/sella_world.gd")
 const Seed := preload("res://abilities/sella_seed.gd")
 const Bot := preload("res://heroes/sella_bot.gd")
+const ThingsView := preload("res://abilities/things_view.gd")
 const Phase := preload("res://abilities/ability.gd").Phase
 
 const SELLAS: Array[String] = ["gardener", "rival"]
@@ -25,6 +27,7 @@ var pods := {} # the same as pods_server, as this screen had them
 var mushrooms := {}
 var thrown := [] # [slot, born] of every pod this screen was told leaves a hand
 var bounced := [] # own command ticks on which this machine threw itself up
+var hopped := [] # [born, place] of every own pod this screen saw spring off a mushroom
 var filled := 0 # times its own bag has filled
 var fixes_log := []
 var _rest := 0
@@ -104,6 +107,7 @@ func _on_acted(i: Dictionary) -> void:
 
 func _start_client() -> void:
 	super._start_client()
+	add_child(ThingsView.new()) # what draws the pods, to see where it has them
 	Session.told.connect(func(kind: String, data: Array) -> void:
 		if measuring and kind == "sella_pod":
 			thrown.append([data[0], data[1]]))
@@ -130,6 +134,20 @@ func _think(p: Node, c: Command) -> void:
 		_sella(p, c)
 	else:
 		_runner(p, c)
+
+
+func _process(dt: float) -> void:
+	super._process(dt)
+	if not measuring or not Session.local or not Session.client:
+		return
+	for look: Node in get_tree().get_nodes_in_group("things_view"):
+		for world: Node in look.get_children():
+			if world.get_script() != World:
+				continue
+			for r: Dictionary in world._pods:
+				if r.own and r.hops == 1 and not r.has("noted"):
+					r.noted = true
+					hopped.append([r.born, [r.from.x, r.from.y, r.from.z]])
 
 
 ## What this machine holds after its last command, and what it saw then.
@@ -182,6 +200,12 @@ func _mushroom(p: Node) -> Vector3:
 	return best
 
 
+## Her own mushroom, for pods to spring off, or INF.
+func _own_cap(p: Node) -> Vector3:
+	var t: RefCounted = Session.things.of(p.slot, Kit.ONE, p._tick)
+	return t.pos if t and t.stands(p._tick) and t.pos.distance_to(p.global_position) > 1.2 else Vector3.INF
+
+
 ## Throws all the time, at whoever is there or at their feet, harvests, plants a mushroom a few steps on and
 ## walks on to it, and opens the seed head whenever it can, ending every other one early.
 func _sella(p: Node, c: Command) -> void:
@@ -196,6 +220,8 @@ func _sella(p: Node, c: Command) -> void:
 	else:
 		c.yaw = sin(c.tick * 0.02 + p.slot) * PI
 		c.pitch = -0.2
+	if turn % 150 < 45 and _own_cap(p) != Vector3.INF:
+		c.aim_at(p.eye(), Bot._aim_at(p.eye(), _own_cap(p) + Vector3(0, Mushroom.TALL, 0)))
 	if held < 24 and p.kit.can_use(Kit.ONE): # held, then let go: a mushroom toward where it is going
 		var to: Vector3 = (goal - p.global_position) * Vector3(1, 0, 1)
 		c.aim_at(p.eye(), p.global_position + to.limit_length(3.0))
@@ -244,5 +270,6 @@ func _finish() -> void:
 		result.mushrooms = mushrooms
 		result.thrown = thrown
 		result.bounced = bounced
+		result.hopped = hopped
 		result.filled = filled
 	super._finish()

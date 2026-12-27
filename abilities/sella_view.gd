@@ -1,6 +1,6 @@
 ## How Sella's standing pods and her mushroom are drawn, see abilities/things_view.gd. What an enemy must tell
 ## apart at 15 m: a fresh pod is small and dull, a ripe one large, lit and giving off spores, a swelling one
-## blows up fast with the ground under it marked out as far as it will reach.
+## blows up fast with the ground under it marked out as far as it will reach: twice as big if she harvests it.
 
 const Things := preload("res://abilities/things.gd")
 const Parts := preload("res://abilities/parts.gd")
@@ -18,7 +18,8 @@ const CAP := "res://art/sella_bounce.glb"
 const AREA := 0 ## vfx/kit.gd mark forms
 const SMALL := 0.6 # the pod's size fresh, and ripe
 const GROWN := 1.15
-const BURSTING := 1.9 # just before it goes
+const BURSTING := 1.45 # just before it goes, and when she harvests it
+const BURSTING_BIG := 2.1
 const LATE := 30.0 # ticks after which what happened is old news
 
 
@@ -110,11 +111,10 @@ static func _draw_pod(view: Node3D, drawn: Array, t: Things.Thing, at: float) ->
 	if at >= t.gone - (1.0 if swelling else 0.0):
 		if _first(drawn, "end") and at - t.gone < LATE:
 			if swelling and t.gone > t.lands:
-				var worth: Array = Pod.size(Pod.grown(t, t.gone), t.extra)
-				more.wide = worth[1]
+				more.wide = Pod.size(Pod.is_big(t), t.extra)[1]
 				more.floor = view.stage.floor_at(middle + Vector3(0, 0.1, 0), 5.0).y
 				Vfx.play("sella_pop", middle, more)
-				view._heard("sella_pod_pop_big" if Pod.grown(t, t.gone) >= 1.0 else "sella_pod_pop", middle, t.owner)
+				view._heard("sella_pod_pop_big" if Pod.is_big(t) else "sella_pod_pop", middle, t.owner)
 			else:
 				Vfx.play("sella_wither", middle, more)
 				view._heard("sella_pod_wither", middle, t.owner)
@@ -127,10 +127,14 @@ static func _draw_pod(view: Node3D, drawn: Array, t: Things.Thing, at: float) ->
 	var lit := false
 	if swelling:
 		var done := clampf(1.0 - (t.gone - at) / Pod.SWELL, 0.0, 1.0)
-		size = lerpf(size, BURSTING, done * done)
+		size = lerpf(size, BURSTING_BIG if Pod.is_big(t) else BURSTING, done * done)
 		breathe = sin(at * 2.3) * 0.07
 		lit = int(at / 3.0) % 2 == 0
-		var wide: float = Pod.size(Pod.grown(t, t.gone), t.extra)[1]
+		var wide: float = Pod.size(Pod.is_big(t), t.extra)[1]
+		if parts.get("wide", wide) != wide: # taken by her while it swelled by itself: the bigger mark, from the start
+			_let_go(parts, "marker")
+			drawn[2].erase("swell")
+		parts.wide = wide
 		if _first(drawn, "swell"):
 			Vfx.play("sella_swell", middle, more)
 			view._heard("sella_pod_swell", middle, t.owner)

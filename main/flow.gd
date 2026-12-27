@@ -1,21 +1,33 @@
 extends Node
 ## The loop round the rounds: starts them sooner once everyone has chosen, leaves base practice behind
-## when the doors open, keeps a match's best numbers, hears who says Again, and says goodbye. A child
+## when the doors open, keeps everyone's numbers, hears who says Again, and says goodbye. A child
 ## of Game at the same path on every machine.
 
 const Player := preload("res://player/player.gd")
 const Heroes := preload("res://main/heroes_link.gd")
+const Shop := preload("res://main/shop.gd")
 
 ## The best numbers of a match, in the order shown.
 const NUMBERS := ["hauled", "healed", "damage", "steals"]
+## What the table at the end has of everyone, in its order; seconds for "cart", the time at the cart or on the point.
+const COLUMNS := ["kills", "deaths", "assists", "damage", "taken", "healed", "shielded", "cart"]
 
 var game: Node
-var numbers := {} ## Server: id -> {hauled (metres), healed, damage, steals}
+var numbers := {} ## Server: id -> {hauled (metres), healed, damage, steals, assists, taken, shielded, cart (seconds)}
+var table: Array = [] ## Every machine: of the match just ended, [{id, name, crew, hero, items, and COLUMNS}], see _rows().
 var best: Array = [] ## Server: [{key, id, name, crew, hero, value}] of the match just ended.
 var again := {} ## Server: id -> true, said Again.
 var _leaving := false
 
 var _server: RefCounted # the one whose signals are heard
+
+
+func _ready() -> void:
+	game.happened.connect(func(e: Dictionary) -> void:
+		if e.type == "match_end":
+			table = e.get("table", [])
+		elif e.type == "match_start":
+			table = [])
 
 
 # ---- server
@@ -55,6 +67,7 @@ func tick() -> void:
 				rules.hurry(Tuning.READY_TIME)
 		RoundRules.Phase.PLAY:
 			_count_hauling(rules)
+			_count_presence(rules)
 		RoundRules.Phase.MATCH_END:
 			var people := _people()
 			if people and people.all(func(id: int) -> bool: return again.has(id)):
@@ -139,7 +152,13 @@ func _listen(server: RefCounted) -> void:
 	numbers.clear()
 	server.harmed.connect(func(by: int, victim: int, amount: float) -> void:
 		if by != victim and Session.players.has(by):
-			_add(by, "damage", amount))
+			_add(by, "damage", amount)
+		if Session.players.has(victim):
+			_add(victim, "taken", amount))
+	server.kept.connect(func(by: int, amount: float) -> void: _add(by, "shielded", amount))
+	server.deeds.earned.connect(func(id: int, kind: String, amount: float) -> void:
+		if kind == "assist":
+			_add(id, "assists", amount))
 	server.healed.connect(func(info: Dictionary) -> void:
 		if info.healer != info.target:
 			_add(info.healer, "healed", info.amount))
@@ -152,6 +171,27 @@ func _count_hauling(rules: RoundRules) -> void:
 	for p: Player in Session.players.values():
 		if p.crew == rules.holder and p.alive and _flat(p.global_position, rules.cart_pos) <= Tuning.CART_REACH:
 			_add(p.id, "hauled", metres)
+
+
+func _count_presence(rules: RoundRules) -> void:
+	for p: Player in Session.players.values():
+		if p.alive and Shop.at_work(rules, p.global_position):
+			_add(p.id, "cart", 1.0 / 60.0)
+
+
+## Everyone's row for the end of the match. Names and heroes are kept: who leaves then stays in it.
+func rows() -> Array:
+	var out := []
+	for id: int in Session.players:
+		var p: Player = Session.players[id]
+		var known: Dictionary = game.roster.get(id, {})
+		var mine: Dictionary = numbers.get(id, {})
+		var purse: RefCounted = game.shop.rules.purses.get(id) if game.shop.rules else null
+		var row := {"id": id, "name": known.get("name", ""), "crew": p.crew, "hero": p.hero.key, "items": purse.items.duplicate() if purse else PackedByteArray()}
+		for key: String in COLUMNS:
+			row[key] = known.get(key, 0) if key in ["kills", "deaths"] else roundi(mine.get(key, 0.0))
+		out.append(row)
+	return out
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:
@@ -189,6 +229,7 @@ func decorate(state: Dictionary) -> void:
 
 func reset() -> void:
 	numbers.clear()
+	table = []
 	best = []
 	again.clear()
 

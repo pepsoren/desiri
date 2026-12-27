@@ -1,6 +1,6 @@
 extends RefCounted
 ## How a bot plays Sella: before the fight it lays pods by doorways, round the cart and near the point, then
-## stands back and lobs at whoever comes. It harvests when a ripe pod has an enemy in reach, grows a mushroom
+## stands back and lobs at whoever comes. It harvests when a pod has an enemy in reach, grows a mushroom
 ## when it is chased or its crew runs back to the cart, and opens the seed head over two or more in the open.
 
 const Command := preload("res://net/command.gd")
@@ -16,7 +16,7 @@ const RANGE := 24.0 # metres it throws at people from
 const CHASED := 7.0 # metres
 const PLANT_EVERY := 75 # ticks between ideas of where to put one
 const PLANT_FAR := 14.0 # metres
-const WANTS := 5 # pods it likes to have standing before a fight
+const WANTS := 3 # pods it likes to have standing before a fight
 const THINK := 9
 const QUIET := 90 # ticks without seeing anyone before it goes back to planting
 const AIMING := 45 # ticks at most to line a throw up
@@ -110,13 +110,12 @@ func _think(p: Player, c: Command, brain: RefCounted) -> void:
 ## Whether Harvest would reach somebody with a pod that is worth it.
 func _worth(p: Player, foes: Array) -> bool:
 	for t: RefCounted in _mine(p):
-		if t.extra & Pod.SWELLING:
+		if Pod.is_big(t):
 			continue
-		var ripe := Pod.grown(t, p._tick)
-		var wide: float = Pod.size(ripe, t.extra)[1]
+		var wide: float = Pod.size(true, t.extra)[1]
 		var centre: Vector3 = Pod.place(t, p._tick)[0]
 		for q: Player in foes:
-			if ripe >= 0.6 and q.center().distance_to(centre) < wide - 0.4:
+			if q.center().distance_to(centre) < wide - 0.4:
 				return true
 	return false
 

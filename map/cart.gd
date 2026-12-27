@@ -1,11 +1,21 @@
 extends Node3D
 ## The amber cart, looks only: exactly the two boxes that are solid (sim/cart.gd), and the shafts, which are not.
-## Its transform is Session.cart.at_time().
+## Its transform is Session.cart.at_time(). The wheels turn by however far it was moved, either way.
+
+const JUMP := 1.0 # metres at once that are a new place, not a way rolled
+
+var _axles: Array[Node3D] = []
+var _was: Vector3
 
 
 func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
-		add_child(load("res://desiri_look/scenery.gd").cart())
+		var model: Node3D = load("res://desiri_look/scenery.gd").cart()
+		add_child(model)
+		for axle: String in ["axle_front", "axle_back"]:
+			_axles.append(model.get_node(axle))
+		_was = global_position
+		set_notify_transform(true)
 		return
 	var bed := Tuning.CART_BED
 	var load_size := Tuning.CART_LOAD
@@ -34,5 +44,10 @@ func _part(size: Vector3, at: Vector3, material: Material) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSFORM_CHANGED:
-		load("res://desiri_look/scenery.gd").cart_moved(global_position)
+	if what != NOTIFICATION_TRANSFORM_CHANGED:
+		return
+	var on := (_was - global_position).dot(global_basis.z) # forward is -z
+	_was = global_position
+	if absf(on) < JUMP:
+		for axle in _axles:
+			axle.rotation.x = wrapf(axle.rotation.x - on / axle.position.y, -PI, PI) # its height is the wheels' radius

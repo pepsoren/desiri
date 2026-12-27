@@ -5,7 +5,7 @@ extends Node
 const MAIN := preload("res://main/main.tscn")
 const Heroes := preload("res://main/heroes_link.gd")
 
-var args := {role = "Hal", port = "8855", life = "40"}
+var args := {role = "Hal", port = "8855", life = "47"}
 var main: Node3D
 var result := {phases = [], page = false, page_for = 0.0, left = ""}
 var _shot_at := -1.0
@@ -62,11 +62,16 @@ func _process(dt: float) -> void:
 		result.page = true
 		result.page_for += dt
 		result.stand = main.ui._finish._mates.size()
+		result.turned = main.ui._finish.stats
+		result.table = main.game.flow.table.map(func(r: Dictionary) -> Dictionary:
+			var row := r.duplicate()
+			row.items = Array(r.items)
+			return row)
 	if args.has("shot") and _shot_at < 0.0 and result.page_for > 3.0:
 		_shot_at = 1.0
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(args.shot)
-	if result.page_for > 5.0 and not result.has("all"):
+	if result.page_for > 7.0 and not result.has("all"):
 		var page: Node = main.ui._finish
 		page._crew = Heroes.list().map(func(h: Dictionary) -> Array: return [0, h.title, h.key]) # each hero there is can stand there
 		page._stand(0)

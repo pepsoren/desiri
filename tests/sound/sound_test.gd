@@ -864,7 +864,8 @@ func _sella(p: Player, t: Player, role: String) -> void:
 	_start("harvest of four")
 	await _hold(p, Command.ALT)
 	await _ticks(50)
-	check(_count("sella_pod_swell") == 2 and _count("sella_pod_pop") == 3 and _count("sella_pod_pop_big") == 1, "a few of them speak for all, the ripe one first: %d swell, %d pop, %d big" % [_count("sella_pod_swell"), _count("sella_pod_pop"), _count("sella_pod_pop_big")])
+	check(_count("sella_pod_swell") == 2 and _count("sella_pod_pop") == 0 and _count("sella_pod_pop_big") == 1 and _count("sella_pod_pop_run") == 3,
+			"two swells speak for all, and of the four bursts, all big, those after the first are short: %d swell, %d big, %d short" % [_count("sella_pod_swell"), _count("sella_pod_pop_big"), _count("sella_pod_pop_run")])
 	aims[p.id] = YARD + Vector3(0, 0, -5)
 	for i in 2:
 		await _hold(p, Command.FIRE)

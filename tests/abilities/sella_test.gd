@@ -41,7 +41,7 @@ var walls: Array[Node] = []
 
 
 func _ready() -> void:
-	parts = ["numbers", "throw", "bag", "hit", "stick", "grown", "ripe", "harvest", "stopped", "shot", "cart", "kept", "mushroom", "bounce",
+	parts = ["numbers", "throw", "bag", "hit", "stick", "grown", "ripe", "harvest", "stopped", "shot", "cart", "kept", "mushroom", "bounce", "hop",
 			"seed", "rain", "tear", "others", "death", "cards", "sleeves"]
 	if "--map=hill" in OS.get_cmdline_user_args():
 		where = "hill"
@@ -230,10 +230,10 @@ func _numbers() -> void:
 	var w: Ability = h.abilities[Kit.WEAPON]
 	check(Pod.SPEED == 22.0 and Pod.GRAVITY == 14.0 and Pod.EVERY == 42 and w.windup + w.recover == 42 and Pod.BAG == 6 and Pod.FILL == 84,
 			"pod: 22 m/s at gravity 14, one every 0.7 s, 6 in the bag, 1.4 s to fill")
-	check(Pod.DIRECT == 55 and Pod.NEAR == 25 and Pod.NEAR_WIDE == 1.8 and Pod.GROW == 180 and Pod.FRESH == 35 and Pod.FRESH_WIDE == 1.8 and Pod.RIPE == 90 and Pod.RIPE_WIDE == 3.0,
-			"55 on a person, 25 within 1.8 m; grows 3 s from 35 within 1.8 m to 90 within 3 m")
-	check(Pod.TRIGGER == 1.6 and Pod.SWELL == 27 and Pod.LIFE == 840 and Pod.MOST == 8 and Pod.SHARE == 0.4 and Pod.ALL_MOST == 170,
-			"ripe pops within 1.6 m after 0.45 s; lives 14 s; 8 stand; 40% of the others, 170 at most")
+	check(Pod.DIRECT == 55 and Pod.NEAR == 25 and Pod.NEAR_WIDE == 1.8 and Pod.GROW == 180 and Pod.SMALL == 45 and Pod.SMALL_WIDE == 2.2 and Pod.BIG == 90 and Pod.BIG_WIDE == 3.0,
+			"55 on a person, 25 within 1.8 m; grows 3 s; 45 within 2.2 m by itself, 90 within 3 m harvested")
+	check(Pod.TRIGGER == 1.6 and Pod.SWELL == 27 and Pod.LIFE == 840 and Pod.MOST == 4 and Pod.SHARE == 0.4 and Pod.ALL_MOST == 170,
+			"ripe pops within 1.6 m after 0.45 s; lives 14 s; 4 stand; 40% of the others, 170 at most")
 	check(h.abilities[Kit.ALT].wait == 480, "harvest: 8 s wait")
 	var q: Ability = h.abilities[Kit.ONE]
 	check(Mushroom.REACH == 14.0 and q.windup == 21 and Mushroom.GROW == 30 and Mushroom.HALF == 0.8 and Mushroom.THROW == 14.0 and Mushroom.REST == 36
@@ -374,24 +374,23 @@ func _stick() -> void:
 	t = pods(s)[0] if pods(s) else null
 	check(t != null and Pod.normal_of(t.extra).dot(-fwd) > 0.98 and near(t.pos.y - at(0).y, 1.5, 0.5),
 			"on a wall it sticks, facing out of it")
-	# at most 8
+	# at most 4
 	fresh()
 	s = sella()
 	run(3)
 	var all: Array = []
-	for i in 8:
+	for i in 4:
 		all.append(put(s, at(4.0 + i * 2.0, -3.0), false))
 		run(2)
-	check(pods(s).size() == 8, "8 can stand")
-	var ninth := put(s, at(4.0, 3.0), false)
+	check(pods(s).size() == 4, "4 can stand")
+	var fifth := put(s, at(4.0, 3.0), false)
 	run(20)
-	check(pods(s).size() == 8 and all[0] not in pods(s) and ninth in pods(s), "a ninth withers the oldest")
+	check(pods(s).size() == 4 and all[0] not in pods(s) and fifth in pods(s), "a fifth withers the oldest")
 
 
-## The size a popped pod has.
+## Harvested, every pod is the big one, however young.
 func _grown() -> void:
-	# (it goes on growing while it swells: "with the size it has by then")
-	for case: Array in [[0.0, 43, 1.98, "swelled fresh"], [0.5, 71, 2.58, "swelled half grown"], [1.0, 90, 3.0, "ripe"]]:
+	for case: Array in [[0.0, 90, 3.0, "harvested fresh"], [0.5, 90, 3.0, "harvested half grown"], [1.0, 90, 3.0, "harvested ripe"]]:
 		fresh()
 		var s := sella()
 		var reach: float = case[2]
@@ -424,7 +423,7 @@ func _ripe() -> void:
 	check(near((150 + waited) / 60.0, 3.0, 0.1), "ripe, it starts to swell at once (%.2f s)" % ((150 + waited) / 60.0))
 	var swelled := until("sella_pop", 60)
 	check(near(swelled, 27, 2), "and pops 0.45 s later (%d ticks)" % swelled)
-	check(e.health == 200 - 90, "90 to whoever stayed (%d)" % (200 - e.health))
+	check(e.health == 200 - 45 and not said("sella_pop")[0].big, "45 to whoever stayed: by itself it is the small pop (%d)" % (200 - e.health))
 	# the edge of the trigger
 	fresh()
 	s = sella()
@@ -500,7 +499,20 @@ func _harvest() -> void:
 	e.place(at(12.0) + Vector3(0, 0.02, 0), 0)
 	tap(s, Command.ALT)
 	run(40)
-	check(near(200 - e.health, 90 + 0.4 * 43, 2), "a ripe one and a fresh one: the ripe in full (%d)" % (200 - e.health))
+	check(200 - e.health == 126, "a ripe one and a fresh one: both are the big one (%d)" % (200 - e.health))
+	# one that has begun to swell by itself
+	fresh()
+	s = sella()
+	e = foe(at(13.0))
+	run(3)
+	var t := put(s, at(12.0))
+	until("sella_trigger", 20)
+	run(15)
+	acted.clear()
+	tap(s, Command.ALT)
+	waited = until("sella_pop", 60)
+	check(near(waited, 26, 2) and t.health == Pod.HARVESTED and 200 - e.health == 90,
+			"one already swelling is hers to take: the big one, after the whole warning (%d ticks, %d)" % [waited, 200 - e.health])
 
 
 func _stopped() -> void:
@@ -716,6 +728,66 @@ func _kept() -> void:
 
 
 # ---- the mushroom
+
+## Her pods spring off it.
+func _hop() -> void:
+	# over a wall
+	await wall(at(9.0), fwd, 6.0, 2.6)
+	var s := sella()
+	var e := foe(at(20.0))
+	run(3)
+	var m := grow(s, at(5.5))
+	check(m != null, "(a mushroom before a wall)")
+	if not m:
+		return
+	var end := throw_at(s, m.pos + Vector3(0, Mushroom.TALL, 0))
+	var hops := said("sella_hop", s)
+	check(hops.size() == 1 and near(hops[0].at.y - m.pos.y, Mushroom.TALL, 0.1), "a pod thrown on it springs off the cap")
+	check(end.met == "wall" and flat(at(0), end.at) > 11.0 and end.at.y < at(0).y + 0.2 and pods(s).size() == 1,
+			"over the 2.6 m wall behind it, and sticks to the floor %.1f m from her" % flat(at(0), end.at))
+	check(m.health == Mushroom.HEALTH and near(s.global_position.y, at(0).y, 0.1), "it costs the mushroom nothing")
+	# straight down on it: up and down again, but not for ever
+	fresh()
+	s = sella()
+	run(3)
+	m = grow(s, at(1.6))
+	acted.clear()
+	if m:
+		var high := 0.0
+		aim(s, m.pos + Vector3(0, Mushroom.TALL, 0))
+		s.kit.reset()
+		run(2)
+		tap(s, Command.FIRE)
+		for i in 400:
+			run(1)
+			for shot: Object in Session.server.flying:
+				high = maxf(high, Pod.Lob.at(shot.from, shot.direction, shot.speed, shot.gravity, shot.age).y - m.pos.y)
+			if said("sella_pod_end", s):
+				break
+		check(high > 4.5 and high < 5.8, "it goes %.1f m up" % high)
+		check(said("sella_hop", s).size() in range(1, Pod.HOPS + 1) and said("sella_pod_end", s).size() == 1, "and comes down in the end (%d hops)" % said("sella_hop", s).size())
+	# somebody hit after a hop
+	fresh()
+	s = sella()
+	run(3)
+	m = grow(s, at(5.0))
+	if m:
+		end = throw_at(s, m.pos + Vector3(0, Mushroom.TALL, 0))
+		var spot: Vector3 = end.at
+		e = foe(spot)
+		run(3)
+		end = throw_at(s, m.pos + Vector3(0, Mushroom.TALL, 0))
+		check(end.met == "player" and 200 - e.health == 55, "one that comes down on somebody hits them like any other (%s, %d)" % [end.get("met", "nothing"), 200 - e.health])
+	# theirs is a thing to shoot, not to spring off
+	fresh()
+	s = sella()
+	var other := sella(1, at(12.0), -fwd)
+	run(3)
+	m = grow(other, at(6.0))
+	if m:
+		throw_at(s, m.pos + Vector3(0, Mushroom.TALL * 0.6, 0))
+		check(said("sella_hop").is_empty() and m.health == Mushroom.HEALTH - 55, "one of the other crew's is hit instead (%d left)" % m.health)
+
 
 func _mushroom() -> void:
 	var s := sella()
@@ -1211,7 +1283,7 @@ func _cards() -> void:
 	var t := put(s, at(12.0))
 	tap(s, Command.ALT)
 	run(40)
-	check(near(Pod.size(1.0, t.extra)[1], 3.3, 0.001) and e.health < 200, "Wide Bloom: 0.1 m a point (%.1f m)" % Pod.size(1.0, t.extra)[1])
+	check(near(Pod.size(true, t.extra)[1], 3.3, 0.001) and e.health < 200, "Wide Bloom: 0.1 m a point (%.1f m)" % Pod.size(true, t.extra)[1])
 	fresh()
 	s = sella()
 	run(3)
