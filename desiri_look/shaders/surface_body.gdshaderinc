@@ -4,6 +4,7 @@
 uniform vec4 base : source_color = vec4(0.4, 0.45, 0.45, 1.0);
 uniform vec4 shade : source_color = vec4(0.3, 0.38, 0.5, 1.0); // shadow = base * shade
 uniform float shade_energy = 0.55;
+uniform float own_shade = 0.35; // how much of it stays where the map knows its own light
 uniform float patch_amount = 0.35; // lighter brushed patches
 uniform float patch_scale = 0.11;
 uniform float blot = 0.22; // darker brushed patches
@@ -30,6 +31,7 @@ uniform vec4 heat_white : source_color = vec4(1.0, 0.36, 0.30, 1.0); // the very
 varying vec3 wpos;
 varying vec3 wnrm;
 varying float jit;
+varying float sunny;
 
 void vertex() {
 #ifdef TOWED
@@ -100,7 +102,12 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 	// the "shadow" colour is always there; lights only add the lit patch on top
-	EMISSION = col * shade.rgb * shade_energy * (1.0 + 0.25 * max(n.y, 0.0));
+	vec3 plain = shade.rgb * shade_energy * (1.0 + 0.25 * max(n.y, 0.0));
+	float sun;
+	vec3 round_ = round_light(wpos, CAMERA_POSITION_WORLD, n, 0.3, plain, sun);
+	sunny = sun;
+	// people and things keep some of their own shade: a colour one knows them by must not drown
+	EMISSION = col * mix(round_ * (0.6 + shade.rgb), plain, light_from.w < 0.5 ? 1.0 : own_shade);
 #ifdef HEATS
 	// its own light, so it reads in shade: in two bands, the side you look straight at the brighter
 	float facing = step(0.55 + (fine - 0.5) * 0.3, dot(n, normalize(CAMERA_POSITION_WORLD - wpos)));
@@ -125,16 +132,30 @@ void light() {
 	float lit = smoothstep(0.06, 0.1, ndl) * (0.72 + 0.28 * smoothstep(0.58, 0.62, ndl));
 	float att;
 	if (LIGHT_IS_DIRECTIONAL) {
-		att = smoothstep(0.35, 0.65, ATTENUATION);
+		att = min(smoothstep(0.35, 0.65, ATTENUATION), sunny) * cloud(wpos);
 	} else {
 		float a = ATTENUATION + (jit - 0.5) * 0.03 * step(0.1, edge_jitter);
 		att = smoothstep(0.012, 0.035, a) * 0.16 + smoothstep(0.08, 0.11, a) * 0.22
 			+ smoothstep(0.22, 0.26, a) * 0.27 + smoothstep(0.46, 0.52, a) * 0.35;
-		att = min(att, lamp_most);
+		att = min(att, lamp_most) * (SPECULAR_AMOUNT < 0.1 ? 0.5 : 1.0); // the maps' lamps are bright for the walls' sake
 	}
 	vec3 colour = LIGHT_COLOR;
 	if (lamp_most < 1.0 && !LIGHT_IS_DIRECTIONAL) { // warm on people, not orange
 		colour = mix(colour, vec3(dot(colour, vec3(0.3, 0.6, 0.1))), 0.55);
 	}
-	DIFFUSE_LIGHT += lit * att * colour / PI;
+	if (LIGHT_IS_DIRECTIONAL) { // pale skin and white cloth keep their folds in full sun
+		vec3 there = ALBEDO * colour / PI;
+		float most = max(there.r, max(there.g, there.b));
+		if (most > 0.45) {
+			colour *= (0.45 + 0.24 * (1.0 - exp((0.45 - most) / 0.24))) / most;
+		}
+	}
+	vec3 more = lit * att * colour / PI;
+	if (lamp_most < 1.0) { // however many lights there are, a pale arm never goes white
+		vec3 there = DIFFUSE_LIGHT * ALBEDO;
+		more *= clamp(1.0 - max(there.r, max(there.g, there.b)) / 0.70, 0.0, 1.0);
+		vec3 then = more * ALBEDO;
+		more /= 1.0 + max(max(then.r, max(then.g, then.b)) - 0.45, 0.0) * 1.2;
+	}
+	DIFFUSE_LIGHT += more;
 }

@@ -25,11 +25,13 @@ void sky() {
 	col *= 1.0 + smoothstep(0.52, 0.66, b) * 0.35 * smoothstep(0.0, 0.12, EYEDIR.y);
 	col *= 1.0 - smoothstep(0.50, 0.30, b) * 0.12;
 	float d = max(dot(EYEDIR, normalize(sun_dir)), 0.0);
-	float near = pow(d, 7.0);
-	col += fog_far_col.rgb * near * 0.75; // the cloud round it is lit through
-	float open = pow(d, 26.0) * (0.55 + 0.9 * smoothstep(0.4, 0.62, c));
-	col = mix(col, gap.rgb, clamp(open, 0.0, 1.0) * 0.8);
-	// bright rims on the clouds near it
-	col += gap.rgb * smoothstep(0.05, 0.0, abs(c - 0.52)) * pow(d, 10.0) * 0.30;
+	float body = smoothstep(0.40, 0.66, c); // the thick of the cloud, soft at its edges
+	col *= 1.0 - 0.16 * body * smoothstep(0.0, 0.2, EYEDIR.y);
+	// the cloud on the sun's side is lit through, most where it is thin
+	float wide = pow(d, 5.0);
+	float close = pow(d, 28.0);
+	col += (fog_far_col.rgb * 0.9 + gap.rgb * 0.22) * wide * mix(1.0, 0.45, body);
+	col = mix(col, gap.rgb, clamp(close * mix(1.15, 0.30, body), 0.0, 0.92));
+	col += gap.rgb * smoothstep(0.11, 0.0, abs(c - 0.44)) * pow(d, 9.0) * 0.16; // thin edges catch it
 	COLOR = col;
 }

@@ -12,14 +12,16 @@ const LOW := -22.6 # the water
 const FAR_LIGHT := 38.0 # lamps further away than this are not lit
 ## Clearer air than the city's, so the valley shows.
 const AIR := {
-	"fog_shape": Vector4(22.0, 0.0048, 190.0, 0.95), "mist_shape": Vector4(0.1, 0.0, 14.0, 0.0),
-	"fog_near_col": Color("1b464b"), "fog_far_col": Color("55958a"), "sky_top_col": Color("235158"),
+	"fog_shape": Vector4(10.0, 0.0125, 120.0, 0.95), "mist_shape": Vector4(0.1, 0.0, 14.0, 0.0),
+	"fog_near_col": Color("2c6064"), "fog_far_col": Color("86c6b4"), "sky_top_col": Color("2f7078"),
 }
 ## A low sun through the clouds behind the broken dam, as fair to one crew as to the other: pale straw, never the cart's amber.
-const SUN := Color("ffe6c4")
-const SUN_ENERGY := 1.25
+const SUN := Color("ffdbab")
+const SUN_ENERGY := 2.35
 const SUN_TURN := Vector3(-43, 206, 0)
-const LAMP_LIGHT := Color("d4f0da") # whiter than the city's: more lamps to a room
+const HAZE := Color(0.86, 0.66, 0.42, 0.62) # what the sun lights up in the air on its side
+const LAMP := 5.2 # what one of them gives, before what it throws back
+const LAMP_LIGHT := Color("e3eef0") # whiter than the city's: more lamps to a room
 ## Where light falls through the dust: the middle of the shaft's foot, how wide, how long.
 const SHAFTS: Array[Vector4] = [
 	Vector4(-3, 0.4, -4, 3.4), Vector4(4.5, 0.4, 2, 2.4), Vector4(-36, -4.6, -29, 3.0), Vector4(-52, -5.4, -23, 3.4), Vector4(-62, -6.6, -10, 2.8), Vector4(-26, -2.6, 12, 3.2),
@@ -62,14 +64,19 @@ static func dress(map: Node3D) -> void:
 	sun.light_energy = SUN_ENERGY
 	sun.rotation_degrees = SUN_TURN
 	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("sun_dir", sun.basis.z)
-	env.adjustment_contrast = 1.06
+	env.adjustment_contrast = 1.10
 	air.environment = env
 	map.add_child(air)
 	map.add_child(sun)
-	map.add_child(_shafts(sun.basis))
+	var feet := SHAFTS.duplicate()
+	for s in SHAFTS:
+		var other := MapData.rotate_point(Vector3(s.x, s.y, s.z))
+		feet.append(Vector4(other.x, other.y, other.z, s.w))
+	map.add_child(Look.shafts(sun.basis, feet))
 	map.add_child(_hill(map.terrain.plan.get("lamps", [])))
 	map.add_child(_valley())
 	map.add_child(Blimps.new())
+	Look.light(map, "hill", sun, HAZE, Look.TINT * 1.4) # narrow and deep: more of it must get down there
 	_doors(map)
 
 
@@ -122,12 +129,13 @@ static func _hill(lamps: Array) -> Node3D:
 			var l := OmniLight3D.new()
 			l.position = Vector3(p[0], p[1], p[2])
 			l.light_color = LAMP_LIGHT
+			l.light_specular = 0.0 # tells people and things it is a lamp: surface_body.gdshaderinc
 			var near := 0 # rooms with many lamps get less from each
 			for q: Array in lamps:
 				near += int(l.position.distance_to(Vector3(q[0], q[1], q[2])) < 9.0)
-			l.light_energy = 1.9 / (1.0 + 0.22 * (near - 1))
+			l.light_energy = LAMP / (1.0 + 0.22 * (near - 1))
 			l.omni_range = 8.5
-			l.omni_attenuation = 1.25
+			l.omni_attenuation = 1.5
 			l.distance_fade_enabled = true
 			l.distance_fade_begin = FAR_LIGHT
 			l.distance_fade_length = 10.0
@@ -136,27 +144,6 @@ static func _hill(lamps: Array) -> Node3D:
 			halo.position = l.position
 			half.add_child(halo)
 		root.add_child(half)
-	return root
-
-
-static func _shafts(sun: Basis) -> Node3D:
-	var root := Node3D.new()
-	root.name = "Shafts"
-	var paint_ := Look.make("shaft", {})
-	var quad := QuadMesh.new()
-	quad.size = Vector2(1, 1)
-	quad.custom_aabb = AABB(Vector3(-1, -0.6, -1), Vector3(2, 1.2, 2))
-	for i in SHAFTS.size() * 2:
-		var s := SHAFTS[i / 2]
-		var foot := Vector3(s.x, s.y, s.z) if i % 2 == 0 else MapData.rotate_point(Vector3(s.x, s.y, s.z))
-		var wide := absf(s.w)
-		var tall := 17.0
-		var mi := MeshInstance3D.new()
-		mi.mesh = quad
-		mi.material_override = paint_
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.transform = Transform3D(Basis(sun.x * wide, sun.z * tall, sun.y * wide), foot + sun.z * tall * 0.42)
-		root.add_child(mi)
 	return root
 
 

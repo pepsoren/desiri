@@ -36,6 +36,14 @@ void fragment() {
 	col = mix(col, sheen.rgb, smoothstep(0.6, 0.62, s) * 0.4 * streaks);
 	col *= 1.0 - smoothstep(0.4, 0.38, s) * 0.28 * streaks;
 
+	if (light_from.w > 0.5) { // the sun reaches it in places
+		vec3 at = (wpos + vec3(0.0, 0.7, 0.0) - light_from.xyz) * light_size.xyz;
+		float sun = clamp(at.x, 0.0, 1.0) == at.x && clamp(at.z, 0.0, 1.0) == at.z ? texture(light_much, clamp(at, vec3(0.004), vec3(0.996))).a : 1.0;
+		sun = smoothstep(0.35, 0.65, sun + n1 * 0.5) * cloud(wpos);
+		col *= mix(0.85, 1.9, sun);
+		col += (sheen.rgb * 0.7 + haze_col.rgb * 0.08) * sun * (0.05 + 0.5 * smoothstep(0.60, 0.66, s + n2 * 0.3));
+	}
+
 	if (cart_on > 0.0) {
 		vec3 to = cart_pos - wpos;
 		// a broken column of light under the cart, as a mirror would place it

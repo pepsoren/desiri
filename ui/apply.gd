@@ -287,6 +287,8 @@ func _light(light: Variant) -> void:
 		var level: Array = SHADOWS[settings.shadows]
 		light.directional_shadow_max_distance = minf(level[3], light.get_meta("reach"))
 		light.directional_shadow_mode = level[4]
+	if light.has_meta("light"):
+		light.get_meta("light").call()
 
 
 func _environment(holder: Variant) -> void:

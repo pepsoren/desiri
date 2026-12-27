@@ -8,7 +8,16 @@ const SAILS := preload("res://map/city/sails.glb")
 const LAMPS := preload("res://map/city/lamps.json")
 const PLACE := preload("res://map/hill/look/place.gdshader")
 const LEAF := preload("res://map/hill/look/leaf.gdshader")
-const LAMP_LIGHT := Color("d4f0da")
+const LAMP := 6.5 # what one of them gives, before what it throws back
+const LAMP_LIGHT := Color("d8f0e8")
+const HAZE := Color(0.86, 0.66, 0.42, 0.62) # what the sun lights up in the air on its side
+## Where the sun finds a way between the houses and falls through the dust (Look.shafts).
+const SHAFTS: Array[Vector4] = [
+	Vector4(-37.5, 0, 3.5, 3.2), Vector4(-15, 0, -11.5, 3.0), Vector4(-57, 0, 18.5, 3.4), Vector4(-4.5, 0, 18.5, 2.8), Vector4(-17.2, 0, 4.2, 3.2), Vector4(-4.5, 0, -23.5, 2.6),
+	Vector4(-34.5, 0, -19, 3.0), Vector4(-68.2, 0, 15.5, 2.8), Vector4(-57, 0, 8.8, 2.4), Vector4(-66, 0, -11.5, 3.0), Vector4(-21.8, 0, -21.2, 2.6), Vector4(-54.8, 0, -4.8, 2.6),
+	Vector4(77.2, 0, 5, 3.0), Vector4(77.2, 0, -7, 2.8), Vector4(13.5, 0, 17, 3.0), Vector4(64.5, 0, 18.5, 3.2), Vector4(24, 0, 1.2, 3.2), Vector4(10.5, 0, -22.8, 2.8),
+	Vector4(8.2, 0, 3.5, 2.6), Vector4(21.8, 0, 11.8, 2.8), Vector4(61.5, 0, -12.2, 3.0), Vector4(21, 0, -8.5, 3.0), Vector4(10.5, 0, -9.2, 2.6),
+]
 const HUB := Vector3(0, 19.6, 18.62) # the axle of the mill's sails, toward the point
 const TURN := 0.16 # radians a second: slow, or it draws every eye
 const PAINTS := {
@@ -28,12 +37,13 @@ static func dress(map: Node3D) -> void:
 		var l := OmniLight3D.new()
 		l.position = at
 		l.light_color = LAMP_LIGHT
+		l.light_specular = 0.0 # tells people and things it is a lamp: surface_body.gdshaderinc
 		var near := 0 # where many hang, each gives less
 		for q: Array in LAMPS.data:
 			near += int(at.distance_to(Vector3(q[0], q[1], q[2])) < 9.0)
-		l.light_energy = 1.9 / (1.0 + 0.22 * (near - 1))
+		l.light_energy = LAMP / (1.0 + 0.22 * (near - 1))
 		l.omni_range = 8.5
-		l.omni_attenuation = 1.25
+		l.omni_attenuation = 1.5
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 38.0
 		l.distance_fade_length = 10.0
@@ -51,6 +61,8 @@ static func dress(map: Node3D) -> void:
 	sails.add_child(wheel)
 	map.add_child(sails)
 	map.add_child(Blimps.new())
+	map.add_child(Look.shafts((map.get_node("Sun") as Node3D).basis, SHAFTS))
+	Look.light(map, "city", map.get_node("Sun"), HAZE)
 
 
 static func _paint(root: Node3D) -> void:

@@ -60,6 +60,7 @@ func _ready() -> void:
 		hands = Hands.new(self, key)
 		hands.learn(clip("ready"))
 	else:
+		add_child(Look.under(1.05 if key in ["sunday", "moda", "koshen"] else 0.75))
 		mover = Mover.new(self, key)
 		mover.learn_fists(clip("ready"), clip("idle"))
 	set_rim(Look.FRIEND)

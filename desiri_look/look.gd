@@ -6,13 +6,13 @@ extends RefCounted
 # ---- settings -----------------------------------------------------------------------------
 
 const FOG := {
-	"fog_near_col": Color("0f2a30"), # air close by
-	"fog_far_col": Color("3a6f68"), # air at distance and at the horizon
-	"sky_top_col": Color("1d4044"), # sky overhead
-	"mist_col": Color("26504f"), # low mist on the water
+	"fog_near_col": Color("2a5c60"), # air close by
+	"fog_far_col": Color("78b9aa"), # air at distance and at the horizon
+	"sky_top_col": Color("2f7078"), # sky overhead
+	"mist_col": Color("3d7a74"), # low mist on the water
 }
 ## x: clear distance (m), y: density, z: distance where the colour is fully "far", w: most it can hide
-const FOG_SHAPE := Vector4(10.0, 0.026, 60.0, 0.93)
+const FOG_SHAPE := Vector4(12.0, 0.0135, 85.0, 0.94)
 ## x: mist height (m), y: strength, z: distance it starts
 const MIST_SHAPE := Vector4(2.6, 0.45, 14.0, 0.0)
 
@@ -28,14 +28,17 @@ static func rim(friend: bool) -> Color:
 
 
 ## A low sun through one break in the cloud: pale straw, never the cart's amber.
-const SUN_COLOUR := Color("f2e4c4")
-const SUN_ENERGY := 1.3
-const SUN_ANGLE := Vector3(-46, -62, 0)
+const SUN_COLOUR := Color("ffdcb0")
+const SUN_ENERGY := 2.0
+const SUN_ANGLE := Vector3(-38, -52, 0)
+const TINT := Vector3(1.12, 1.16, 1.36) # shade is cooler than the world would make it
+const HUES := 1.45 # and its colours are stronger
+const CLOUDS := 0.7 # how much of the sun a passing cloud takes
 const SUN_SHADOW_DISTANCE := 70.0
 const LAMP := Color("8ff0c8") # a lantern and its glow
-const LAMP_LIGHT := Color("c2f2dc") # what it throws on the stone
+const LAMP_LIGHT := Color("d8f0e8") # what it throws on the stone
 const CART_COLOUR := Color("ffad45")
-const CART_ENERGY := 6.0
+const CART_ENERGY := 8.5
 const CART_RANGE := 8.0
 
 ## Shadow colour and strength of the map materials: raise MAP_SHADE_ENERGY if indoor fights are too
@@ -115,12 +118,45 @@ static func setup() -> void:
 		RenderingServer.global_shader_parameter_add(k, RenderingServer.GLOBAL_VAR_TYPE_COLOR, (FOG[k] as Color).srgb_to_linear())
 	RenderingServer.global_shader_parameter_add("fog_shape", RenderingServer.GLOBAL_VAR_TYPE_VEC4, FOG_SHAPE)
 	RenderingServer.global_shader_parameter_add("mist_shape", RenderingServer.GLOBAL_VAR_TYPE_VEC4, MIST_SHAPE)
+	RenderingServer.global_shader_parameter_add("haze_col", RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color(0, 0, 0, 0))
+	RenderingServer.global_shader_parameter_add("haze_dir", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 0, 0))
+	RenderingServer.global_shader_parameter_add("light_much", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, null)
+	RenderingServer.global_shader_parameter_add("light_way", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, null)
+	RenderingServer.global_shader_parameter_add("light_from", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	RenderingServer.global_shader_parameter_add("light_size", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ONE)
+	RenderingServer.global_shader_parameter_add("light_tint", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ONE)
 
 
 ## Change the air at run time (per map): a key of FOG with a Color, or "fog_shape"/"mist_shape".
 static func set_air(key: String, value: Variant) -> void:
 	setup()
 	RenderingServer.global_shader_parameter_set(key, (value as Color).srgb_to_linear() if value is Color else value)
+
+
+## The light that goes round a map while it is in the tree: map/light/<key>.res. `haze`: what its sun lights up in the air.
+static func light(map: Node3D, key: String, sun: DirectionalLight3D, haze: Color, tint := TINT) -> void:
+	setup()
+	var file := "res://map/light/%s.res" % key
+	var grid: Resource = load(file) if ResourceLoader.exists(file) else null
+	var much: Texture3D = grid.texture(grid.much) if grid else null
+	var way: Texture3D = grid.texture(grid.way) if grid else null
+	var on := func() -> void:
+		RenderingServer.global_shader_parameter_set("haze_col", Color(haze.srgb_to_linear(), haze.a))
+		var d := sun.basis.z
+		RenderingServer.global_shader_parameter_set("haze_dir", Vector4(d.x, d.y, d.z, CLOUDS))
+		if grid:
+			RenderingServer.global_shader_parameter_set("light_much", much)
+			RenderingServer.global_shader_parameter_set("light_way", way)
+			RenderingServer.global_shader_parameter_set("light_from", Vector4(grid.from.x, grid.from.y, grid.from.z, 1))
+			RenderingServer.global_shader_parameter_set("light_size", Vector4(1.0 / grid.size.x, 1.0 / grid.size.y, 1.0 / grid.size.z, sun.directional_shadow_max_distance if sun.shadow_enabled else 0.0))
+			RenderingServer.global_shader_parameter_set("light_tint", Vector4(tint.x, tint.y, tint.z, HUES))
+	on.call()
+	sun.set_meta("light", on) # ui/apply.gd calls it when the settings change how far the shadows go
+	map.tree_entered.connect(on)
+	map.tree_exiting.connect(func() -> void:
+		RenderingServer.global_shader_parameter_set("haze_col", Color(0, 0, 0, 0))
+		RenderingServer.global_shader_parameter_set("haze_dir", Vector4(0, 1, 0, 0))
+		RenderingServer.global_shader_parameter_set("light_from", Vector4.ZERO))
 
 
 static func make(shader: String, params: Dictionary) -> ShaderMaterial:
@@ -277,6 +313,25 @@ static func foam_map(rect: Rect2, boxes: Array[Rect2], discs: Array[Vector3], te
 	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_L8, bytes))
 
 
+## Where light falls through the dust, as sheets along the sun: the middle of each one's foot, and how wide it is.
+static func shafts(sun: Basis, feet: Array[Vector4]) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Shafts"
+	var paint := make("shaft", {})
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	quad.custom_aabb = AABB(Vector3(-1, -0.6, -1), Vector3(2, 1.2, 2))
+	var tall := 17.0
+	for s in feet:
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		mi.material_override = paint
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.transform = Transform3D(Basis(sun.x * s.w, sun.z * tall, sun.y * s.w), Vector3(s.x, s.y, s.z) + sun.z * tall * 0.42)
+		root.add_child(mi)
+	return root
+
+
 static func environment() -> Environment:
 	setup()
 	var env := Environment.new()
@@ -292,11 +347,12 @@ static func environment() -> Environment:
 	env.glow_enabled = true
 	env.glow_hdr_threshold = 1.0
 	env.glow_intensity = 0.8
-	env.glow_bloom = 0.0
+	env.glow_bloom = 0.045
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.glow_strength = 0.9
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.10
+	env.adjustment_contrast = 1.08
 	return env
 
 
@@ -316,6 +372,28 @@ static func tune_sun(s: DirectionalLight3D) -> DirectionalLight3D:
 	s.shadow_normal_bias = 1.2
 	s.shadow_blur = 1.6
 	return s
+
+
+## The soft shadow right under someone or something, which says where it stands when no sun falls there.
+## Not a MeshInstance3D: what repaints a whole figure looks for those, and must leave this alone.
+static func under(wide := 0.75) -> MultiMeshInstance3D:
+	if not _cache.has("under"):
+		_cache["under"] = make("under", {})
+	var mi := MultiMeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(wide * 2.0, 2.0, wide * 2.0)
+	mi.multimesh = MultiMesh.new()
+	mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	mi.multimesh.mesh = box
+	mi.multimesh.instance_count = 1
+	mi.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
+	mi.custom_aabb = AABB(Vector3(-wide, -1.0, -wide), box.size)
+	mi.material_override = _cache["under"]
+	mi.set_instance_shader_parameter("wide", wide)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 52.0
+	mi.name = "Under"
+	return mi
 
 
 ## The glow in the damp air round a lamp: hang it where the light is.

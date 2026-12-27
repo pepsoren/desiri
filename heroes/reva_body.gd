@@ -220,6 +220,8 @@ func show_as(look: int, clock: float) -> void:
 	_faint.set_shader_parameter("ripple", 1.0 if look == 2 else 0.0)
 	if look == 1:
 		_faint.set_shader_parameter("edge", 0.45)
+	if not _own:
+		figure.get_node("Under").visible = look == 0 # the soft shadow at his feet would give him away
 	for mesh in _meshes:
 		mesh.material_override = null if look == 0 else _faint
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if look == 0 and not _own else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

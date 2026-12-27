@@ -24,6 +24,7 @@ varying vec3 wpos;
 varying vec3 wnrm;
 varying float jit;
 varying float open;
+varying float sunny;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -79,7 +80,11 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 	vec3 dark = mix(vec3(0.16, 0.24, 0.36), vec3(1.0), ao); // corners go to navy, almost black
-	EMISSION = col * shade.rgb * shade_energy * (0.90 + 0.30 * max(n.y, 0.0) + 0.10 * n.x) * mix(0.36, 1.0, ao) * mix(dark, vec3(1.0), 0.4);
+	vec3 plain = shade.rgb * shade_energy * (0.90 + 0.30 * max(n.y, 0.0) + 0.10 * n.x);
+	float sun;
+	vec3 round_ = round_light(wpos, CAMERA_POSITION_WORLD, n, 0.5 + (fine - 0.5) * 0.7, plain, sun); // the brush breaks its slow changes up
+	sunny = sun;
+	EMISSION = col * round_ * mix(0.42, 1.0, ao) * mix(dark, vec3(1.0), 0.5);
 	if (glint > 0.0) {
 		vec3 v = normalize(CAMERA_POSITION_WORLD - wpos);
 		float h = dot(n, normalize(v + normalize(vec3(0.35, 1.0, 0.25)))) + (fine - 0.5) * 0.05;
@@ -91,17 +96,25 @@ void fragment() {
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT) + (jit - 0.5) * edge_jitter;
-	float lit = smoothstep(0.06, 0.1, ndl) * (0.72 + 0.28 * smoothstep(0.58, 0.62, ndl));
+	float lit = smoothstep(0.06, 0.1, ndl) * (0.72 + 0.28 * smoothstep(0.30, 0.36, ndl));
 	if (!LIGHT_IS_DIRECTIONAL) { // a lamp's light goes round things, or rooms are all hard black
-		lit = 0.26 * smoothstep(-0.75, -0.1, ndl) + 0.74 * lit;
+		lit = 0.18 * smoothstep(-0.75, -0.1, ndl) + 0.82 * lit;
 	}
 	float att;
 	if (LIGHT_IS_DIRECTIONAL) {
-		att = smoothstep(0.35, 0.65, ATTENUATION) * mix(0.35, 1.0, smoothstep(0.15, 0.55, open));
+		att = min(smoothstep(0.35, 0.65, ATTENUATION), sunny) * mix(0.35, 1.0, smoothstep(0.15, 0.55, open));
+		if (att * lit > 0.0) {
+			att *= cloud(wpos);
+		}
 	} else {
-		float a = ATTENUATION + (jit - 0.5) * 0.03;
-		att = smoothstep(0.012, 0.035, a) * 0.16 + smoothstep(0.08, 0.11, a) * 0.22 + smoothstep(0.22, 0.26, a) * 0.27 + smoothstep(0.46, 0.52, a) * 0.35;
+		float a = ATTENUATION * (1.0 + (jit - 0.5) * 0.35); // a soft pool with one brushed step in it
+		att = pow(clamp(a, 0.0, 1.0), 0.80) * 0.80 + smoothstep(0.20, 0.36, a) * 0.22;
 		att *= mix(0.5, 1.0, smoothstep(0.1, 0.5, open));
 	}
-	DIFFUSE_LIGHT += lit * att * LIGHT_COLOR / PI;
+	vec3 more = lit * att * LIGHT_COLOR / PI;
+	if (!LIGHT_IS_DIRECTIONAL) { // pale plaster right behind a lamp keeps its colour
+		vec3 there = more * ALBEDO;
+		more /= 1.0 + max(max(there.r, max(there.g, there.b)) - 0.22, 0.0) * 1.7;
+	}
+	DIFFUSE_LIGHT += more;
 }

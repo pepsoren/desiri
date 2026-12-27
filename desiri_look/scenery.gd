@@ -159,9 +159,9 @@ static func _room_lamps(map: Node3D) -> void:
 	for l in map.get_children():
 		if l is OmniLight3D and l.omni_range == 9.0:
 			var high: bool = l.position.x * l.position.z > 0
-			l.light_energy = 2.0
+			l.light_energy = 3.4
 			l.light_color = Look.LAMP_LIGHT
-			l.omni_attenuation = 1.3
+			l.omni_attenuation = 1.7
 			l.shadow_caster_mask = 0xFFFFFFFF ^ NO_OWN_SHADOW
 			var m := piece("lantern")
 			m.position = l.position + Vector3(0, 0.1 if high else -0.14, 0)
@@ -180,7 +180,7 @@ static func cart() -> Node3D:
 	var l := Look.cart_light()
 	l.position = Vector3(0, 3.7, 0.3)
 	l.omni_range = 11.0
-	l.light_energy = 6.5
+	l.light_energy = 7.5
 	l.shadow_caster_mask = 0xFFFFFFFF ^ NO_OWN_SHADOW
 	root.add_child(l)
 	return root

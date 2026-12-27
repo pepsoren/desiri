@@ -235,7 +235,10 @@ func _sunday_states(me: Player) -> void:
 	await _save("s11_interrupted")
 	await _wait(2.0)
 	_set_kit({}, 0.3)
-	var foe: Player = _others(1).filter(func(p: Player) -> bool: return p.hero.key == "sunday")[0]
+	var foes := _others(1).filter(func(p: Player) -> bool: return p.hero.key == "sunday")
+	if foes.is_empty(): # the bots took someone else this time
+		return
+	var foe: Player = foes[0]
 	var now: int = main.game.now
 	var bell = Session.things.add(foe, Kit.TWO, me.global_position, now - 30, now, now + 400, 300)
 	bell.health = 190
