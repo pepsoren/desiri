@@ -5,6 +5,7 @@ extends Node
 
 const List := preload("res://ui/sound_list.gd")
 const Spatial := preload("res://ui/spatial.gd")
+const Buses := preload("res://ui/buses.gd")
 const Threat := preload("res://ui/threat.gd")
 const Nav := preload("res://bots/nav.gd")
 
@@ -137,9 +138,7 @@ func _buses() -> void:
 	for bus: Array in [["Effects", "Master"], ["Interface", "Master"], ["Calls", "Interface"], ["Count", "Interface"], ["Announcer", "Interface"], ["Feedback", "Effects"],
 			["Crowd", "Effects"], ["Heavy", "Effects"], ["Mine", "Effects"], ["Around", "Effects"]]:
 		if AudioServer.get_bus_index(bus[0]) < 0:
-			AudioServer.add_bus()
-			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus[0])
-			AudioServer.set_bus_send(AudioServer.bus_count - 1, bus[1])
+			Buses.add(bus[0], bus[1])
 	for bus: String in ["Crowd", "Heavy", "Around"]:
 		if not AudioServer.get_bus_effect_count(AudioServer.get_bus_index(bus)):
 			var water := AudioEffectLowPassFilter.new()

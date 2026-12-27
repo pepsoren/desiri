@@ -3,6 +3,8 @@ extends RefCounted
 ## the ears, behind/below, walls and corners, and how much room is in it. Plain Godot, no extension.
 ## Each world voice gets its own bus: low-pass (distance, walls) -> high shelf (behind, below) -> delay (ears).
 
+const Buses := preload("res://ui/buses.gd")
+
 const PAN := 0.75 ## effective: 6.4 dB between the ears at 45 degrees, 12 dB at 90 (before: 2.9 and 4.4)
 const EAR_R := 0.0875 ## metres; with 343 m/s this gives at most 0.66 ms between the ears
 const ITD_STEP := 0.045 ## ms a frame, so that turning does not click
@@ -41,26 +43,18 @@ var _room := ""
 func setup() -> void:
 	for name: String in AIRS:
 		if AudioServer.get_bus_index(name) < 0:
-			var i := _add_bus(name, AIRS[name][0])
+			var i := Buses.add(name, AIRS[name][0])
 			var r := AudioEffectReverb.new()
 			r.predelay_feedback = 0.0
 			AudioServer.add_bus_effect(i, r)
 	room("street")
 
 
-func _add_bus(name: String, send: String) -> int:
-	AudioServer.add_bus()
-	var i := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(i, name)
-	AudioServer.set_bus_send(i, send)
-	return i
-
-
 ## For each world voice, once. `n` is its number in the pool.
 func setup_voice(v: AudioStreamPlayer3D, n: int) -> void:
 	var name := "V%d" % n
 	if AudioServer.get_bus_index(name) < 0:
-		var i := _add_bus(name, "AirNear")
+		var i := Buses.add(name, "AirNear")
 		var low := AudioEffectLowPassFilter.new()
 		low.resonance = 0.6
 		AudioServer.add_bus_effect(i, low)

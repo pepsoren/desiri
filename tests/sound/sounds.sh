@@ -3,6 +3,7 @@
 # dummy sound card, about nine minutes for everyone. Name heroes to run only those, and
 # you, enemy or mate for one side of it: `sounds.sh sella enemy`.
 cd "$(dirname "$0")/../.." || exit 2
+grep -rn "AudioServer\.add_bus()" --include=*.gd . | grep -v "ui/buses.gd" && { echo "FAIL: use ui/buses.gd, add_bus() can crash the game"; exit 1; }
 out=$(mktemp); trap 'rm -f "$out"' EXIT
 nice -n 19 timeout 900 godot --headless --audio-driver Dummy --path . res://tests/sound/sound_test.tscn -- "$@" > "$out" 2>&1
 code=$?

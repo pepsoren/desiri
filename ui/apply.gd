@@ -5,6 +5,7 @@ extends Node
 signal recolor ## The enemy colour changed: ui.gd repaints what wears it.
 
 const Settings := preload("res://ui/settings.gd")
+const Buses := preload("res://ui/buses.gd")
 const Feel := preload("res://ui/feel.gd")
 const Look := preload("res://ui/look.gd")
 const Player := preload("res://player/player.gd")
@@ -243,9 +244,7 @@ func _set_away(away: bool) -> void:
 func _make_buses() -> void:
 	for bus: String in ["Effects", "Interface"]:
 		if AudioServer.get_bus_index(bus) < 0:
-			AudioServer.add_bus()
-			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
-			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+			Buses.add(bus, "Master")
 
 
 func _mind_focus() -> void:
