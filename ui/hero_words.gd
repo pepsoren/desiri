@@ -98,7 +98,7 @@ const WORDS := {
 		"start2": "All lamps checked. I checked them four times.",
 		"cart": "The cart is ours. Do bring it into the light.",
 		"steal": "They've let us have it. Please wheel it straight home.",
-		"ult": "Every lamp bright! Step into the glow!",
+		"ult": "Everybody to the lamps, please!",
 		"ult_foe": "Lights full up! I can see you all!",
 		"kill1": "Oh dear. I'm truly sorry.",
 		"kill2": "I hated doing that.",
