@@ -180,6 +180,7 @@ static func _break(p: Player, c: Command, brain: RefCounted, move: Vector3) -> V
 			off.y = 0
 			return off.normalized() if off.length() > 0.05 else Vector3.RIGHT
 		var first: bool = big.has(t.owner) and p.hero.gun != null and brain.awake() and (brain._target == null or p.global_position.distance_to(brain._target.global_position) > 7.0)
+		first = first or brain.awake() and t.ability.bot_first(t, p, brain)
 		if busy and not first or top and not first:
 			continue
 		var shape: Dictionary = t.ability.thing_shape(t, c.tick - 1)

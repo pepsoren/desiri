@@ -30,7 +30,7 @@ const WORDS := {
 	"hard": "Hard", "cross": "Cross", "dot": "Dot", "circle": "Circle", "t": "T", "crossdot": "Cross and dot",
 }
 ## Shown as parts of a hundred.
-const PERCENT := ["volume", "effects_volume", "interface_volume", "announcer_volume", "hit_volume", "render_scale", "brightness", "hud_size",
+const PERCENT := ["volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume", "hit_volume", "render_scale", "brightness", "hud_size",
 		"minimap_size", "shake", "opacity", "outline_strength"]
 ## The enemy colour that goes best with each colour set.
 const SET_ENEMY := {"standard": 0, "deuteranopia": 1, "protanopia": 1, "tritanopia": 0}
@@ -182,8 +182,8 @@ func _build_controls() -> void:
 	if hero:
 		for a: Dictionary in Heroes.hero(Heroes.find(hero)).abilities:
 			var place := Binds.action(hero, a.slot)
-			if place:
-				names[place] = a.title
+			if place: # two abilities on one key, as Korda's two sides have, are both named
+				names[place] = names[place] + " / " + a.title if names.has(place) else a.title
 	else:
 		names = ACTIONS.duplicate()
 		for action in Binds.actions():
@@ -264,9 +264,11 @@ func _build_sound() -> void:
 	_slider("interface_volume", "Interface")
 	if ResourceLoader.exists("res://sounds/voice/won.ogg"): # once there is somebody to hear
 		_slider("announcer_volume", "Announcer")
+	_slider("voices_volume", "Heroes")
 	var devices := Array(AudioServer.get_output_device_list())
 	_choice("device", "Output", devices, maxi(0, devices.find(settings.device)), func(i: int) -> void: _store("device", devices[i]))
 	_words("ears", "Playing through", Settings.CHOICES.ears)
+	_toggle("captions", "Captions")
 	_toggle("mute_unfocused", "Mute in background")
 
 

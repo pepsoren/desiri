@@ -20,6 +20,8 @@ const AZZA := preload("res://abilities/azza_ink.gd").EDGE # her black fire's edg
 const SELLA := Color("f29aa5") # her spores, round, soft and matt
 const SELLA_PALE := Color("f6d3d8")
 const SELLA_BONE := Color("ece7de")
+const KORDA := Color("ff2fb0") # thin lines only: never soft, never round
+const KORDA_TAPE := Color("1e1512") # glossy brown-black tape, flat strips
 
 const DUST := Color("7d847b")
 const STONE := Color("938c80")

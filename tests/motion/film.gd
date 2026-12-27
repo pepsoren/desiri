@@ -5,14 +5,13 @@ extends SceneTree
 ## `frames` saves single 1920x1080 pictures (one camera) instead of a strip, for a clip.
 ## Without a window (--headless) it measures, and with dump=<file> writes what see.py draws, see sheet.sh.
 
-const Kit := preload("res://abilities/kit.gd")
-const Ability := preload("res://abilities/ability.gd")
-const W := Ability.Phase.WINDUP
-const R := Ability.Phase.RECOVER
-const A := Ability.Phase.ACTIVE
+const W := 1 # Ability.Phase
+const A := 2
+const R := 3
 const DT := 1.0 / 60.0
 const Dump := preload("res://tests/motion/dump.gd")
 var dump: Dump
+var Kit: GDScript # loaded once the game's own singletons are there, or it would not compile
 
 class Kits extends RefCounted:
 	var hero: RefCounted = null # no kit to ask: figures go by what they are told
@@ -46,10 +45,16 @@ class Stub extends Node3D:
 	var head := Node3D.new()
 	var view: Node3D
 	func is_reloading() -> bool: return reloading
-	func shoots() -> String: return "bore" if kit.now == Kit.ULTIMATE and hero.key == "ines" else ""
+	func shoots() -> String: return "bore" if kit.now == (load("res://abilities/kit.gd") as GDScript).ULTIMATE and hero.key == "ines" else ""
 
 ## A move is a list of [seconds, {what holds during it}]. move: x right, y ahead, 1 is full speed.
-var moves := {
+var moves := {}
+
+
+func _plain() -> Dictionary:
+	Kit = load("res://abilities/kit.gd")
+	assert(load("res://abilities/ability.gd").Phase.RECOVER == R)
+	return {
 	"idle": [[7.0, {}]],
 	"run": [[2.4, {"move": Vector2(0, 1)}]],
 	"back": [[2.0, {"move": Vector2(0, -1)}]],
@@ -84,9 +89,10 @@ func _initialize() -> void:
 
 
 func _abilities(hero: RefCounted) -> void:
+	moves = _plain()
 	var names := {Kit.WEAPON: "weapon", Kit.ALT: "alt", Kit.ONE: "one", Kit.TWO: "two", Kit.ULTIMATE: "ult"}
 	for slot: int in names:
-		var a: Ability = hero.abilities[slot]
+		var a: RefCounted = hero.abilities[slot]
 		if not a or a.passive:
 			continue
 		var list := [[0.3, {}]]
@@ -121,6 +127,24 @@ func _abilities(hero: RefCounted) -> void:
 	if hero.key == "sella": # hangs under the seed head after her ultimate, and fills her bag
 		moves.ult[-1][1]["floating"] = true
 		moves["fill"] = [[0.3, {}], [1.2, {"filling": true}], [0.6, {}]]
+	if hero.key == "korda": # needles leave without an ability's phase; the other side of the tape; winding it back
+		var there := {"far": true}
+		var over := func(list: Array, more: Dictionary) -> Array: return list.map(func(q: Array) -> Array: return [q[0], q[1].merged(more)])
+		moves["needles"] = [[0.3, {}], [1.3, {"needle": true}], [0.9, {}]]
+		moves["runneedles"] = over.call(moves.needles, {"move": Vector2(0, 1)})
+		moves["wind"] = [[0.3, {}], [1.4, {"winding": true}], [0.6, {}]]
+		moves["farwind"] = over.call(moves.wind, there)
+		moves["loop"] = [[0.3, {}], [0.3, {"slot": Kit.ONE, "phase": W}], [1.2, {}]]
+		moves["lash"] = over.call([[0.3, {}], [0.117, {"slot": Kit.WEAPON, "phase": W}], [0.633, {"slot": Kit.WEAPON, "phase": R}], [0.117, {"slot": Kit.WEAPON, "phase": W}], [0.633, {"slot": Kit.WEAPON, "phase": R}], [0.6, {}]], there)
+		moves["runlash"] = over.call(moves.lash, {"move": Vector2(0, 1)})
+		moves["playback"] = over.call([[0.3, {}], [0.3, {"slot": Kit.TWO, "phase": W}], [1.2, {}]], there)
+		moves["flipfar"] = [[0.3, {}], [0.2, {"slot": Kit.ALT, "phase": W}], [1.2, there]]
+		moves["flipfirst"] = [[0.3, there], [0.2, {"slot": Kit.ALT, "phase": W, "far": true}], [1.2, {}]]
+		moves["ult"] = [[0.3, {}], [1.5, {"slot": Kit.ULTIMATE, "phase": W}], [1.6, there]]
+		for m: String in ["idle", "run", "back", "left", "right", "jump", "runjump", "fall", "hit", "staggered", "held", "slowed", "death", "won", "lost", "turn", "start", "aim"]:
+			moves["far" + m] = over.call(moves[m], there)
+		for m: String in ["weapon", "runweapon", "alt", "one", "two"]:
+			moves.erase(m)
 	if hero.key == "reva": # his hand waits while the blade is away, and takes it back; dashing and Rush
 		moves.weapon = [[0.3, {}], [0.12, {"slot": Kit.WEAPON, "phase": W}], [0.8, {"out": true}], [0.8, {}]]
 		moves.runweapon = moves.weapon.duplicate(true)
@@ -193,6 +217,14 @@ func _run() -> void:
 	quit()
 
 
+## Korda: which side of the tape plays, and a needle six times a second.
+static func side_of_tape(body: Node3D, how: Dictionary, f: int) -> void:
+	if body.far != how.get("far", false):
+		body.turn_to(how.get("far", false))
+	if how.has("needle") and f % 10 == 0:
+		body.muzzle()
+
+
 ## A floor with squares half a metre wide, so a sliding foot shows.
 func _room(world: Node3D, _map: bool) -> void:
 	var Look: GDScript = load("res://desiri_look/look.gd")
@@ -245,6 +277,8 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 		body.set_crew(Color("3d8bfd"))
 	else:
 		body.set_rim(load("res://desiri_look/look.gd").rim(true))
+	if key == "korda" and not own and moves[m][0][1].get("far", false): # their other figure is the one to watch
+		body.turn_to(true)
 	var figure: Node3D = body.get("_figure") if whole else body.figure
 	var clock := 1000.0
 	var y := 0.0
@@ -262,7 +296,7 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 		feet[s] = {"f_rest": rest, "at": figure.mark("foot" + s), "toe": toe, "heel": heel, "was": Vector3.INF, "slid": 0.0, "steps": 0, "down": false, "worst": 0.0, "this": 0.0, "drift": 0.0, "downs": 0, "stood": false, "ball": Vector3.INF, "ball_at": Vector3.INF, "f": body.figure.mover.gait.feet[0 if s == "R" else 1] if not whole and not own else null}
 	var every := int(opts.every)
 	var lead := 30
-	var segments: Array = [[lead / 60.0, moves[m][0][1] if m in ["run", "back", "left", "right", "diag", "diagback", "slowed"] else {}]] + moves[m]
+	var segments: Array = [[lead / 60.0, moves[m][0][1] if m in ["run", "back", "left", "right", "diag", "diagback", "slowed"] or m.begins_with("far") else {"far": moves[m][0][1].get("far", false)}]] + moves[m]
 	var died := false
 	for si in segments.size():
 		var how: Dictionary = segments[si][1]
@@ -288,12 +322,14 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 			if how.has("fly"):
 				flat = Basis(Vector3.UP, p.view.rotation.y) * Vector3(how.fly.x, 0, how.fly.z)
 				vy = how.fly.y
-			for state: String in ["out", "dashing", "rushing", "floating", "filling"]:
+			for state: String in ["out", "dashing", "rushing", "floating", "filling", "winding"]:
 				if state in body:
 					body.set(state, how.get(state, false))
+			if key == "korda":
+				side_of_tape(body, how, f)
 			if how.has("bumped") and f == 0:
 				body.bump()
-			if how.has("racked"):
+			if how.has("racked") and "racked" in body:
 				body.racked = how.racked
 			y += vy * DT
 			if y <= 0.0:

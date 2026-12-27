@@ -17,8 +17,10 @@ const Kit := preload("res://abilities/kit.gd")
 const Kite := preload("res://abilities/morra_kite.gd")
 const Lamp := preload("res://abilities/merjensy_lamp.gd")
 const Pod := preload("res://abilities/sella_pod.gd")
+const Tape := preload("res://abilities/korda_tape.gd")
+const Marks := preload("res://abilities/korda_marks.gd")
 
-const TIMES := ["windup", "active", "wait", "cost", "stay", "hold", "stagger", "STAKED_TICKS", "HANG", "LIFE", "HEAT_FULL", "LASTS", "CUT", "STAND", "FLOAT"]
+const TIMES := ["windup", "active", "wait", "cost", "stay", "hold", "stagger", "STAKED_TICKS", "HANG", "LIFE", "HEAT_FULL", "LASTS", "CUT", "STAND", "FLOAT", "PLAYS"]
 const TEXTS := {
 	"sunday": {
 		Kit.WEAPON: "Swing the clapper on its chain. {damage} damage to everyone in front of you.",
@@ -67,9 +69,15 @@ const TEXTS := {
 		Kit.ALT: "All your pods swell and burst for {BIG} each, ripe or not. At most {ALL_MOST} on one enemy.",
 		Kit.ONE: "A mushroom that throws whoever steps on it high up, friend or enemy. Your pods bounce off it too. Stands {STAND} s.",
 		Kit.ULTIMATE: "Float under a seed head for {FLOAT} s while ripe pods rain where you look. {TEAR} damage tears it."},
+	"korda": {
+		Kit.WEAPON: "Thread: {DAMAGE} damage needles; four in a row tie an enemy, slowed and shown. Lash: {LASH_DAMAGE} up close, and it tears.",
+		Kit.ALT: "Turn the tape over. To Lash: shoves enemies off. To Thread: sheds slows and adds {GUARD} health.",
+		Kit.ONE: "Thread side. A tape machine plays for {PLAYS} s. Your crew's waits run faster there; enemies are caught once.",
+		Kit.TWO: "Lash side. Mark an enemy and an echo stands where they were. Shoot it to hurt them.",
+		Kit.ULTIMATE: "A dome for {active} s. Enemies see grey. Inside it your Lash is quicker, ties and never runs out."},
 }
 ## What a text needs from somewhere else than its own ability.
-static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG}
+static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG, "LASH_DAMAGE": Tape.LASH_DAMAGE, "GUARD": Marks.GUARD_HEALTH}
 
 var up := false
 var index := -1 ## The hero shown.

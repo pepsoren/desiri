@@ -14,6 +14,8 @@ const Fireball := preload("res://abilities/azza_fireball.gd")
 const Pod := preload("res://abilities/sella_pod.gd")
 const Drain := preload("res://abilities/azza_drain.gd")
 const Blackfire := preload("res://abilities/azza_blackfire.gd")
+const Tape := preload("res://abilities/korda_tape.gd")
+const State := preload("res://abilities/korda_state.gd")
 
 const PLAIN := {}
 # what is weighed, at about the same scrap: two items of three levels is 3,600 to 3,900
@@ -89,6 +91,8 @@ func weapon(h: RefCounted) -> Dictionary:
 		return {damage = h.gun.damage, first = 0, gap = 60.0 / 11.0 if moda else float(h.gun.fire_ticks), pause = 60.0 / 11.0 if moda else float(h.gun.fire_ticks),
 				mag = h.gun.mag, reload = h.gun.reload_ticks}
 	var a: RefCounted = h.abilities[Kit.WEAPON]
+	if h.key == "korda": # the first side's needles; the far side's Lash is weighed below
+		return {damage = Tape.DAMAGE, first = 0, gap = float(Tape.EVERY), pause = float(Tape.EVERY), mag = State.TAPE[0], reload = State.REWIND_TICKS}
 	var damage: int = {"morra": Bolt.DAMAGE, "azza": Fireball.DAMAGE, "sella": Pod.DIRECT}.get(h.key, a.get("damage") if a.get("damage") != null else 0)
 	if h.key == "reva": # her throw at 10 m: out and back before the next
 		var out: float = 10.0 / a.speed * 60.0

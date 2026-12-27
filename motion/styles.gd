@@ -101,4 +101,26 @@ const SELLA := {
 	"hang": [0.10, 0.42, 0.30, 0.10], "knees": 0.16,
 	"thick": [["hips", 0.10], ["chest", 0.13], ["head", 0.14], ["handR", 0.03], ["handL", 0.03], ["forearmR", 0.04], ["forearmL", 0.04], ["shinR", 0.04], ["shinL", 0.04], ["footR", 0.04], ["footL", 0.04]],
 }
-const ALL := {"sunday": SUNDAY, "ines": INES, "koshen": KOSHEN, "merjensy": MERJENSY, "morra": MORRA, "moda": MODA, "reva": REVA, "azza": AZZA, "sella": SELLA}
+# two sides of one tape, both upright: composed, level and light on the first; wider, quicker and loose on the far one
+const KORDA := {
+	"skirt": true,
+	"slow": 1.0, "fast": 2.1, "reach": 0.86, "wide": 0.12, "narrow": 0.06, "stagger": 0.12, "turned": -0.18, "toes": 0.12, "ball": 0.10,
+	"bob": 0.024, "sway": 0.016, "roll": 0.038, "twist": 0.14, "high": 0.20, "snap": 0.97, "kick": 0.45, "push": 0.80, "meet": 0.20,
+	"low": 0.020, "low_run": 0.07, "lean": 0.12, "shoulder": 0.14, "heave": 0.015, "breath": [0.20, 0.008], "sit": 2.4, "sit_damp": 0.50, "give": 0.028,
+	"tuck_r": Vector3(0.10, 0.32, 0.24), "tuck_l": Vector3(0.10, 0.10, -0.24), "drop": Vector3(0.11, 0.0, 0.10),
+	"arm": 0.36, "arm_out": 0.04, "elbow": 0.25, "look": 12.0, "stiff": 3.0,
+	"hang": [0.07, 0.38, 0.24, 0.14], "knees": 0.10,
+	"thick": [["hips", 0.14], ["chest", 0.18], ["head", 0.12], ["handR", 0.04], ["handL", 0.04], ["forearmR", 0.05], ["forearmL", 0.05], ["shinR", 0.06], ["shinL", 0.06], ["footR", 0.06], ["footL", 0.06]],
+}
+const KORDA_FAR := {
+	"skirt": true,
+	"slow": 1.2, "fast": 2.5, "reach": 0.82, "wide": 0.19, "narrow": 0.10, "stagger": 0.17, "turned": -0.30, "toes": 0.18, "ball": 0.11,
+	"bob": 0.046, "sway": 0.040, "roll": 0.085, "twist": 0.24, "high": 0.26, "snap": 0.97, "kick": 0.65, "push": 1.0, "meet": 0.14,
+	"low": 0.045, "low_run": 0.11, "lean": 0.16, "shoulder": 0.28, "heave": 0.05, "breath": [0.34, 0.012], "sit": 2.8, "sit_damp": 0.40, "give": 0.034,
+	"tuck_r": Vector3(0.14, 0.36, 0.26), "tuck_l": Vector3(0.14, 0.12, -0.26), "drop": Vector3(0.14, 0.0, 0.12),
+	"arm": 0.7, "arm_out": 0.16, "elbow": 0.30, "look": 14.0, "stiff": 2.2,
+	"hang": [0.10, 0.52, 0.34, 0.10], "knees": 0.24,
+	"thick": [["hips", 0.14], ["chest", 0.18], ["head", 0.12], ["handR", 0.04], ["handL", 0.04], ["forearmR", 0.05], ["forearmL", 0.05], ["shinR", 0.06], ["shinL", 0.06], ["footR", 0.06], ["footL", 0.06]],
+}
+const ALL := {"sunday": SUNDAY, "ines": INES, "koshen": KOSHEN, "merjensy": MERJENSY, "morra": MORRA, "moda": MODA, "reva": REVA, "azza": AZZA, "sella": SELLA,
+		"korda": KORDA, "korda_far": KORDA_FAR}

@@ -97,7 +97,7 @@ static func burst(server: RefCounted, by: Node, at: Vector3, radius: float, amou
 			elif kept[0] == "ring":
 				kept[1].kit.earn(damage * kept[1].hero.charge_per_stopped)
 	for t: RefCounted in session.things.targets(by.crew, tick) + session.things.walls(tick):
-		if t.crew == by.crew or t.health <= 0:
+		if t.crew == by.crew and t.ability.thing_foe(t) != by.crew or t.health <= 0: # own walls, not what is theirs to shoot
 			continue
 		var shape: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, tick, seen))
 		if shape.is_empty():

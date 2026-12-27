@@ -540,7 +540,7 @@ static func reached(server: RefCounted, by: Node, centre: Vector3, wide: float, 
 		elif kept[0] == "ring" and not out.rings.has(kept[1]):
 			out.rings.append(kept[1])
 	for t: RefCounted in session.things.targets(by.crew, now) + session.things.walls(now):
-		if t.crew == by.crew or t.health <= 0:
+		if t.crew == by.crew and t.ability.thing_foe(t) != by.crew or t.health <= 0: # own walls, not what is theirs to shoot
 			continue
 		var shape: Dictionary = t.ability.thing_shape(t, now)
 		if shape.is_empty() or t != direct and Burst.to_shape(centre, shape) > wide:

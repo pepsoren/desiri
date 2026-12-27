@@ -4,6 +4,7 @@ A 5v5 hero shooter in the spirit of Paladins, where scavenger crews fight over a
 
 ## World
 - Centuries after a collapse. Nobody knows what caused it.
+- Azza and Reva belong to an order that believes the collapse was the wrath of Dandara, and that people must build a society under religious laws (the designer, 2026-12-27). Nobody else has to agree: what really caused it stays unknown.
 - Grim and ruined. Old technology is salvaged, and no one fully understands it.
 - Characters can be human, robot, mutant or part machine. Their abilities come from salvaged tech.
 - The teams are crews, so any five characters can play together.

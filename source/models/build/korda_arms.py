@@ -7,7 +7,7 @@ import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.inse
 from kit import *
 DONE = os.path.join(HERE, '..', 'done', 'korda_rigged.glb'); PARTS = os.path.join(HERE, '..', 'out', 'korda'); OUT = os.path.join(HERE, '..', '..', 'join', 'out', 'korda_arms.glb')
 bpy.ops.wm.read_factory_settings(use_empty=True)
-SKIN = mat('skin', 'cebb96'); NAIL = mat('nail', 'dcd3b4'); WIND = mat('wound', '2b2220'); HOT = mat('glow_tape', 'ff2fb0', True)   # the skin is d3a184 once the light of their own view has fallen on it
+SKIN = mat('skin', 'ceb28f'); NAIL = mat('nail', 'dccaab'); WIND = mat('wound', '2b2220'); HOT = mat('glow_tape', 'ff2fb0', True)   # the skin is d3a184 once the light of their own view has fallen on it
 SH, EL, WR = V3((.200, -.012, 1.475)), V3((.415, -.032, 1.270)), V3((.615, .045, 1.080)); HS = (-.25, .95, .05); HD = unit(V3((.60, .22, -.77))); K = .74
 d, s, n = hand_axes(HD, HS)                                     # along the fingers, to the thumb, out of the back of the hand
 R3 = np.stack([d, s, n], 1)                                     # hand -> world

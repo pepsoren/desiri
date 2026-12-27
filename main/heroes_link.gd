@@ -34,6 +34,7 @@ static func list() -> Array:
 			_hero("reva", "Reva", "flank", Vector3(0.50, 0.5, 1.0), [["Blade", Kit.WEAPON, "reva-blade"], ["Dash", Kit.ALT, "reva-dash"], ["Rush", Kit.ONE, "reva-rush"], ["Unseen", Kit.ULTIMATE, "reva-unseen"]]),
 			_hero("azza", "Azza", "damage", Vector3(0.64, 0.5, 1.0), [["Fireball", Kit.WEAPON, "azza-fireball"], ["Cold field", Kit.ALT, "azza-frost"], ["Drain", Kit.ONE, "azza-drain"], ["Blackfire", Kit.ULTIMATE, "azza-blackfire"]]),
 			_hero("sella", "Sella", "damage", Vector3(0.50, 0.5, 1.0), [["Spore pod", Kit.WEAPON, "sella-pod"], ["Harvest", Kit.ALT, "sella-harvest"], ["Mushroom", Kit.ONE, "sella-mushroom"], ["Seed head", Kit.ULTIMATE, "sella-seed"]]),
+			_hero("korda", "Korda", "damage", Vector3(0.49, 0.28, 1.0), [["Thread", Kit.WEAPON, "korda-thread"], ["Flip", Kit.ALT, "korda-flip"], ["Loop", Kit.ONE, "korda-loop"], ["Playback", Kit.TWO, "korda-playback"], ["Last reel", Kit.ULTIMATE, "korda-reel"]]),
 		]
 		for i in extra:
 			var h := _hero("new%d" % i, ["Frajo", "Ysa", "Reva", "Jiva", "Funda", "Anjo", "Sain", "Danja", "Shewta", "Lekchik", "Azna", "Undara", "Lasla", "Karyum", "Chezha"][i % 15], ["front", "damage", "flank", "support"][i % 4], Vector3.ZERO, [])
@@ -99,9 +100,13 @@ static func abilities(p: Player) -> Array:
 		out.append(gun)
 	for slot: int in p.hero.used:
 		var a: Ability = p.hero.abilities[slot]
-		if a.passive:
+		if a.passive or not a.keyed(p.kit):
 			continue
 		var s := _entry(table, p.hero.key, slot, a.title)
+		s.merge(a.face(p), true)
+		var other := a.beside(p)
+		if other > 0.0:
+			s.beside = other
 		var filled: float = a.filling(p) if a.has_method("filling") else -1.0 # a bag being filled, as a reload
 		if filled >= 0.0:
 			s.merge({"state": "wait", "fill": filled}, true)

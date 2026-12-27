@@ -109,7 +109,7 @@ func on_lands(server: RefCounted, t: RefCounted) -> void:
 	if not owner:
 		return
 	for o in session.things.all:
-		if o.crew == t.crew or not o.ability.thing_target or not o.stands(server.now()) or o.health <= 0:
+		if o.crew == t.crew or o.ability.thing_foe(o) != t.crew or not o.ability.thing_target or not o.stands(server.now()) or o.health <= 0:
 			continue
 		var s: Dictionary = o.ability.thing_shape(o, server.now())
 		if s.is_empty():

@@ -21,6 +21,9 @@ const Version := preload("res://net/version.gd")
 
 const DEFAULT_PORT := 8810
 const MAX_PLAYERS := 10
+## ms. ENet drops a line on which one packet went missing five times running, after 5 s: on a poor line that is
+## chance, with everything else still coming through. A server that is really gone shows sooner, see SILENCE in main/flow.gd.
+const PATIENCE := 15000
 const SPARE := 6 # connections beyond that, for those who are told that it is full
 
 signal player_added(player: Player)
@@ -85,7 +88,9 @@ func _ready() -> void:
 				add_player(id))
 	multiplayer.peer_connected.connect(func(id: int) -> void:
 		if server and enet: # ENet throws unreliable packets away for a while after a hitch. Never: they are small, and all wanted
-			enet.get_peer(id).throttle_configure(5000, 32, 0)) # goes for both ends
+			enet.get_peer(id).throttle_configure(5000, 32, 0) # goes for both ends
+		if enet and (server or id == 1): # each end for itself
+			enet.get_peer(id).set_timeout(32, PATIENCE, 30000))
 	multiplayer.peer_disconnected.connect(func(id: int) -> void:
 		if server:
 			wishes.erase(id)
@@ -113,6 +118,8 @@ func serve(port := DEFAULT_PORT, max_clients := MAX_PLAYERS, bind := "*") -> Err
 		peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
 	enet = peer
 	gate = Gate.new(peer)
+	if max_clients < MAX_PLAYERS: # hosted from the menu; main/dedicated.gd has its own line
+		gate.put_out.connect(func(id: int, _from: int, why: String) -> void: print("%d put out: %s" % [id % 1000, why if why else "silent"]))
 	multiplayer.multiplayer_peer = gate
 	server = ServerSide.new(self)
 	get_tree().multiplayer_poll = false # done right before each tick instead

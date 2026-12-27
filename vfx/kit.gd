@@ -218,6 +218,12 @@ func still(cell: int, at: Vector3, size: float, color: Color, heat: float, turn 
 
 # ---- lines
 
+## A style of line bent into a piece of a ring lying flat: `angle` radians of it, at most 1.8. The piece runs from a
+## smaller to a larger angle, where x is cos and z is sin.
+static func bent(style: int, angle: float) -> float:
+	return style + minf(0.4, tan(angle * 0.25) * 0.5)
+
+
 ## A line that is there at once and tears away. more: run (seconds it takes to run out along itself), wave, flow, style, late
 func strip(from: Vector3, to: Vector3, width: Vector2, life: float, color: Color, heat: float, more := {}) -> void:
 	if off:
@@ -230,7 +236,7 @@ func strip(from: Vector3, to: Vector3, width: Vector2, life: float, color: Color
 
 
 ## A line for this frame only.
-func cord(from: Vector3, to: Vector3, width: Vector2, color: Color, heat: float, style := SOLID, flow := 0.0, wave := 0.0, seed_ := 0.0) -> void:
+func cord(from: Vector3, to: Vector3, width: Vector2, color: Color, heat: float, style: float = SOLID, flow := 0.0, wave := 0.0, seed_ := 0.0) -> void:
 	if off:
 		return
 	var i: int = _said[_cords]

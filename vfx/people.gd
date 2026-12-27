@@ -9,7 +9,7 @@ const Husk := preload("res://vfx/husk.gd")
 const Act := preload("res://abilities/kit.gd")
 const Player := preload("res://player/player.gd")
 
-const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA}
+const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA, "korda": Ink.KORDA}
 const BLOW := 0.13 # seconds the torn patches of a blow stay on them
 
 var view: Node3D # abilities/things_view.gd

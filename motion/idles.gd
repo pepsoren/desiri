@@ -50,6 +50,8 @@ static func of(hero: String) -> Dictionary:
 				M.RR: [[0, 0, 0, 0], [1.3, 0.05, 0.10, 0.07], [2.8, 0.05, -0.08, 0.09], [4.8, 0, 0, 0]],
 				M.HL: [[0, 0, 0, 0], [1.6, 0.035, 0.040, -0.015], [3.0, 0.035, 0.045, -0.015], [4.8, 0, 0, 0]],
 				M.RL: [[0, 0, 0, 0], [1.6, 0.12, 0.10, 0.10], [3.0, 0.14, 0.12, 0.12], [4.8, 0, 0, 0]]})},
+			# Korda's hands have joints of their own: what they do at rest is in heroes/korda_body.gd
+			"korda": {"long": 1.0, "move": {}},
 			# lifts the pod in her palm to look at it from one side and the other
 			"sella": {"long": 3.6, "move": Keys.table({
 				M.HR: [[0, 0, 0, 0], [0.8, -0.055, 0.050, 0.030], [1.6, -0.060, 0.056, 0.032], [2.6, -0.052, 0.050, 0.030], [3.6, 0, 0, 0]],

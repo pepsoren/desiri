@@ -21,6 +21,7 @@ const WallButton := preload("res://ui/wall_button.gd")
 const Settings := preload("res://ui/settings.gd")
 const Sound := preload("res://ui/sound.gd")
 const Announcer := preload("res://ui/announcer.gd")
+const HeroVoices := preload("res://ui/hero_voices.gd")
 const Foley := preload("res://ui/foley.gd")
 const Ears := preload("res://ui/ears.gd")
 const Player := preload("res://player/player.gd")
@@ -41,6 +42,7 @@ var game: Node
 var settings: Settings = Settings.new()
 var sound: Sound
 var announcer: Announcer
+var voices: HeroVoices
 var capture_mouse := true ## False for scripted runs.
 var port := Session.DEFAULT_PORT ## Where the menu's buttons host and join. Tests use their own.
 var paused := false
@@ -112,6 +114,14 @@ func _ready() -> void:
 	announcer.sound = sound
 	add_child(announcer)
 	announcer.listen_to(_countdown)
+	voices = HeroVoices.new()
+	voices.game = game
+	voices.sound = sound
+	voices.announcer = announcer
+	voices.said.connect(func(p: Player, line: String, text: String) -> void:
+		if settings.captions:
+			hud.say(p, line == "ult_foe", text))
+	add_child(voices)
 	_routes = Routes.new()
 	_routes.game = game
 	_full(_routes)

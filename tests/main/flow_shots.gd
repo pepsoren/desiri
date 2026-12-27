@@ -177,7 +177,7 @@ func _person(named: String) -> int:
 	if Session.players.values().filter(func(p: Player) -> bool: return p.crew == me.crew).size() >= 5:
 		main.game.bots.remove(across[0].id)
 	Session._next_slot += 1
-	Session._added(id, Session._next_slot, me.crew, Vector3.ZERO, 0)
+	Session._added(id, Session._next_slot - 1, me.crew, Vector3.ZERO, 0)
 	main.game.roster[id].name = named
 	return id
 

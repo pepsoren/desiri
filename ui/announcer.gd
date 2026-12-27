@@ -8,6 +8,7 @@ const Countdown := preload("res://ui/countdown.gd")
 
 const FOLDER := "res://sounds/voice/%s.ogg"
 const GAP := 0.35 # seconds of quiet between two lines
+const UNDER := -9.0 # dB: a line that an ultimate comes in on
 const STALE := 4 ## Lines that may wait at once.
 ## name -> [weight, seconds it may wait for its turn, seconds before it is said again]. Two heavier cuts the other off, and 3 all below it.
 const LINES := {
@@ -31,6 +32,7 @@ var _quiet_at := 0.0 # when the last one was over
 var _voice := AudioStreamPlayer.new()
 var _streams := {}
 var _was := {} # the state before this one
+var _held := 0.0 # seconds in which a hero is heard first
 
 
 func _ready() -> void:
@@ -61,6 +63,7 @@ func clear() -> void:
 	_was = {}
 	_said.clear()
 	_speaking = ""
+	_held = 0.0
 	_voice.stop()
 
 
@@ -74,6 +77,16 @@ func say(line: String, delay := 0.0) -> void:
 		_waiting.pop_back()
 
 
+## A hero shouts for that long: what can wait does, and is still said after it.
+func wait(seconds: float) -> void:
+	_held = maxf(_held, seconds)
+
+
+## Whether it speaks, or is about to.
+func busy() -> bool:
+	return _speaking != "" or _waiting.any(func(w: Dictionary) -> bool: return w.from <= _now + 1.0)
+
+
 ## No longer true, so not to be said any more.
 func unsay(lines: Array) -> void:
 	_waiting = _waiting.filter(func(w: Dictionary) -> bool: return not w.line in lines)
@@ -81,6 +94,11 @@ func unsay(lines: Array) -> void:
 
 func _process(dt: float) -> void:
 	_now += dt
+	if _held > 0.0:
+		_held -= dt
+		for w in _waiting:
+			w.until += dt
+	_voice.volume_db = move_toward(_voice.volume_db, UNDER if _held > 0.0 and _speaking and LINES[_speaking][0] < 3 else 0.0, dt * 80.0)
 	var me: Player = Session.local
 	if me and not game.state.is_empty() and not game.practice:
 		_watch(me, game.state)
@@ -94,7 +112,7 @@ func _speak() -> void:
 	_waiting = _waiting.filter(func(w: Dictionary) -> bool: return w.until >= _now)
 	var best := {}
 	for w in _waiting:
-		if w.from <= _now and (not best or LINES[w.line][0] > LINES[best.line][0]):
+		if w.from <= _now and (_held <= 0.0 or LINES[w.line][0] == 3) and (not best or LINES[w.line][0] > LINES[best.line][0]):
 			best = w
 	if not best:
 		return

@@ -198,11 +198,11 @@ func touch(p: Node, c: RefCounted, last: int) -> void:
 		t.ability.touch(t, p, c, last)
 
 
-## The things the other crew of `crew` owns that can be hit at `tick`.
+## The things that `crew` can hit at `tick`: the other crew's, as a rule (Ability.thing_foe).
 func targets(crew: int, tick: int) -> Array[Thing]:
 	var out: Array[Thing] = []
 	for t in all:
-		if t.ability.thing_target and t.crew != crew and t.health > 0 and t.stands(tick):
+		if t.ability.thing_target and t.ability.thing_foe(t) == crew and t.health > 0 and t.stands(tick):
 			out.append(t)
 	return out
 

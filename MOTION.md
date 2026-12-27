@@ -43,6 +43,23 @@ thrust at them, and the other hand tears back. Blackfire: both hands raise it ov
 **Sella**: a child with wide eyes, nothing in a hurry. She throws overhand with all of her small arm: up past her ear, over, down
 across her. Under the seed head she hangs like a clock's weight: she lags behind where it goes, swings past, and settles.
 
+**Korda**: two people in one coat. First side: upright, exact, nothing wasted; far side: loose, quick, never still. Never hunched.
+The needles are flicked from the fingers of either hand in turn. Rewind: the hands wind the tape between them. Loop: swung back low
+and tossed underhand. Flip: one hand high, one low, as on a wheel, and turned over. Lash: drawn across the chest, whipped out.
+Playback: drawn like a bow and let go. Last reel: gathered at the belt, raised overhead on threads, thrown wide; the reels on
+their back run backwards while it winds up.
+In their own view they are one performer with a length of tape between two hands. `heroes/korda_own.gd` only says where hands, elbows
+and fingers should be; `korda_arms.gd` takes them there on springs, shoulder first, then forearm, wrist and each finger, so a move that
+cuts another carries on from the place and the speed the arms have; `korda_strand.gd` is the tape, slack at rest, tight on a pull, let go
+and caught again, and never over the crosshair. Needles run on as one round from hand to hand; a Lash that follows another comes back the
+other way. On the far side everything swings past where it should stop. The threads and the tape are small meshes, since effect lines fade
+near the eye. `tests/motion/korda_flow.sh [chain;chain] [table]` plays every move and the chains between them 120 times a second and fails on a
+jump, a wrist bent too far, hands that stand still, or anything over the crosshair; `korda_play.tscn` films them all in the real game.
+`tests/motion/korda_sleeves.sh [first|far]` watches that no end of a sleeve comes into sight; `korda_moments.tscn -- own|enemy`
+(through `window.sh`) takes a picture of every move in the real game.
+Two walks too: the first side careful and soft-footed, listening; the far side tall and much too still, head tilted, its loose tape
+lagging behind. A Flip stops the reels dead, and the change of body hides in a short whirl of tape.
+
 ## Where it is
 
 | | |
@@ -56,6 +73,7 @@ across her. Under the seed head she hangs like a clock's weight: she lags behind
 | `motion/idles.gd` | what your own hands do when nothing happens for a while |
 | `motion/springs.gd` | springs, all that hangs, Sunday's chain |
 | `motion/actor.gd` | what bodies share: which move plays, blows, small gestures, dying, the end of a match |
+| `heroes/korda_own.gd`, `korda_arms.gd`, `korda_strand.gd` | Korda's own hands: what they do, the arms on springs, the tape between them |
 | `heroes/<key>_body.gd` | their moves: tables of a few points in time, in metres and radians |
 
 A move is a table: part of the body, then `[seconds, x, y, z]`. Times are counted from the start of the wind-up and

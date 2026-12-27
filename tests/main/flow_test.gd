@@ -8,6 +8,7 @@ const Player := preload("res://player/player.gd")
 const MAP := preload("res://map/map.tscn")
 
 var MATCHES := 20 # fewer: --matches=3
+var SEED := 11 # another: --seed=12
 
 var game: Game
 var map: Node3D
@@ -62,13 +63,15 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--matches="):
 			MATCHES = int(a.split("=")[1])
-	rng.seed = 11
+		if a.begins_with("--seed="):
+			SEED = int(a.split("=")[1])
+	rng.seed = SEED
 	map = MAP.instantiate()
 	add_child(map)
 	game = Game.new()
 	game.name = "Game"
 	game.map = map
-	game.seed_value = 11
+	game.seed_value = SEED
 	add_child(game)
 	for i in 3:
 		await get_tree().physics_frame
@@ -117,10 +120,11 @@ func _join() -> void:
 	var crews := [0, 0]
 	for p: Player in Session.players.values():
 		crews[p.crew] += 1
-	Session._next_slot = (Session._next_slot + 1) % 256
+	var slot: int = Session._next_slot # taken and moved on as Session._add() does, or a bot gets the same one
+	Session._next_slot = (slot + 1) % 256
 	while Session.by_slot(Session._next_slot):
 		Session._next_slot = (Session._next_slot + 1) % 256
-	Session._added(next_id, Session._next_slot, 0 if crews[0] <= crews[1] else 1, Vector3.ZERO, 0)
+	Session._added(next_id, slot, 0 if crews[0] <= crews[1] else 1, Vector3.ZERO, 0)
 	people.append(next_id)
 	joined += 1
 	joins_in[game.rules.phase] += 1
@@ -226,6 +230,10 @@ func _invariants() -> void:
 	for p: Player in Session.players.values():
 		crews[p.crew] += 1
 	note(ids.size() == 10 and crews == [5, 5], "ten places, five a side")
+	var slots := {}
+	for p: Player in Session.players.values():
+		slots[p.slot] = true
+	note(slots.size() == Session.players.size(), "everyone has a slot of their own")
 	for pair: Array in [["roster", game.roster], ["picks", game.picks.rules.picks], ["seats", Session.server._seats]]:
 		var other: Array = pair[1].keys()
 		other.sort()

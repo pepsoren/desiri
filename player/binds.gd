@@ -27,6 +27,7 @@ const HEROES := {
 	"reva": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
 	"azza": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
 	"sella": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
+	"korda": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.TWO: SECOND, Kit.ULTIMATE: ULT}, # Q is by the side
 }
 ## A hero not in the table above.
 const USUAL := {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.TWO: THIRD, Kit.ULTIMATE: ULT}
@@ -70,7 +71,7 @@ static func buttons(hero: String) -> Dictionary:
 	var out := {}
 	var slots := table(hero)
 	for slot: int in slots:
-		out[slots[slot]] = Kit.BUTTONS[slot]
+		out[slots[slot]] = int(out.get(slots[slot], 0)) | Kit.BUTTONS[slot] # two may share a key, see Ability.keyed()
 	return out
 
 

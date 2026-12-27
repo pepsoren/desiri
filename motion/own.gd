@@ -34,11 +34,13 @@ const OWN := { # bob: side, up, turn;  lag: of turning, drift: of moving;  rate:
 	"morra": {"breath": 0.30, "bob": Vector3(0.030, 0.032, 0.075), "lag": 1.1, "drift": 1.3, "rate": 2.8, "thump": 0.18, "dip": 1.0, "back": 3.2, "carry": Vector3(-0.01, -0.02, 0.01), "carry_turn": Vector3(0.05, 0.10, 0.18)},
 	"reva": {"breath": 0.26, "bob": Vector3(0.022, 0.018, 0.045), "lag": 1.0, "drift": 1.1, "rate": 2.9, "thump": 0.14, "dip": 0.95, "back": 3.5, "carry": Vector3(0, -0.012, 0.012), "carry_turn": Vector3.ZERO},
 	"azza": {"breath": 0.17, "bob": Vector3(0.016, 0.014, 0.028), "lag": 1.0, "drift": 1.0, "rate": 1.9, "thump": 0.14, "dip": 0.9, "back": 2.4, "carry": Vector3(0.010, -0.012, 0.010), "carry_turn": Vector3.ZERO},
+	"korda": {"breath": 0.20, "bob": Vector3(0.018, 0.006, 0.034), "lag": 1.0, "drift": 1.0, "rate": 2.4, "thump": 0.10, "dip": 0.80, "back": 3.2, "carry": Vector3(0, -0.012, 0.010), "carry_turn": Vector3.ZERO},
 	"sella": {"breath": 0.34, "bob": Vector3(0.018, 0.020, 0.050), "lag": 1.1, "drift": 0.8, "rate": 2.6, "thump": 0.20, "dip": 1.1, "back": 3.2, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
 }
 
 var firm := [0.0, 0.0] ## how far each hand is closed round what it holds: see fist() and grip()
 var grips := [Quaternion.IDENTITY, Quaternion.IDENTITY] ## and how it is turned then
+var more := {} ## bones only this hero's hands have: number -> its turn, set anew by whoever moves them
 var bound := 0.0 ## 1: the left hand holds what the right one does, and swings with it instead of in turn
 
 var _arms: Array = []
@@ -283,6 +285,8 @@ func _bare(fall: Transform3D) -> void:
 	figure.transform = base
 	var back := base.affine_inverse()
 	rig.turn = _pose.duplicate()
+	for b: int in more:
+		rig.turn[b] = more[b]
 	for i in 2:
 		_close(i)
 	rig.bent[0] = rig.turn[0]

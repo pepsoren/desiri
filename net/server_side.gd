@@ -354,10 +354,13 @@ func round_trip(p: Node) -> float:
 
 ## A bell takes damage from the other crew, and from anyone who is under it.
 func hurt_thing(t: RefCounted, amount: int, by: Node) -> void:
-	if by.crew == t.crew and _session.things.over(by.global_position, _now) != t:
+	if by.crew != t.ability.thing_foe(t) and _session.things.over(by.global_position, _now) != t:
 		return
 	var was: int = t.health
 	if was <= 0 or not t.stands(_now):
+		return
+	if t.ability.thing_hit(self, t, amount, by):
+		_say_hit(by.id, 0, amount)
 		return
 	var stopped := amount
 	amount = roundi(amount * by.kit.mods.against_things())
@@ -380,8 +383,8 @@ func _say_hit(to: int, victim: int, amount: int) -> void:
 
 
 ## `area`: reaches several at once. `weapon`: the weapon did it (its shot, swing, blade or orb), not an
-## ability. Returns how much health it took, 0 if none.
-func damage(p: Node, amount: int, by := 0, area := false, weapon := false) -> float:
+## ability. `at_most`: whatever items add, no more than this. Returns how much health it took, 0 if none.
+func damage(p: Node, amount: int, by := 0, area := false, weapon := false, at_most := INF) -> float:
 	var s: Seat = _seats[p.id]
 	# nobody is hurt in their own open tunnel room, wherever the shooter's screen had them
 	if not p.alive or _safe(p, s):
@@ -403,6 +406,7 @@ func damage(p: Node, amount: int, by := 0, area := false, weapon := false) -> fl
 		dealt *= foe.kit.mods.hurts(weapon, _now)
 		if amount < most and dealt >= most:
 			dealt = most - 1.0 # no item makes one hit of what was two
+	dealt = minf(dealt, at_most)
 	var told := roundi(dealt)
 	var soaked := 0.0 # by health on top of full, which is lost first
 	for t in _session.things.all:

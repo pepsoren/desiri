@@ -329,7 +329,7 @@ func _visibly_stopped(s: Shot, a: Vector3, b: Vector3, own: float, others: float
 	if screen < nearest:
 		nearest = screen
 	for t in Session.things.all:
-		if t.ability.thing_target and t.crew != s.crew and t.health > 0 and t.stands(int(own)):
+		if t.ability.thing_target and t.ability.thing_foe(t) == s.crew and t.health > 0 and t.stands(int(own)):
 			var shape: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, int(own) + 1, others))
 			if not shape.is_empty():
 				var d := Shape.cylinder(a, b, shape.centre, shape.radius + wide, shape.height + wide * 2.0)

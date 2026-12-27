@@ -61,7 +61,7 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, _eye:
 			server.damage(q, damage, p.id, true)
 	var objects := []
 	for other: RefCounted in things.targets(p.crew, now) + things.walls(now):
-		if other.crew == p.crew or other.health <= 0:
+		if other.crew == p.crew and other.ability.thing_foe(other) != p.crew or other.health <= 0:
 			continue
 		var shape: Dictionary = other.ability.thing_shape(other, now)
 		if shape.is_empty():

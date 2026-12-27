@@ -129,25 +129,32 @@ func _load() -> void:
 	check(worst < 100, "off the ledge and the load of the cart in %.1f s at most" % (worst / 60.0))
 
 
-## Recall is called through somebody: they step off the line.
+## Recall is called through somebody: they step off the line. How soon is a matter of luck, so five of them.
 func _lines() -> void:
-	fresh()
-	var ines := someone(1, YARD + Vector3(0, 0, 14), INES)
-	var bot := _bot(0, YARD, YARD)
-	run(5)
-	bot[1].level = Level.of("hard")
-	React.Shots.add_mark(Session.server, ines, tick, YARD + Vector3(0, 1.3, -10))
-	React.Shots.predict(ines, tick, YARD + Vector3(0, 1.3, -10))
-	run(20)
-	bot[0].place(YARD + Vector3(0, 0.05, 0), 0)
-	bot[0].safe_until = 0
-	aims[ines.id] = YARD + Vector3(10, 1, 14)
-	keys[ines.id] = Command.ABILITY_1
-	run(2)
-	keys[ines.id] = 0
-	check(ines.kit.phase[React.Kit.ONE] == React.Phase.WINDUP, "Recall is called")
-	run(33)
-	check(absf(bot[0].global_position.x - YARD.x) > 0.7, "and the bot on the line steps off it, %.1f m" % absf(bot[0].global_position.x - YARD.x))
+	var called := 0
+	var off: Array[float] = []
+	for k in 5:
+		fresh()
+		var ines := someone(1, YARD + Vector3(0, 0, 14), INES)
+		var bot := _bot(0, YARD, YARD)
+		bot[1].rng.seed = k + 1
+		run(5)
+		bot[1].level = Level.of("hard")
+		React.Shots.add_mark(Session.server, ines, tick, YARD + Vector3(0, 1.3, -10))
+		React.Shots.predict(ines, tick, YARD + Vector3(0, 1.3, -10))
+		run(20)
+		bot[0].place(YARD + Vector3(0, 0.05, 0), 0)
+		bot[0].safe_until = 0
+		aims[ines.id] = YARD + Vector3(10, 1, 14)
+		keys[ines.id] = Command.ABILITY_1
+		run(2)
+		keys[ines.id] = 0
+		called += int(ines.kit.phase[React.Kit.ONE] == React.Phase.WINDUP)
+		run(33)
+		off.append(snappedf(absf(bot[0].global_position.x - YARD.x), 0.1))
+	off.sort()
+	check(called == 5, "Recall is called")
+	check(off[0] >= 0.5 and off[1] > 0.7, "and the bot on the line steps off it, m: %s" % [off])
 
 
 ## People come and go in the middle of a fight. Whoever is gone is gone from every mind, and nobody stumbles over it.

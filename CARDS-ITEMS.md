@@ -174,6 +174,22 @@ Change them on the pick page or behind the shut doors. They are locked when the 
 | Long Ride | Hang under the kite 0.25 / 1 s longer |  |
 | Quick Ride | Ride is back 0.25 / 1 s sooner | 2 |
 
+**Korda**
+
+| Card | Does (1 point / 4 points) | Ready-made |
+|---|---|---|
+| Quick Spool | The tape winds back 5 / 20% faster |  |
+| Tight Knot | Ties hold 0.1 / 0.4 s longer | 3 |
+| Quick Flip | Flip is back 0.3 / 1.2 s sooner | 3 |
+| Spare Tape | The guard has 4 / 16 more health | 2 |
+| Long Play | The Loop plays 0.4 / 1.6 s longer |  |
+| Thick Case | The machine has 10 / 40 more health |  |
+| Quick Playback | Playback is back 0.35 / 1.4 s sooner | 2 |
+| Long Echo | The echo lasts 0.25 / 1 s longer | 2 |
+
+**Waits in Korda's Loop.** Waits of their crew run 30% faster inside it, on top of whatever cards and items have already
+cut off them (the items shorten the wait, the Loop then runs what is left faster). Never an ultimate, never the Loop.
+
 ## What was left out, and why
 
 - **A reload item.** Only Ines reloads. It is a card of hers.

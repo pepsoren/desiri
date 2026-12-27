@@ -10,7 +10,7 @@ const Seed := preload("res://abilities/sella_seed.gd")
 const SAMPLE := 1.0 / 30.0 # seconds between looks at everyone
 ## Metres between two sounds of someone's feet. One a stride, not one a foot: each hero then has their own
 ## pace (motion/styles.gd: fast), and ten people running are no longer a rattle.
-const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6, "azza": 2.9, "sella": 2.6}
+const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6, "azza": 2.9, "sella": 2.6, "korda": 3.2}
 const STRIDE := 3.2
 const HEARD_WITHIN := 22.0
 const OWN_DB := -22.0 # felt more than heard
@@ -134,12 +134,12 @@ func _surface(at: Vector3) -> String:
 func _step(p: Player, what: String, at: Vector3) -> void:
 	if what == "jump" and p.hero.key == "azza": # her cape goes up with her
 		_step(p, "cape", at)
-	elif what == "jump" and p.hero.key == "sella": # her coat goes up with her
+	elif what == "jump" and p.hero.key in ["sella", "korda"]: # so does a coat
 		_step(p, "coat", at)
 	if what == "cape":
 		what = "azza_cape"
 	elif what == "coat":
-		what = "sella_coat"
+		what = p.hero.key + "_coat"
 	elif what != "jump":
 		what = Sound.feet(p.hero.key, what.trim_prefix("step_"))
 	_foot[p.id] = 1 - int(_foot.get(p.id, 0)) # nobody walks evenly: one foot is the heavier

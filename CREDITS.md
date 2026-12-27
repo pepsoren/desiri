@@ -538,6 +538,52 @@ Sella's (`audio2/sella.py`), also all CC0 1.0:
 - https://freesound.org/people/SuperPhat/sounds/410442/ by SuperPhat (ines_bore, ines_bore_near)
 - https://freesound.org/people/Daphne_in_Wonderland/sounds/148755/ by Daphne_in_Wonderland (ines_bore, ines_bore_near)
 
+Korda's (`audio2/korda.py`), also all CC0 1.0:
+- https://freesound.org/people/_natiKatz/sounds/223374/ by _natiKatz (Korda)
+- https://freesound.org/people/AlaskaRobotics/sounds/245198/ by AlaskaRobotics (Korda)
+- https://freesound.org/people/ani_music/sounds/244976/ by ani_music (Korda)
+- https://freesound.org/people/ani_music/sounds/244977/ by ani_music (Korda)
+- https://freesound.org/people/ani_music/sounds/244978/ by ani_music (Korda)
+- https://freesound.org/people/ani_music/sounds/244979/ by ani_music (Korda)
+- https://freesound.org/people/ani_music/sounds/244980/ by ani_music (Korda)
+- https://freesound.org/people/ani_music/sounds/244981/ by ani_music (Korda)
+- https://freesound.org/people/ani_music/sounds/244982/ by ani_music (Korda)
+- https://freesound.org/people/baidonovan/sounds/187338/ by baidonovan (Korda)
+- https://freesound.org/people/bruno.auzet/sounds/826896/ by bruno.auzet (Korda)
+- https://freesound.org/people/clothespeg/sounds/621939/ by clothespeg (Korda)
+- https://freesound.org/people/danluxradium/sounds/811133/ by danluxradium (Korda)
+- https://freesound.org/people/deleted_user_7146007/sounds/383862/ by deleted_user_7146007 (Korda)
+- https://freesound.org/people/FrancoisTJP/sounds/627813/ by FrancoisTJP (Korda)
+- https://freesound.org/people/FrancoisTJP/sounds/627815/ by FrancoisTJP (Korda)
+- https://freesound.org/people/FrancoisTJP/sounds/627816/ by FrancoisTJP (Korda)
+- https://freesound.org/people/fthrll/sounds/522200/ by fthrll (Korda)
+- https://freesound.org/people/ihitokage/sounds/395370/ by ihitokage (Korda)
+- https://freesound.org/people/ihitokage/sounds/395373/ by ihitokage (Korda)
+- https://freesound.org/people/jesusgodlovesyou/sounds/868377/ by jesusgodlovesyou (Korda)
+- https://freesound.org/people/kyles/sounds/451933/ by kyles (Korda)
+- https://freesound.org/people/kyles/sounds/454074/ by kyles (Korda)
+- https://freesound.org/people/kyles/sounds/635657/ by kyles (Korda)
+- https://freesound.org/people/kyles/sounds/635671/ by kyles (Korda)
+- https://freesound.org/people/kyles/sounds/635672/ by kyles (Korda)
+- https://freesound.org/people/kyles/sounds/635679/ by kyles (Korda)
+- https://freesound.org/people/kyles/sounds/635693/ by kyles (Korda)
+- https://freesound.org/people/kyles/sounds/637760/ by kyles (Korda)
+- https://freesound.org/people/kyles/sounds/637762/ by kyles (Korda)
+- https://freesound.org/people/magnuswaker/sounds/522099/ by magnuswaker (Korda)
+- https://freesound.org/people/NeoSpica/sounds/504618/ by NeoSpica (Korda)
+- https://freesound.org/people/opriema/sounds/400188/ by opriema (Korda)
+- https://freesound.org/people/PhenixTheCat/sounds/841390/ by PhenixTheCat (Korda)
+- https://freesound.org/people/redpanda69/sounds/686167/ by redpanda69 (Korda)
+- https://freesound.org/people/SoundDesignForYou/sounds/649968/ by SoundDesignForYou (Korda)
+- https://freesound.org/people/SoundDesignForYou/sounds/649975/ by SoundDesignForYou (Korda)
+- https://freesound.org/people/SoundDesignForYou/sounds/649977/ by SoundDesignForYou (Korda)
+- https://freesound.org/people/SoundDesignForYou/sounds/649978/ by SoundDesignForYou (Korda)
+- https://freesound.org/people/SpliceSound/sounds/188220/ by SpliceSound (Korda)
+- https://freesound.org/people/SpliceSound/sounds/260123/ by SpliceSound (Korda)
+- https://freesound.org/people/unreadpages/sounds/338214/ by unreadpages (Korda)
+- https://freesound.org/people/Vrymaa/sounds/734667/ by Vrymaa (Korda)
+- https://freesound.org/people/wormletter/sounds/568799/ by wormletter (Korda)
+
 ## Interface
 
 - **Inter** 4.1 (`ui/fonts/inter.ttf`), by The Inter Project Authors, SIL Open Font License 1.1 (`ui/fonts/OFL.txt`). https://github.com/rsms/inter
@@ -546,3 +592,5 @@ Sella's (`audio2/sella.py`), also all CC0 1.0:
 
 ## Announcer
 `sounds/voice`: spoken by the Higgsfield voice "Gideon" (Seed Audio 1.5), cut and placed by `voice/lines.py`.
+
+`sounds/heroes`: ten voices designed for the heroes and spoken with ElevenLabs (Eleven v4), then given each hero's own effects.

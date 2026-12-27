@@ -39,10 +39,13 @@ func rebind() -> void:
 	_latched = 0
 
 
-## The slot this command bit presses, if it is one that is aimed while held and thrown on letting go; -1.
-func _aimed(bit: int) -> int:
-	var slot := Kit.BUTTONS.find(bit)
-	return slot if slot >= 0 and player.hero.abilities[slot] and player.hero.abilities[slot].on_release else -1
+## The slot these command bits press, if it is one that is aimed while held and thrown on letting go; -1.
+func _aimed(bits: int) -> int:
+	for slot: int in player.hero.used:
+		var a: RefCounted = player.hero.abilities[slot]
+		if bits & Kit.BUTTONS[slot] and a.on_release and a.keyed(player.kit):
+			return slot
+	return -1
 
 
 func _aiming() -> bool:

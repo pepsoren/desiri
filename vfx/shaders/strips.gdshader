@@ -1,7 +1,8 @@
 // Every line through the air, in one draw: tracers, beams, tethers, streaks. A flat strip turned to the eye.
 //   columns  3: from     0: to     1: width (m) at the start, at the end, seconds it takes to run out along itself
 //            2: wave (m), speed its pattern runs (m/s), style (0 torn streak, 1 solid cord, 2 dashes, 3 flame,
-//               4 flame that leaves one's own eyes: its pattern keeps its size on the screen)
+//               4 flame that leaves one's own eyes: its pattern keeps its size on the screen; and 0 to 0.4 more: how far
+//               it bends out sideways, flat, see bent() in kit.gd)
 //   custom: born, seconds (0: until told otherwise), seed, part already eaten from the start (0..1)
 //   colour alpha: heat
 shader_type spatial;
@@ -24,6 +25,12 @@ void vertex() {
 	float len = distance(from, to);
 	vec3 way = (to - from) / max(len, 0.001);
 	vec3 at = mix(from, to, u);
+	float bend = fract(m.z) * len;
+	if (bend > 0.0) { // a piece of a ring
+		vec3 aside = normalize(vec3(way.z, 0.0, -way.x) + vec3(0.00001, 0.0, 0.0));
+		at += aside * bend * 4.0 * u * (1.0 - u);
+		way = normalize(way + aside * fract(m.z) * 4.0 * (1.0 - 2.0 * u));
+	}
 	vec3 side = cross(way, CAMERA_POSITION_WORLD - at);
 	side = length(side) > 0.0001 ? normalize(side) : INV_VIEW_MATRIX[0].xyz;
 	vec3 out_ = cross(side, way);
@@ -41,7 +48,7 @@ void vertex() {
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	tint = COLOR.rgb;
-	what = vec4(f, COLOR.a, INSTANCE_CUSTOM.z, m.z);
+	what = vec4(f, COLOR.a, INSTANCE_CUSTOM.z, floor(m.z));
 	more = vec4(len, m.y, INSTANCE_CUSTOM.w, w.z > 0.0 ? clamp(age / w.z, 0.0, 1.0) : 1.0);
 	place = vec2(u * len, across_);
 	along = u;
@@ -63,7 +70,7 @@ void fragment() {
 	} else if (what.w < 1.5) {
 		v = 1.0 - across - n * 0.22 - smoothstep(0.5, 1.0, what.x) * (0.3 + n);
 		body = step(0.24, v);
-		heart = step(1.0 - what.y * 0.72, v + 0.1);
+		heart = step(1.0 - what.y * 0.72, v + 0.1) * step(0.01, what.y);
 	} else if (what.w < 2.5) {
 		float dash = fract(place.x * 1.6 - now * more.y * 1.6);
 		v = 1.02 - across - pow(abs(dash * 2.0 - 0.9), 2.2) * 1.25 - smoothstep(0.6, 1.0, what.x);

@@ -59,6 +59,8 @@ var _grey := ColorRect.new()
 var _refused := 0.0 # seconds left of saying why not
 var _refused_seen := -1 # the tick of the last one
 var _why := ""
+var _words := {} # what a hero says just now: {name, text, color}, only with captions on
+var _words_for := 0.0
 var _hold := 1 # commands somebody was held for when it began
 var _seen_before := false
 var _broken := 0.0 # seconds left of "interrupted"
@@ -102,6 +104,7 @@ func clear() -> void:
 	_from_for = 0.0
 	_down_for = 0.0
 	_note_for = 0.0
+	_words_for = 0.0
 	_refused = 0.0
 	_refused_seen = -1
 	_broken = 0.0
@@ -114,6 +117,12 @@ func clear() -> void:
 
 
 # ---- told by ui.gd
+
+## A hero speaks, for those who read it.
+func say(p: Player, foe: bool, text: String) -> void:
+	_words = {"name": Heroes.hero(Heroes.shown(p, game.picks.hero_of(p.id))).title.to_upper(), "text": text, "color": Look.pale(Look.side(not foe))}
+	_words_for = 1.6 + text.length() * 0.055
+
 
 func did(moment: int) -> void:
 	if moment == Ability.Moment.BREAK and Session.local and Session.local.alive:
@@ -186,6 +195,7 @@ func _process(dt: float) -> void:
 	_pain -= dt
 	_from_for -= dt
 	_note_for -= dt
+	_words_for -= dt
 	_down_for -= dt
 	_refused -= dt
 	_broken -= dt
@@ -487,6 +497,8 @@ func _status(me: Player, mid: Vector2) -> void:
 		Look.wall(self, Vector2(mid.x, mid.y + 56), "INTERRUPTED", 36, Color(Look.BONE, minf(1.0, _broken * 3.0)), 0, true)
 	elif _refused > 0.0:
 		Look.wall(self, Vector2(mid.x, mid.y + 56), _why, 36, Color(Look.BONE, minf(1.0, _refused * 3.0)), 0, true)
+	if _words_for > 0.0 and me.alive:
+		_caption(Vector2(mid.x, size.y - 190.0))
 	var bell = Session.things.over(me.global_position, me._tick)
 	if bell:
 		var y := size.y - 150.0
@@ -495,6 +507,16 @@ func _status(me: Player, mid: Vector2) -> void:
 		Look.wall(self, Vector2(mid.x - wide / 2.0, y), "UNDER THE BELL", 36, Look.BONE, -1, true)
 		Look.num(self, Vector2(mid.x + wide / 2.0, y + 36), seconds, 40, Look.BONE, 1)
 		_bar(Rect2(mid.x - 150, y + 58, 300, 14), float(bell.health) / Kit.Mods.whole(bell, bell.ability.health), Look.side(bell.crew == me.crew))
+
+
+func _caption(at: Vector2) -> void:
+	var fade := minf(1.0, _words_for * 4.0)
+	var wide := Look.width(_words.name, 24, "text", 3) + 12 + Look.width(_words.text, 26, "text")
+	var x := at.x - wide / 2.0
+	for part: Array in [[_words.name, Look.font("text", 3), 24, _words.color, Look.width(_words.name, 24, "text", 3) + 12], [_words.text, Look.font("text"), 26, Look.BONE, 0.0]]:
+		draw_string_outline(part[1], Vector2(x, at.y + 2), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, part[2], 8, Color(Look.TEAL, 0.85 * fade))
+		draw_string(part[1], Vector2(x, at.y), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, part[2], Color(part[3], fade))
+		x += part[4]
 
 
 ## Somebody has an ear to the ground: stand still.
@@ -599,6 +621,10 @@ func _door(a: Dictionary, box: Rect2) -> void:
 			crack.append(box.position + p / Vector2(100, 120) * box.size)
 		draw_colored_polygon(crack, Look.BONE)
 	Look.num(self, Vector2(box.get_center().x, box.end.y + 32), a.key, 26, Look.BONE if a.state == "ready" else Color("c3ccc5"), 0)
+	if a.has("beside"): # what the other side's on this key still waits
+		var at := Vector2(box.end.x - 6, box.position.y + 10)
+		draw_circle(at, 17.0, Color(Look.TEAL, 0.95), true, -1.0, true)
+		Look.num(self, at + Vector2(0, 9), str(ceili(a.beside)), 24, Color("c3ccc5"), 0)
 
 
 ## A bigger doorway; charge rises like light filling it.

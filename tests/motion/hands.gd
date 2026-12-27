@@ -66,9 +66,11 @@ func _run() -> void:
 					break
 				var want: Vector2 = how.get("move", Vector2.ZERO)
 				p.velocity = p.velocity.move_toward(Vector3(want.x, 0, -want.y) * 7.0, 70.0 * DT)
-				for state: String in ["out", "dashing", "rushing", "floating", "filling"]:
+				for state: String in ["out", "dashing", "rushing", "floating", "filling", "winding"]:
 					if state in body:
 						body.set(state, how.get(state, false))
+				if key == "korda":
+					Film.side_of_tape(body, how, f)
 				if how.has("bumped") and f == 0:
 					body.bump()
 				body.show_act(how.get("slot", -1), how.get("phase", 0), f * DT, DT)

@@ -101,7 +101,7 @@ class Shot:
 				met = "player"
 				who = q
 		for t in session.things.all:
-			if t.crew == crew or not t.ability.thing_target or not t.stands(server.now()) or t.health <= 0:
+			if t.ability.thing_foe(t) != crew or not t.ability.thing_target or not t.stands(server.now()) or t.health <= 0:
 				continue
 			var s: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, born + flown + age, server.now() - behind))
 			if s.is_empty():

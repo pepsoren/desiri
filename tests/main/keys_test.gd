@@ -20,6 +20,7 @@ const WANT := {
 	"reva": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
 	"azza": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
 	"sella": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
+	"korda": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]], # first side; far side: Q is slot TWO
 }
 const SHOWN := {"M:1": "LMB", "M:2": "RMB", "K:81": "Q", "K:69": "E", "K:70": "F"}
 
@@ -72,7 +73,11 @@ func _ready() -> void:
 		var labels := Heroes.abilities(me).map(func(a: Dictionary) -> String: return a.key)
 		check(labels == WANT[hero].map(func(w: Array) -> String: return SHOWN[w[0]]), "%s: the HUD names %s" % [hero, labels])
 		var table: Array = Heroes.hero(Heroes.find(hero)).abilities
-		var picked := table.map(func(a: Dictionary) -> String: return Binds.key(hero, a.slot))
+		var picked := []
+		for a: Dictionary in table:
+			var on := Binds.key(hero, a.slot)
+			if not on in picked: # Korda's two sides share a key, and the HUD shows the side that plays
+				picked.append(on)
 		check(picked == labels, "%s: the pick screen names the same (%s)" % [hero, picked])
 		for w: Array in WANT[hero]:
 			await _press(me, hero, w[0], w[1])

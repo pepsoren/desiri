@@ -2,6 +2,7 @@ extends Node
 ## A real match of ten bots, you among them, as you would hear it: records the master bus, before and after its
 ## limiter, and writes every sound that played. Headless and with the dummy sound card, so nothing is heard here.
 ##   godot --headless --audio-driver Dummy --path . res://tests/sound/match_rec.tscn -- --out=<folder> [--seconds=70] [--hero=ines]
+## What the heroes say is printed as it is said.
 ## With a window instead of --headless and --film=1 it also keeps what was on screen: tests/sound/film.sh makes the video.
 
 const MAIN := preload("res://main/main.tscn")
@@ -19,6 +20,7 @@ var seconds := 70.0
 var film := ""
 var shot := 0 # pictures taken
 var hero := ""
+var captions := ""
 var before := AudioEffectRecord.new()
 var after := AudioEffectRecord.new()
 var brain: RefCounted
@@ -70,6 +72,7 @@ func _process(_dt: float) -> void:
 
 func _run() -> void:
 	await get_tree().create_timer(1.0).timeout
+	main.ui.settings.captions = captions != ""
 	main.ui.play(8970 + OS.get_process_id() % 10)
 	await get_tree().create_timer(2.0).timeout
 	while main.game.state.get("phase", -1) != 1:
@@ -82,6 +85,10 @@ func _run() -> void:
 	recording = true
 	main.ui.sound.played.connect(func(sound: String, who: int, _at: Vector3, db: float, metres: float) -> void:
 		lines.append("%.2f %s who=%d db=%.0f m=%.1f" % [(Time.get_ticks_msec() - from) / 1000.0, sound, who, db, metres]))
+	main.ui.voices.said.connect(func(p: Node, line: String, text: String) -> void:
+		var words := "%.2f SAYS %s %s%s: %s" % [(Time.get_ticks_msec() - from) / 1000.0, p.hero.key, line, " (you)" if p.is_local else "", text]
+		print(words)
+		lines.append(words))
 	var full := false
 	var calls := [[0.45, "stolen_them"], [0.62, "captured_us"], [0.8, "round_won"]] if film == "" else [] # said over the fight, to hear whether they stand out; not on film, where one sees that nothing happened
 	while Time.get_ticks_msec() - from < seconds * 1000:

@@ -64,7 +64,7 @@ static func lets_by(session: Node, crew: int, from: Vector3, to: Vector3, middle
 static func object_hit(session: Node, crew: int, from: Vector3, to: Vector3, tick: int, seen: float) -> Array:
 	var out := []
 	for t in session.things.all:
-		if not t.ability.thing_target or t.crew == crew or t.health <= 0 or not t.stands(tick):
+		if not t.ability.thing_target or t.ability.thing_foe(t) != crew or t.health <= 0 or not t.stands(tick):
 			continue
 		var shape: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, tick, seen))
 		if shape.is_empty():

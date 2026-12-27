@@ -247,7 +247,7 @@ static func fly(server: RefCounted, p: Node) -> void:
 				if f.debt:
 					p.kit.earn(p.kit.mods.card_ticks("old_debts"))
 		for t: Things.Thing in session.things.all:
-			if not t.ability.thing_target or t.crew == p.crew or not t.stands(now) or f.passed.has(-1000 - t.id):
+			if not t.ability.thing_target or t.ability.thing_foe(t) != p.crew or not t.stands(now) or f.passed.has(-1000 - t.id):
 				continue
 			var s: Dictionary = t.ability.thing_shape(t, now)
 			if s.is_empty():

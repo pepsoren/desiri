@@ -33,11 +33,12 @@ const BUILDS := {
 	"reva": ["whetstone", "salt", "hose", "armour", "whetstone", "oil", "chalk", "pack", "hose", "armour", "tourniquet", "whetstone"],
 	"azza": ["fuse", "salt", "cup", "stew", "fuse", "watch", "armour", "battery", "cup", "fuse", "hobnails", "stew"],
 	"sella": ["fuse", "oil", "stew", "salt", "fuse", "cup", "armour", "watch", "whetstone", "fuse", "hobnails", "cup"],
+	"korda": ["whetstone", "armour", "oil", "salt", "whetstone", "watch", "stew", "armour", "hose", "oil", "hobnails", "chalk"],
 }
 # who the others have to have for an item to be worth a bot's scrap
 const WHEN := {
 	"salt": ["merjensy", "morra"],
-	"crowbar": ["merjensy", "moda", "morra", "sella", "sunday"],
+	"crowbar": ["korda", "merjensy", "moda", "morra", "sella", "sunday"],
 	"hobnails": ["sunday", "koshen", "azza"],
 }
 const BY_ABILITY := ["azza", "sella", "koshen"] # much of their damage is not their weapon's

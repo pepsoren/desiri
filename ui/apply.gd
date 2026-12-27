@@ -17,7 +17,7 @@ const AWAY_FPS := 60
 ## A frame this slow (s), this many times in a row, is a window that is not being shown.
 const STALL := 0.25
 const STALLS := 3
-const BUSES := {"volume": "Master", "effects_volume": "Effects", "interface_volume": "Interface", "announcer_volume": "Announcer"}
+const BUSES := {"volume": "Master", "effects_volume": "Effects", "interface_volume": "Interface", "announcer_volume": "Announcer", "voices_volume": "Voices"}
 const WINDOW := {"windowed": DisplayServer.WINDOW_MODE_WINDOWED, "borderless": DisplayServer.WINDOW_MODE_FULLSCREEN,
 		"fullscreen": DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN}
 const VSYNC := {"off": DisplayServer.VSYNC_DISABLED, "on": DisplayServer.VSYNC_ENABLED, "adaptive": DisplayServer.VSYNC_ADAPTIVE}
@@ -137,7 +137,7 @@ func apply(key: String) -> void:
 		"view":
 			if Session.local:
 				look_through(Session.local)
-		"volume", "effects_volume", "interface_volume", "announcer_volume":
+		"volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume":
 			var bus := AudioServer.get_bus_index(BUSES[key])
 			if bus < 0: # nothing to hear on a server
 				return

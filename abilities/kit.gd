@@ -60,6 +60,7 @@ var bonus := 0 # ticks of this charge that came from damage and healing, counted
 # Of several the bigger one counts: set them with maxf().
 var hurry := 0.0 # share of extra running speed
 var quick := 0.0 # share of extra speed for attacks and reloads
+var swift := 0.0 # share by which waits run faster, not the ultimate's
 var memory := PackedInt32Array() # the hero's own predicted state, Hero.memory words of 16 bits. Abilities say what they mean
 var mods := Mods.new() # what this player's items and cards change
 var stopped := 0.0 # server: what earn() has given since the shop last looked
@@ -113,6 +114,7 @@ func begin() -> void:
 	refused = -1
 	hurry = 0.0
 	quick = 0.0
+	swift = 0.0
 
 
 func step(p: Node, c: Command) -> void:
@@ -122,6 +124,12 @@ func step(p: Node, c: Command) -> void:
 	if hero.used.is_empty():
 		held = 0
 		return
+	if swift > 0.0: # so many ticks more in every so many commands, told from the command's number alone
+		var more := int((c.tick + 1) * swift + 0.001) - int(c.tick * swift + 0.001)
+		if more > 0:
+			for slot: int in hero.used:
+				if slot != ULTIMATE:
+					hero.abilities[slot].hasten(self, more)
 	for slot: int in hero.used:
 		if phase[slot] != Phase.READY:
 			_advance(p, c, slot)
@@ -199,7 +207,7 @@ func _advance(p: Node, c: Command, slot: int) -> void:
 
 ## The next phase that takes any time.
 func _enter(a: Ability, slot: int, from: int) -> void:
-	for at: Array in [[Phase.WINDUP, a.windup], [Phase.ACTIVE, mods.active(a)], [Phase.RECOVER, a.recover], [Phase.WAITING, mods.wait(a)]]:
+	for at: Array in [[Phase.WINDUP, a.windup_ticks(self)], [Phase.ACTIVE, mods.active(a)], [Phase.RECOVER, a.recover_ticks(self)], [Phase.WAITING, mods.wait(a)]]:
 		if at[0] >= from and at[1] > 0:
 			phase[slot] = at[0]
 			left[slot] = at[1]
@@ -225,7 +233,7 @@ func rate() -> float:
 
 ## Ticks of a weapon's wind-up and blow together as they stand, which the pause comes after.
 func _before_pause(a: Ability) -> int:
-	return roundi(a.windup / (1.0 + quick)) + roundi(a.active / (1.0 + quick))
+	return roundi(a.windup_ticks(self) / (1.0 + quick)) + roundi(a.active / (1.0 + quick))
 
 
 ## The pause after a weapon's blow with attack speed from items: the whole turn gets shorter by its share, all
@@ -241,16 +249,17 @@ func _hurried(a: Ability, pause: int) -> int:
 ## The same to the eye: ticks the pause after a weapon in `slot` takes, for what is drawn and heard.
 func pause_of(slot: int) -> float:
 	var a: Ability = hero.abilities[slot]
-	if not _weapon(slot) or a.recover <= 0:
-		return a.recover
+	var pause := a.recover_ticks(self)
+	if not _weapon(slot) or pause <= 0:
+		return pause
 	var before := _before_pause(a)
-	return maxf(1.0, (before + a.recover / (1.0 + quick)) * (1.0 + quick) / rate() - before)
+	return maxf(1.0, (before + pause / (1.0 + quick)) * (1.0 + quick) / rate() - before)
 
 
 ## How much faster than plain the move after a weapon in `slot` has to be shown to be done in time.
 func pace_shown(slot: int) -> float:
 	var a: Ability = hero.abilities[slot] if hero else null
-	return maxf(1.0, a.recover / pause_of(slot)) if a and a.recover > 0 else 1.0
+	return maxf(1.0, a.recover_ticks(self) / pause_of(slot)) if a and a.recover_ticks(self) > 0 else 1.0
 
 
 ## Ticks from a shot of a gun to the next, `plain` without anything. Call it once a shot: it keeps the parts.
@@ -274,11 +283,11 @@ func _try(p: Node, c: Command, slot: int) -> void:
 		return
 	if not _weapon(slot) and phase[WEAPON] == Phase.WINDUP: # drops the swing, but not the time it takes
 		phase[WEAPON] = Phase.RECOVER
-		left[WEAPON] += hero.abilities[WEAPON].recover
+		left[WEAPON] += hero.abilities[WEAPON].recover_ticks(self)
 	for other: int in hero.used:
 		if other != WEAPON and not _weapon(slot) and hero.abilities[other].weapon and phase[other] == Phase.WINDUP:
 			phase[other] = Phase.RECOVER
-			left[other] += hero.abilities[other].recover
+			left[other] += hero.abilities[other].recover_ticks(self)
 	_enter(a, slot, Phase.WINDUP)
 	moments.append([slot, Moment.START])
 	a.predicted(p, c, Moment.START)
@@ -287,7 +296,7 @@ func _try(p: Node, c: Command, slot: int) -> void:
 ## Ready, charged, hands free and not silenced.
 func can_use(slot: int) -> bool:
 	var a: Ability = hero.abilities[slot]
-	if not a or phase[slot] != Phase.READY or mods.cost(a) > charge or under > 0:
+	if not a or phase[slot] != Phase.READY or mods.cost(a) > charge or under > 0 or not a.keyed(self):
 		return false
 	if not _weapon(slot) and status[SILENCE] > 0:
 		return false
@@ -423,7 +432,7 @@ func go_under(to: Vector3) -> void:
 	for slot: int in hero.used:
 		if phase[slot] == Phase.WINDUP and _weapon(slot):
 			phase[slot] = Phase.RECOVER
-			left[slot] = maxi(1, hero.abilities[slot].recover)
+			left[slot] = maxi(1, hero.abilities[slot].recover_ticks(self))
 
 
 ## Whether a hole may take them: not held, not just come up, and not winding up anything but a weapon.

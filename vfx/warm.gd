@@ -63,6 +63,9 @@ func _ready() -> void:
 	var body: Node3D = load(Figure.BODY.values()[0]).instantiate()
 	_small.add_child(body)
 	var over := [stage.material("skin"), Reveals.paint(), stage.material("husk")]
+	var echo := ShaderMaterial.new() # Korda's echo wears a body
+	echo.shader = load("res://vfx/shaders/korda_echo.gdshader")
+	over.append(echo)
 	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		_rest.append([m, over])
 

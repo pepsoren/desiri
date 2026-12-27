@@ -30,6 +30,7 @@ Risk of Rain 2 first, Deadlock second: flat shapes with hard cut edges in two or
 | Reva | silver white | a turning blade, long thin streaks, light drawn in. |
 | Azza | black with a white-hot edge, frost white | ragged black balls and tongues, ice needles. |
 | Sella | bone white, soft pink | round, soft, matt: puffs, drops and rings of spores. Never a line. |
+| Korda | magenta `ff2fb0`, glossy brown-black tape | thin lines and flat strips that run, whip and tear away, scraps that tumble. Nothing round and soft, never a star. |
 
 ## How to play one
 
@@ -51,6 +52,7 @@ A new moment: write a function with its name in the right `vfx/book_*.gd` and ad
 - **Reva:** `blade_throw`, `blade_whirl`, `blade_turn`, `blade_catch`, `dash`, `dash_ghost`, `dash_air`, `dash_bump`, `rush`, `rush_wisp`, `rush_air`, `unseen_windup`, `vanish`, `appear`
 - **Azza:** `azza_fire`, `azza_fire_burst`, `azza_full`, `azza_frost_mist`, `azza_drain`, `azza_drain_hit`, `azza_drain_back`, `azza_light_trail`, `azza_black_windup`, `azza_black`, `azza_trail`, `azza_black_burst`, `azza_ember`
 - **Sella:** `sella_toss`, `sella_trail`, `sella_stick`, `sella_ripe`, `sella_breath`, `sella_swell`, `sella_pop`, `sella_hit`, `sella_wither`, `sella_break`, `sella_harvest`, `sella_fill`, `sella_full`, `sella_mushroom_cast`, `sella_mushroom_grow`, `sella_mushroom_up`, `sella_bounce`, `sella_mushroom_hit`, `sella_mushroom_break`, `sella_mushroom_wither`, `sella_seed_windup`, `sella_seed_open`, `sella_seed_drift`, `sella_rain`, `sella_seed_hit`, `sella_seed_down`, `sella_seed_tear`, `sella_seed_land`, `sella_spore`
+- **Korda:** `korda_needle`, `korda_needle_end`, `korda_lash_wind`, `korda_lash`, `korda_lash_end`, `korda_rewind`, `korda_rewound`, `korda_tie`, `korda_untie`, `korda_torn`, `korda_guard`, `korda_guard_hit`, `korda_catch`, `korda_flip_wind`, `korda_flip_far`, `korda_flip_first`, `korda_loop_throw`, `korda_loop_land`, `korda_loop_start`, `korda_loop_hit`, `korda_loop_break`, `korda_loop_end`, `korda_playback_wind`, `korda_playback`, `korda_playback_end`, `korda_echo_on`, `korda_echo_hit`, `korda_echo_sent`, `korda_echo_off`, `korda_marked`, `korda_reel_wind`, `korda_reel_open`, `korda_reel_end`
 
 ## The parts
 

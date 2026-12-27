@@ -67,6 +67,39 @@ static func seconds(s: float) -> int:
 	return roundi(s * TICKS)
 
 
+# ---- for one whose timing or key is not always the same
+
+## Ticks of its wind-up and of the pause after it, where they differ from time to time.
+func windup_ticks(_kit: RefCounted) -> int:
+	return windup
+
+
+func recover_ticks(_kit: RefCounted) -> int:
+	return recover
+
+
+## Whether it is on its key just now: one of two that share a key by a side, say. Off it, it cannot be
+## started and is not shown.
+func keyed(_kit: RefCounted) -> bool:
+	return true
+
+
+## {title, icon}: what its key shows just now instead of the usual, empty for the usual.
+func face(_p: Node) -> Dictionary:
+	return {}
+
+
+## Seconds left on whatever else is on this key, shown small on it. 0 for nothing.
+func beside(_p: Node) -> float:
+	return 0.0
+
+
+## Inside step(): this player's waits run faster, and `ticks` of one go by on top of this command's own.
+func hasten(kit: RefCounted, ticks: int) -> void:
+	if kit.phase[slot] == Phase.WAITING:
+		kit.left[slot] = maxi(1, kit.left[slot] - ticks)
+
+
 ## Extra conditions. Called once, on the tick it would start.
 func can_start(_p: Node, _c: RefCounted) -> bool:
 	return true
@@ -143,6 +176,22 @@ func on_client(_session: Node, _p: Node, _c: RefCounted, _moment: Moment, _eye: 
 
 
 # ---- its Things. The tick given is a server tick.
+
+## The crew whose shots, blows and bursts can hit a Thing with `thing_target`. Usually the other one.
+func thing_foe(t: RefCounted) -> int:
+	return 1 - t.crew
+
+
+## Server: a hit of `amount` by `by` is about to take from a Thing's health. True if it saw to it itself,
+## and nothing else is done with the hit.
+func thing_hit(_server: RefCounted, _thing: RefCounted, _amount: int, _by: Node) -> bool:
+	return false
+
+
+## Whether a bot that can shoot this Thing goes for it before the people it sees.
+func bot_first(_thing: RefCounted, _p: Node, _brain: RefCounted) -> bool:
+	return false
+
 
 ## A Thing of this ability reaches command `c` of player `p`. `last`: the command before it.
 func touch(_thing: RefCounted, _p: Node, _c: RefCounted, _last: int) -> void:

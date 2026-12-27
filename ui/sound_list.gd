@@ -93,9 +93,22 @@ const ALL := {
 	"sella_seed_windup": [1, "ult", 0.0], "sella_seed_open": [1, "ult", 0.0], "sella_seed_down": [1, "act", 0.0], "sella_seed_tear": [1, "big", 0.0], "sella_seed_land": [1, "act", 0.0],
 	"sella_rain_pod": [5, "hush", 0.0], "sella_rain_pop": [7, "act", 0.0], "sella_seed_hit": [4, "hit", 0.0],
 	"sella_coat": [3, "step", 0.0],
+	# Korda
+	"korda_needle": [8, "act", 0.0], "korda_needle_hit": [6, "hit", 3.0], "korda_needle_wall": [4, "hit", 1.0], "korda_needle_by": [4, "act", 0.0],
+	"korda_tie": [3, "act", 2.0], "korda_tied": [1, "act", 0.0], "korda_tie_off": [1, "hit", 0.0],
+	"korda_lash_wind": [3, "warn", -2.0], "korda_lash": [4, "act", 1.0], "korda_lash_hit": [4, "act", 3.0], "korda_lash_wall": [3, "hit", 4.0], "korda_lash_by": [3, "act", 0.0], "korda_tear": [2, "hit", 2.0],
+	"korda_rewind": [1, "act", 0.0], "korda_rewound": [1, "act", 0.0],
+	"korda_flip_wind": [1, "warn", 0.0], "korda_flip_far": [1, "big", 0.0], "korda_flip_first": [1, "big", 0.0],
+	"korda_loop_throw": [1, "warn", 0.0], "korda_loop_land": [1, "act", 2.0], "korda_loop_wind": [1, "warn", 3.0], "korda_loop_start": [1, "act", 3.0], "korda_loop_end": [1, "act", 4.0],
+	"korda_loop_hit": [3, "hit", 2.0], "korda_loop_break": [1, "big", 0.0], "korda_caught": [2, "act", 2.0],
+	"korda_playback_wind": [1, "warn", 0.0], "korda_playback": [2, "act", 1.0], "korda_playback_wall": [2, "hit", 4.0], "korda_marked": [1, "act", 0.0],
+	"korda_echo_on": [1, "act", 3.0], "korda_echo_hit": [4, "act", 1.0], "korda_echo_sent": [3, "act", 1.0], "korda_echo_off": [1, "act", 4.0],
+	"korda_guard": [1, "act", 0.0], "korda_guard_hit": [3, "hit", 2.0], "korda_guard_off": [1, "hit", 0.0],
+	"korda_reel_wind": [1, "ult", 2.0], "korda_reel_open": [1, "ult", 0.0], "korda_reel_end": [1, "act", 0.0], "korda_grey": [1, "act", 0.0],
+	"korda_coat": [3, "step", 0.0],
 	# everyone
 	"fall_sunday": [1, "fall", 0.0], "fall_ines": [1, "fall", 0.0], "fall_koshen": [1, "fall", 0.0],
-	"fall_merjensy": [1, "fall", 0.0], "fall_morra": [1, "fall", 0.0], "fall_reva": [1, "fall", 0.0], "fall_moda": [1, "fall", 0.0], "fall_azza": [1, "fall", 0.0], "fall_sella": [1, "fall", -1.5], "fall_gun": [1, "fall", 0.0],
+	"fall_merjensy": [1, "fall", 0.0], "fall_morra": [1, "fall", 0.0], "fall_reva": [1, "fall", 0.0], "fall_moda": [1, "fall", 0.0], "fall_azza": [1, "fall", 0.0], "fall_sella": [1, "fall", -1.5], "fall_korda": [1, "fall", 0.0], "fall_gun": [1, "fall", 0.0],
 	"near_miss": [5, "act", 0.0], "ult_ready": [1, "act", 0.0],
 	"step_heavy_stone": [6, "step", 0.0], "step_heavy_wood": [6, "step", 0.0], "step_heavy_water": [6, "step", 0.0],
 	"step_boots_stone": [6, "step", 0.0], "step_boots_wood": [6, "step", 0.0], "step_boots_water": [6, "step", 0.0],
@@ -116,6 +129,7 @@ const VERSIONS := {
 	"azza_fire": {"_near": 5},
 	"azza_drain_windup": {"_near": 1}, "azza_drain": {"_near": 1}, "azza_drain_hit": {"_near": 1}, "azza_drain_back": {"_near": 1},
 	"sella_toss": {"_near": 5},
+	"korda_needle": {"_near": 5}, "korda_lash": {"_near": 4},
 	"moda_fire_end": {"_near": 3, "_far": 2},
 }
 const GUNS := {"shot": true, "ines_shot": true, "ines_bore": true, "bolt_fire": true, "moda_fire_end": true}
@@ -126,6 +140,7 @@ const LOOPS := {
 	"reva_blade_loop": 4.0,
 	"azza_frost_loop": 3.0, "azza_drain_hum": 2.0, "azza_drain_light": 4.0, "azza_black_hum": 5.0, "azza_flames": 4.0,
 	"sella_seed_hum": 3.0,
+	"korda_loop_play": 3.0, "korda_echo_hum": 3.0, "korda_reel_play": 4.0,
 	"moda_fire": -1.5, "moda_fire_near": 0.0, "moda_fire_far": 0.0, "moda_barrels": 0.0, "moda_heat": 0.0, "moda_steam": 0.0,
 }
 
@@ -140,6 +155,7 @@ const DRAWN := {"ring_hit": "hit", "bell_hit": "hit", "rubble_hit": "hit", "hole
 		"jump": "step", "cart_creak": "act", "cart_go": "act", "cart_stop": "act", "capture_step": "big"}
 
 ## How each hero walks; everyone else wears boots.
-const FEET := {"sunday": "heavy", "koshen": "paws", "merjensy": "thin", "ines": "wire", "moda": "heavy", "reva": "boots", "azza": "robe", "sella": "child"}
+const FEET := {"sunday": "heavy", "koshen": "paws", "merjensy": "thin", "ines": "wire", "moda": "heavy", "reva": "boots", "azza": "robe", "sella": "child", "korda": "boots"}
 ## When this is heard, that wind-up of the same player is over.
-const ENDS := {"lamp_break": "overload_whine", "overload_burst": "overload_whine", "kite_snap": "sail_crack", "bell_break": "bell_fall"}
+const ENDS := {"lamp_break": "overload_whine", "overload_burst": "overload_whine", "kite_snap": "sail_crack", "bell_break": "bell_fall",
+		"korda_rewound": "korda_rewind", "korda_flip_wind": "korda_rewind", "korda_reel_open": "korda_flip_far"}

@@ -101,6 +101,16 @@ const ALL := {
 		{key = "quick_cap", title = "Quick Cap", icon = "sella-mushroom", text = "The mushroom is back %s sooner", step = 0.6, unit = " s", wait = 2},
 		{key = "long_float", title = "Long Float", icon = "sella-seed", text = "Float %s longer", step = 0.25, unit = " s"},
 	],
+	"korda": [
+		{key = "quick_spool", title = "Quick Spool", icon = "korda-thread", text = "The tape winds back %s faster", step = 5.0, unit = "%"},
+		{key = "tight_knot", title = "Tight Knot", icon = "korda-thread", text = "Ties hold %s longer", step = 0.1, unit = " s"},
+		{key = "quick_flip", title = "Quick Flip", icon = "korda-flip", text = "Flip is back %s sooner", step = 0.3, unit = " s", wait = 1},
+		{key = "spare_tape", title = "Spare Tape", icon = "korda-flip", text = "The guard has %s more health", step = 4.0, unit = ""},
+		{key = "long_play", title = "Long Play", icon = "korda-loop", text = "The Loop plays %s longer", step = 0.4, unit = " s", active = 2},
+		{key = "thick_case", title = "Thick Case", icon = "korda-loop", text = "The machine has %s more health", step = 10.0, unit = ""},
+		{key = "quick_playback", title = "Quick Playback", icon = "korda-playback", text = "Playback is back %s sooner", step = 0.35, unit = " s", wait = 3},
+		{key = "long_echo", title = "Long Echo", icon = "korda-playback", text = "The echo lasts %s longer", step = 0.25, unit = " s"},
+	],
 }
 
 ## The set everyone starts with, in the order above.
@@ -114,6 +124,7 @@ const READY_MADE := {
 	"reva": [3, 0, 3, 2, 2, 0, 0, 2],
 	"azza": [0, 3, 2, 0, 0, 3, 2, 2],
 	"sella": [3, 0, 0, 3, 2, 2, 2, 0],
+	"korda": [0, 3, 3, 2, 0, 0, 2, 2],
 }
 
 

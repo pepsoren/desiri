@@ -18,7 +18,7 @@ const FADE := 450.0 # dB a second, for what is cut short
 ## Seconds in which the same sound from the same person is the same sound: guessed here, then confirmed.
 const TWICE := 0.3
 const TWICE_FOR := {"hit": 0.05, "hit_big": 0.05, "hurt": 0.12, "near_miss": 0.15, "ring_hit": 0.07, "bell_hit": 0.07, "ripple": 0.1, "reva_blade_hit": 0.12, "moda_wall_hit": 0.12, "moda_fire_end": 0.1,
-		"ines_miss": 0.1, "sella_pod_ripe": 1.0, "sella_pod_swell": 0.0, "sella_pod_pop": 0.0, "sella_pod_pop_big": 0.0, "sella_pod_pop_run": 0.0, "sella_rain_pop": 0.05, "sella_rain_pod": 0.05, "sella_seed_hit": 0.1, "sella_mushroom_hit": 0.1, "claim": 6.0, "beam_on": 1.4, "beam_off": 1.4, "shot": 0.0, "ines_shot": 0.0, "bolt_fire": 0.0}
+		"ines_miss": 0.1, "sella_pod_ripe": 1.0, "sella_pod_swell": 0.0, "sella_pod_pop": 0.0, "sella_pod_pop_big": 0.0, "sella_pod_pop_run": 0.0, "sella_rain_pop": 0.05, "sella_rain_pod": 0.05, "sella_seed_hit": 0.1, "sella_mushroom_hit": 0.1, "korda_needle": 0.0, "korda_needle_hit": 0.05, "korda_needle_wall": 0.05, "korda_needle_by": 0.1, "korda_loop_hit": 0.1, "korda_echo_hit": 0.08, "korda_echo_sent": 0.15, "korda_guard_hit": 0.1, "claim": 6.0, "beam_on": 1.4, "beam_off": 1.4, "shot": 0.0, "ines_shot": 0.0, "bolt_fire": 0.0}
 ## What a sound out there gains or loses by whose it is: [first in line, next two, the rest, your crew], dB.
 const RANKS := {
 	"hush": [-2.0, -4.0, -9.0, -9.0], "step": [-5.0, -8.0, -14.0, -22.0], "hit": [0.0, -2.0, -9.0, -15.0],
@@ -36,18 +36,22 @@ const ROOM := {
 	"broken": [-12.0, -12.0, -12.0, 0.45],
 }
 const TALK := [-5.0, -2.0, -2.0] # the same while the announcer speaks
+const CHAT := [-3.0, -1.0, -3.0] # and while one of your crew says something
+const SHOUT := [-10.0, -3.0, -4.0] # and while somebody says their ultimate is coming
 const LET_GO := 45.0 # dB a second back up
-const TOLD := ["azza_frost_step", "claim", "seen_through", "staggered", "kill", "ult_ready", "held"] # what you must know about yourself
+const TOLD := ["azza_frost_step", "korda_tied", "korda_caught", "korda_marked", "korda_grey", "claim", "seen_through", "staggered", "kill", "ult_ready", "held"] # what you must know about yourself
 const FEEDBACK := ["hit", "hit_big", "kill", "ult_ready", "staggered"] # never pushed back by anything, no room on it
-const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "moda_shotgun", "moda_wall_up", "overload_start", "reva_dash", "reva_bump", "reva_rush", "reva_unseen_windup", "azza_fire_hit", "azza_frost_creep", "azza_drain_hit", "sella_harvest", "sella_mushroom_up", "sella_bounce"]
-const OWN_ULT := ["toll_windup", "toll", "ines_bore_charge", "ines_bore", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on", "azza_black_windup", "azza_black", "sella_seed_windup", "sella_seed_open"]
+const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "moda_shotgun", "moda_wall_up", "overload_start", "reva_dash", "reva_bump", "reva_rush", "reva_unseen_windup", "azza_fire_hit", "azza_frost_creep", "azza_drain_hit", "sella_harvest", "sella_mushroom_up", "sella_bounce", "korda_lash_hit", "korda_flip_far", "korda_flip_first"]
+const OWN_ULT := ["toll_windup", "toll", "ines_bore_charge", "ines_bore", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on", "azza_black_windup", "azza_black", "sella_seed_windup", "sella_seed_open", "korda_reel_wind", "korda_reel_open"]
 ## What you do and what is done to you, on top of the same sound from somebody else, dB.
 const YOURS := {"moda_spin_up": -3.0, "moda_spin_down": -3.0, "moda_shotgun": 2.0, "moda_wall_up": 3.0, "moda_rally_roar": 3.0, "moda_rally_on": 3.0, "shot": 1.5, "ines_shot": 2.5, "bolt_fire": 1.5, "ines_reload": -5.0, "reload": -4.0, "empty": -5.0, "hurt": -2.0, "down": 5.0, "ult_ready": 4.0, "staggered": 4.0, "seen_through": 6.5, "hit": 3.0,
 		"swing": 6.0, "swing_hit": 6.0, "claw_swing": 5.0, "claw_hit": 5.0, "bell_throw": 3.0, "bell_land": 4.0, "ring_windup": 1.0, "ring_up": 4.0, "rubble_throw": 3.0, "toll_windup": 3.0, "toll": 3.0, "ines_bore_charge": 3.0, "ines_bore": 4.0,
 		"cave_start": 3.0, "cave_drop": 3.0, "every_light_buzz": 3.0, "every_light_on": 3.0, "sail_crack": 3.0, "sail_open": 3.0,
 		"reva_blade_throw": 6.5, "reva_blade_catch": 2.0, "reva_dash": 3.0, "reva_bump": 4.0, "reva_rush": 2.0, "reva_unseen_windup": 1.0, "reva_unseen_end": 2.0,
 		"azza_fire_draw": 0.0, "azza_fire": 2.5, "azza_drain_windup": 3.0, "azza_drain": 3.0, "azza_drain_back": 3.0, "azza_black_windup": 3.0, "azza_black": 3.0,
-		"sella_toss": 2.0, "sella_harvest": 3.0, "sella_mushroom_cast": 1.0, "sella_bounce": 3.0, "sella_seed_windup": 3.0, "sella_seed_open": 3.0, "sella_seed_down": 2.0, "sella_seed_tear": 3.0, "sella_seed_land": 2.0}
+		"sella_toss": 2.0, "sella_harvest": 3.0, "sella_mushroom_cast": 1.0, "sella_bounce": 3.0, "sella_seed_windup": 3.0, "sella_seed_open": 3.0, "sella_seed_down": 2.0, "sella_seed_tear": 3.0, "sella_seed_land": 2.0,
+		"korda_needle": 1.5, "korda_lash": 4.0, "korda_flip_wind": 2.0, "korda_flip_far": 4.0, "korda_flip_first": 4.0, "korda_loop_throw": 1.0, "korda_playback": 3.0, "korda_caught": 3.0, "korda_tied": 3.0, "korda_marked": 4.0, "korda_echo_sent": 3.0, "korda_guard": 2.0,
+		"korda_reel_wind": 3.0, "korda_reel_open": 3.0, "korda_grey": 3.0}
 const HIT_AFTER := 0.035 # seconds behind your shot, or its crack would hide it
 const KILL_AFTER := 0.1 # and behind the hit
 const READY_AFTER := 0.55 # your ultimate does not speak over a kill
@@ -59,6 +63,8 @@ const LOOKS := 0.14 # seconds between looks at the walls round what is sounding
 
 ## Whatever starts: name, the player's slot it came from or -1, where (INF for what only you hear), dB, metres.
 signal played(sound: String, who: int, at: Vector3, db: float, metres: float)
+## Somebody makes a sound, near enough to be heard or not.
+signal called(sound: String, who: int, at: Vector3)
 
 ## Tests only: play even without a screen.
 static var forced := false
@@ -75,6 +81,7 @@ var _heard := {} # [name, who or place] -> when, in microseconds
 var _room := [0.0, 0.0, 0.0] # dB the world is held back by, see ROOM
 var _room_until := 0
 var _talk_until := 0
+var _talk := TALK
 var _killed := -10000 # when you last killed somebody
 var _under := 0.0
 var _fading := {} # voice -> its `at` when it was told to fade
@@ -135,7 +142,7 @@ func _load(sound: String, variants: int) -> void:
 ## it sends to. Crowd is what others do all the time, Heavy the warnings and the big things, Mine what you do.
 ## Who makes room for whom is _make_room(): a compressor here would pump with every step.
 func _buses() -> void:
-	for bus: Array in [["Effects", "Master"], ["Interface", "Master"], ["Calls", "Interface"], ["Count", "Interface"], ["Announcer", "Interface"], ["Feedback", "Effects"],
+	for bus: Array in [["Effects", "Master"], ["Interface", "Master"], ["Calls", "Interface"], ["Count", "Interface"], ["Announcer", "Interface"], ["Voices", "Master"], ["Feedback", "Effects"],
 			["Crowd", "Effects"], ["Heavy", "Effects"], ["Mine", "Effects"], ["Around", "Effects"]]:
 		if AudioServer.get_bus_index(bus[0]) < 0:
 			Buses.add(bus[0], bus[1])
@@ -236,6 +243,7 @@ func heard(sound: String, at: Vector3, db := 0.0, everywhere := false, who := -1
 	if not List.ALL.has(sound):
 		unknown[sound] = true
 		return
+	called.emit(sound, who, at)
 	var me: Node = Session.local
 	if List.ENDS.has(sound):
 		cut(List.ENDS[sound], who)
@@ -450,8 +458,11 @@ func _drown(dead: bool, dt: float) -> void:
 
 
 ## The voice of the match speaks: the fight goes on under it.
-func make_room_for(seconds: float) -> void:
-	_talk_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+func make_room_for(seconds: float, how := TALK) -> void:
+	var now := Time.get_ticks_msec()
+	if now >= _talk_until or how[0] <= _talk[0]:
+		_talk = how
+	_talk_until = maxi(_talk_until, now + int(seconds * 1000.0))
 
 
 func _process(dt: float) -> void:
@@ -460,7 +471,7 @@ func _process(dt: float) -> void:
 	var room: Array = _room.duplicate() if Time.get_ticks_msec() < _room_until else [0.0, 0.0, 0.0]
 	if Time.get_ticks_msec() < _talk_until:
 		for i in 3:
-			room[i] = minf(room[i], TALK[i])
+			room[i] = minf(room[i], _talk[i])
 	_drown(dead, dt)
 	for bus: Array in [["Crowd", room[0] + (DEAD_DB if dead else 0.0)], ["Heavy", room[1]], ["Mine", room[2]], ["Around", room[0] * 0.5]]:
 		var i := AudioServer.get_bus_index(bus[0])

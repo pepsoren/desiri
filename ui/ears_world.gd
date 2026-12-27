@@ -22,7 +22,8 @@ const PASSES := 2.2 # metres from your head at which a shot still tears past it
 const PASS_LEAD := 0.16 # seconds from the start of that sound to its loudest
 const TOUCH := 0.35 # metres round a body that a shot stops at it
 const SOUND_SPEED := 90.0 # metres a second: a good deal more doppler than there is
-const LOOPS := {"azza_black_hum": "orb", "azza_drain_hum": "blade", "azza_drain_light": "blade", "azza_frost_loop": "hum", "azza_flames": "sail"} # Spatial.CURVES
+const LOOPS := {"azza_black_hum": "orb", "azza_drain_hum": "blade", "azza_drain_light": "blade", "azza_frost_loop": "hum", "azza_flames": "sail",
+		"korda_loop_play": "hum", "korda_echo_hum": "hum", "korda_reel_play": "orb"} # Spatial.CURVES
 
 var sound: Sound
 
@@ -215,6 +216,9 @@ func _hear_frozen(t: Things.Thing, at: float) -> void:
 
 ## This goes on for another frame, there.
 func _keep(key: Object, name: String, at: Vector3, who: int, pitch := 1.0) -> void:
+	if not Sound.List.LOOPS.has(name): # not recorded yet
+		sound.unknown[name] = true
+		return
 	if not _going.has(key):
 		_going[key] = {voice = sound.looper(self, name, LOOPS[name]), on = 0.0}
 	var l: Dictionary = _going[key]
