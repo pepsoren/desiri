@@ -145,4 +145,5 @@ func _draw_cart() -> void:
 func _on_shot(from: Vector3, to: Vector3, p: Player) -> void:
 	if not is_instance_valid(Vfx.stage):
 		return
-	Vfx.play("shot", Vfx.stage.muzzle(p, from, to), {"to": to, "own": p.is_local, "side": Look.side(Session.local == null or p.crew == Session.local.crew)})
+	var form := p.shoots()
+	Vfx.play(form if form else "shot", Vfx.stage.muzzle(p, from, to), {"to": to, "own": p.is_local and not p.outside, "by": p, "side": Look.side(Session.local == null or p.crew == Session.local.crew)})

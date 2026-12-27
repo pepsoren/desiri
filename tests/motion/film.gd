@@ -46,6 +46,7 @@ class Stub extends Node3D:
 	var head := Node3D.new()
 	var view: Node3D
 	func is_reloading() -> bool: return reloading
+	func shoots() -> String: return "bore" if kit.now == Kit.ULTIMATE and hero.key == "ines" else ""
 
 ## A move is a list of [seconds, {what holds during it}]. move: x right, y ahead, 1 is full speed.
 var moves := {
@@ -109,6 +110,8 @@ func _abilities(hero: RefCounted) -> void:
 			for p: Array in run:
 				p[1]["move"] = Vector2(0, 1)
 			moves["runweapon"] = run
+	if hero.key == "ines": # three blasts while she stands braced
+		moves.ult = [[0.3, {}], [1.0, {"slot": Kit.ULTIMATE, "phase": W}], [0.7, {"slot": Kit.ULTIMATE, "phase": A, "shoot": true}], [0.7, {"slot": Kit.ULTIMATE, "phase": A, "shoot": true}], [0.05, {"shoot": true, "slot": Kit.ULTIMATE, "phase": A}], [1.0, {}]]
 	if hero.key == "moda": # the minigun is no ability: what is seen of it, see abilities/moda_minigun.gd
 		var fire := [[0.3, {}], [0.6, {"shown": 1}], [1.2, {"shown": 3, "shoot": true}], [0.8, {}]]
 		moves["fire"] = fire

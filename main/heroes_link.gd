@@ -26,7 +26,7 @@ static func list() -> Array:
 		_padded = extra
 		_list = [
 			_hero("sunday", "Sunday", "front", Vector3(0.47, 0.5, 1.0), [["Clapper", Kit.WEAPON, "sunday-clapper"], ["Ring", Kit.ONE, "sunday-ring"], ["Drop", Kit.TWO, "sunday-drop"], ["Toll", Kit.ULTIMATE, "sunday-toll"]]),
-			_hero("ines", "Ines", "damage", Vector3(0.42, 0.5, 1.0), [["Shot", Kit.WEAPON, "ines-shot"], ["Recall", Kit.ONE, "ines-recall"], ["Reel", Kit.TWO, "ines-reel"], ["Return", Kit.ULTIMATE, "ines-return"]]),
+			_hero("ines", "Ines", "damage", Vector3(0.42, 0.5, 1.0), [["Shot", Kit.WEAPON, "ines-shot"], ["Recall", Kit.ONE, "ines-recall"], ["Reel", Kit.TWO, "ines-reel"], ["Full Bore", Kit.ULTIMATE, "ines-bore"]]),
 			_hero("koshen", "Koshen", "flank", Vector3(0.570, 0.5, 1.0), [["Claws", Kit.WEAPON, "koshen-claws"], ["Rubble", Kit.ALT, "koshen-rubble"], ["Dig", Kit.TWO, "koshen-dig"], ["Listen", Kit.ONE, "koshen-listen"], ["Cave-in", Kit.ULTIMATE, "koshen-cavein"]]),
 			_hero("merjensy", "Merjensy", "support", Vector3(0.585, 0.5, 1.0), [["Beam", Kit.WEAPON, "merjensy-beam"], ["Lamp", Kit.TWO, "merjensy-lamp"], ["Overload", Kit.ONE, "merjensy-overload"], ["Every light", Kit.ULTIMATE, "merjensy-alllights"]]),
 			_hero("morra", "Morra", "support", Vector3(0.50, 0.5, 1.0), [["Bolt", Kit.WEAPON, "morra-bolt"], ["Stake", Kit.ONE, "morra-stake"], ["Ride", Kit.TWO, "morra-ride"], ["Full cloth", Kit.ULTIMATE, "morra-fullsail"]]),

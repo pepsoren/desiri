@@ -53,8 +53,7 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, _eye:
 			for t in Shots.live(p, c.tick):
 				if t.extra & Shots.RECALL:
 					from.append(t.pos)
-					t.extra &= ~(Shots.HANGING | Shots.RECALL) # gone, but the miss is still remembered
-					t.changed = now
+					Shots.spend(t, now)
 			Shots.volley(server, p, c, from, speed, damage, most, slot)
 			server.acted.emit({ability = "recall", player = p.id, tick = c.tick, shots = from.size()})
 		Moment.BREAK:

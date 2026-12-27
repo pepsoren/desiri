@@ -44,7 +44,7 @@ Starting numbers:
 - Hanging shots: a miss stops where it hits, or 30 m out. It glows for 8 s, at most 6 at once.
 - Recall (right click): 0.6 s wind-up, thin lines show each shot's path, then they fly back to where she is. 40 damage each, at most 3 on one person. Walls stop them. 8 s wait.
 - Reel (Q): aim at one of her shots up to 20 m off, 0.35 s wind-up, then she is pulled to it (18 m a second). Uses that shot up. 10 s wait.
-- Everything at once (E, ultimate): every miss since she last died (up to 16) leaves a faint ember. 1.5 s wind-up, all embers light up and hum, she walks at half speed and can't shoot. They fly to her: 30 damage each, at most 5 on one person. Ready after about 150 s.
+- Full Bore (E, ultimate; the designer, 27 Dec): she plants her feet, holds the rifle out in one hand and fires three charged blasts where she aims, the first after 1.0 s, the others 0.7 s apart. 150 damage each, through everybody in the line. A blast that hits nobody hangs like any other miss. Ready after about 150 s.
 - Answers: stay off the lines, put a wall between you and her shot, be waiting where she reels to, or kill her during the wind-up.
 
 ### Morra (support)

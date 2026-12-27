@@ -152,6 +152,11 @@ func _dress() -> void:
 		_look.set_crew(BLUE if friendly else foe_color)
 
 
+## The view of the player at this machine is out of their own eyes for now, see motion/shoulder.gd: what is drawn
+## of them is drawn as for others.
+var outside := false
+
+
 ## The node that draws this hero, null for the plain body and on a headless machine.
 func look_node() -> Node3D:
 	return _look
@@ -160,6 +165,14 @@ func look_node() -> Node3D:
 ## The hero's health, and what an item adds.
 func max_health() -> int:
 	return hero.health + kit.mods.stew()
+
+
+## What a shot of theirs that hits at once is drawn and heard as just now, "" for the plain one. See Ability.shoots.
+func shoots() -> String:
+	var act: int = kit.act() if is_local else track.act
+	var slot := (act & Kit.ACT_SLOT) - 1
+	var a: RefCounted = hero.abilities[slot] if slot >= 0 and slot < hero.abilities.size() else null
+	return a.shoots if a else ""
 
 
 func is_reloading() -> bool:

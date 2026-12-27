@@ -47,7 +47,7 @@ const ALL := {
 	# Ines
 	"ines_shot": [6, "gun", 0.0], "ines_miss": [3, "hit", 0.0],
 	"ines_recall": [1, "warn", 0.0], "ines_line": [2, "hit", 0.0], "ines_volley": [1, "big", -5.0],
-	"ines_reel": [1, "warn", 0.0], "ines_ult": [1, "ult", 0.0], "ines_ult_go": [1, "ult", 0.0], "ines_reload": [1, "step", 0.0],
+	"ines_reel": [1, "warn", 0.0], "ines_bore_charge": [1, "ult", 0.0], "ines_bore": [3, "gun", 0.0], "ines_reload": [1, "step", 0.0],
 	# Koshen
 	"claw_swing": [4, "act", 3.0], "claw_hit": [4, "hit", 3.0],
 	"rubble_lift": [6, "act", 0.0], "rubble_throw": [6, "act", 2.0], "rubble_hit": [4, "hit", 0.0],
@@ -110,7 +110,7 @@ const ALL := {
 }
 ## What others hear is another recording than what is at your own ear: name -> {ending: variants}.
 const VERSIONS := {
-	"shot": {"_near": 4, "_far": 3}, "ines_shot": {"_near": 6, "_far": 4, "_in": 6}, "bolt_fire": {"_near": 6, "_far": 3},
+	"shot": {"_near": 4, "_far": 3}, "ines_shot": {"_near": 6, "_far": 4, "_in": 6}, "ines_bore": {"_near": 3, "_far": 2}, "bolt_fire": {"_near": 6, "_far": 3},
 	"swing": {"_near": 4}, "claw_swing": {"_near": 4},
 	"reva_blade_throw": {"_near": 4},
 	"azza_fire": {"_near": 5},
@@ -118,7 +118,7 @@ const VERSIONS := {
 	"sella_toss": {"_near": 5},
 	"moda_fire_end": {"_near": 3, "_far": 2},
 }
-const GUNS := {"shot": true, "ines_shot": true, "bolt_fire": true, "moda_fire_end": true}
+const GUNS := {"shot": true, "ines_shot": true, "ines_bore": true, "bolt_fire": true, "moda_fire_end": true}
 ## Loops: name -> dB. ui/sound.gd looper() makes them, run() starts them.
 const LOOPS := {
 	"ambient": 8.0, "cart_loop": 0.0, "capture_loop": 0.0, "low_health": 5.0,

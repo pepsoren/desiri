@@ -9,7 +9,7 @@ const Player := preload("res://player/player.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Shots := preload("res://abilities/ines_shots.gd")
 const Recall := preload("res://abilities/ines_recall.gd")
-const Finale := preload("res://abilities/ines_finale.gd")
+const Bore := preload("res://abilities/ines_bore.gd")
 const Toll := preload("res://abilities/toll.gd")
 const Phase := preload("res://abilities/ability.gd").Phase
 
@@ -33,7 +33,7 @@ static func _about(tick: int) -> Array:
 	_anew()
 	if _things_at != tick:
 		_things_at = tick
-		_things = Session.things.all.filter(func(t: Things.Thing) -> bool: return not t.ability is Recall and not t.ability is Finale)
+		_things = Session.things.all.filter(func(t: Things.Thing) -> bool: return not t.ability is Recall)
 	return _things
 
 
@@ -54,9 +54,9 @@ static func _called(tick: int) -> Array:
 			if not q.alive:
 				continue
 			for slot: int in [Kit.ONE, Kit.ULTIMATE]:
-				if q.kit.phase[slot] == Phase.WINDUP:
+				if q.kit.phase[slot] == Phase.WINDUP or q.kit.phase[slot] == Phase.ACTIVE and q.hero.abilities[slot] is Bore:
 					var a: RefCounted = q.hero.abilities[slot]
-					if a is Recall or a is Finale or a is Toll:
+					if a is Recall or a is Bore or a is Toll:
 						_calls.append([q, slot, a])
 	return _calls
 
@@ -105,9 +105,10 @@ static func step(p: Player, c: Command, brain: RefCounted, move: Vector3) -> Vec
 static func _warned(p: Player, c: Command, brain: RefCounted, move: Vector3) -> Vector3:
 	for call: Array in _called(c.tick):
 		var q: Player = call[0]
-		if q.crew == p.crew or q.kit.phase[call[1]] != Phase.WINDUP:
+		var going: bool = q.kit.phase[call[1]] == Phase.ACTIVE
+		if q.crew == p.crew or not going and q.kit.phase[call[1]] != Phase.WINDUP:
 			continue
-		var gone: int = call[2].windup - q.kit.left[call[1]]
+		var gone: int = call[2].windup if going else call[2].windup - q.kit.left[call[1]]
 		if gone < int((10 + p.slot % 4 * 4) * brain.level.notice) or p.protected:
 			continue
 		if call[2] is Toll:
@@ -119,6 +120,9 @@ static func _warned(p: Player, c: Command, brain: RefCounted, move: Vector3) -> 
 				if not brain.nav.blocked(p.global_position + Vector3(0, 0.6, 0), out + Vector3(0, 0.6, 0)):
 					move = off.normalized()
 			continue
+		if call[2] is Bore:
+			move = _off_the_line(p, brain, q, move)
+			continue
 		if q.global_position.distance_to(p.global_position) > 60.0:
 			continue
 		var chest := q.global_position + Vector3(0, Shots.CHEST, 0)
@@ -126,7 +130,7 @@ static func _warned(p: Player, c: Command, brain: RefCounted, move: Vector3) -> 
 		var side := Vector3.ZERO
 		var near := 1.0
 		for t: Things.Thing in Shots.live(q, c.tick):
-			if call[2] is Recall and not t.extra & Shots.RECALL:
+			if not t.extra & Shots.RECALL:
 				continue
 			var on := Geometry3D.get_closest_point_to_segment(mine, t.pos, chest)
 			var off := mine - on
@@ -142,6 +146,18 @@ static func _warned(p: Player, c: Command, brain: RefCounted, move: Vector3) -> 
 				side = -side
 			move = side
 	return move
+
+
+## She has her rifle on them, or nearly: sideways, and on to the same side while she follows.
+static func _off_the_line(p: Player, brain: RefCounted, q: Player, move: Vector3) -> Vector3:
+	var way := Basis.from_euler(Vector3(q.pitch, q.yaw, 0)) * Vector3.FORWARD
+	var to := p.global_position + Vector3(0, 1.0, 0) - q.eye()
+	var along := to.dot(way)
+	if along < 0.0 or (to - way * along).length() > 1.6 or brain.nav.blocked(q.eye(), p.global_position + Vector3(0, 1.4, 0)):
+		return move
+	var side := way.cross(Vector3.UP).normalized() * (1.0 if (p.slot + q.slot) % 2 else -1.0)
+	var at := p.global_position + Vector3(0, 0.6, 0)
+	return -side if brain.nav.blocked(at, at + side * 1.2) else side
 
 
 ## What the other crew has put down that can be shot: steps out of one that is about to burst, and with

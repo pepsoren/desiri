@@ -91,5 +91,9 @@ func _finish() -> void:
 		return
 	result.done = true
 	print("RESULT " + JSON.stringify(result))
-	await get_tree().create_timer(3.0).timeout # the other one is still looking
+	await get_tree().create_timer(3.0).timeout
+	for i in 100: # the other one may be behind on a busy machine and still be looking
+		if not Session.server or multiplayer.get_peers().is_empty():
+			break
+		await get_tree().create_timer(0.1).timeout
 	get_tree().quit()

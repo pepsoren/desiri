@@ -27,7 +27,7 @@ Numbers are in `../../HEROES.md`. This file is the exact rules. Fight simulation
 | Merjensy | Overload flickers for 0.8 s first | Every strong thing needs a warning |
 | Merjensy | Ultimate only sees around lamps and her | "Holds a place", and there is somewhere to run |
 | Morra | Kite is always flying; Ride and Stake are the abilities | She had three abilities |
-| Ines | Recall draws its lines first; ultimate capped per person | So a full life of misses can't delete someone |
+| Ines | Recall draws its lines first; ultimate is three charged blasts (the designer, 27 Dec) | Each one can be seen coming and stepped off |
 
 ## Rules for all four
 - Ultimate charge: 150 s. Each 40 damage or healing done takes 1 s off, at most 30 s off per charge. Dying keeps the charge. Being interrupted during the wind-up (death, Toll) spends half.
@@ -43,9 +43,9 @@ Numbers are in `../../HEROES.md`. This file is the exact rules. Fight simulation
 **Hanging shots**
 - A shot misses if it touches no enemy and no enemy object (lamp, kite, peg, bell). Hitting an object is a hit: it does not hang.
 - It hangs 0.25 m short of where it struck the map, or at 30 m along the line if it struck nothing by then. A shot that hits something past 30 m still hangs at 30 m.
-- Friends don't stop shots. Sunday's Ring destroys a shot: it does not hang, and leaves no ember.
+- Friends don't stop shots. Sunday's Ring destroys a shot: it does not hang.
 - At most 6 hang; a seventh removes the oldest. Each lasts 8 s. They stay where they are even if a door closes or the cart moves.
-- On death every hanging shot and ember disappears, including ones already flying.
+- On death every hanging shot disappears, including ones already flying.
 
 **Recall**
 - At the start of the 0.6 s wind-up, each shot draws a thin line to her chest; lines follow her. At the end they lock. Moving during the wind-up is aiming; an enemy who steps off a locked line is safe.
@@ -58,12 +58,14 @@ Numbers are in `../../HEROES.md`. This file is the exact rules. Fight simulation
 - 18 m/s straight. Her body stops at the first thing it can't pass; then she falls normally. She can shoot while flying. Uses the shot up, even if she is stopped early.
 
 **Ultimate**
-- Embers: the places of misses this life, including faded ones, newest 16. Shooting walls to store them is allowed: it takes time, and the embers are visible up close (dim, within 15 m).
-- 1.5 s wind-up, half speed, no shooting. Then all fly at 30 m/s to where she is when the wind-up ends. Walls stop them. At most 5 hits on one person (150), so it cannot kill a healthy person alone.
+- Full Bore (the designer, 27 Dec; it was: every miss of this life flies back at once). She plants her feet: no walking, no jumping, she can turn and aim. Three blasts go off by themselves along her aim: the first after 1.0 s, the others 0.7 s apart.
+- 150 each, 0.35 m wide to each side of the line, through people and what they have put up; stopped by a wall, the cart, a bell, a screen or a Ring. One that meets nobody hangs like any other miss: Recall and Reel can use it.
+- Staggered while the first charges: half the charge is lost. Later: what has not gone off is lost. The rifle fires again 0.4 s after the last.
+- Seen: the rifle stands on end in her right hand, then comes down to arm's length; light winds up round her; from then on a dashed line shows where the blast will go. She sees it from behind her own left shoulder (motion/shoulder.gd). Shots are judged from her eyes all the same, and the crosshair lies on what they meet.
 
-**Seen and heard:** hanging shots glow pink-white to everyone, through fog but not walls. A miss makes a soft chime at its spot. Recall: rising glass note from her and from each shot (25 m). Ultimate: a hum heard by everyone within 40 m.
-**Predict:** her own hanging shot appears at once; remove it if the server says it hit. Reel movement. **Server:** shot positions, recall paths and hits, the ember list.
-**Bot:** shoot from 12 to 30 m. After 2 or more misses, step sideways until a line from a shot to her crosses an enemy, then Recall. Reel to a shot when a melee enemy is within 5 m, preferring the farthest and highest. Ultimate when 8 or more embers have clear lines to 2 or more enemies, from behind cover.
+**Seen and heard:** hanging shots glow pink-white to everyone, through fog but not walls. A miss makes a soft chime at its spot. Recall: rising glass note from her and from each shot (25 m). Ultimate: a rising creak and a clack just before each blast, heard by everyone within 40 m.
+**Predict:** her own hanging shot appears at once; remove it if the server says it hit. Reel movement. **Server:** shot positions, recall paths and hits, all three blasts.
+**Bot:** shoot from 12 to 30 m. After 2 or more misses, step sideways until a line from a shot to her crosses an enemy, then Recall. Reel to a shot when a melee enemy is within 5 m, preferring the farthest and highest. Ultimate with two or more enemies in sight (one if the crew goes all in), none of them close, above 45% health.
 
 ## Morra
 **The kite**
@@ -214,7 +216,7 @@ Short web searches, so "nothing found" is not proof.
 
 | Ours | Closest | What makes ours different |
 |---|---|---|
-| Ines | Xayah (League of Legends, not a shooter): leaves feathers and calls them back through enemies. This is the nearest thing to Recall, and it is close. | Only misses stay, in first person and in mid-air; lines warn first; she can pull herself to one; the ultimate remembers her whole life |
+| Ines | Xayah (League of Legends, not a shooter): leaves feathers and calls them back through enemies. This is the nearest thing to Recall, and it is close. | Only misses stay, in first person and in mid-air; lines warn first; she can pull herself to one |
 | Merjensy | Illari's healing pylon (Overwatch), Grohk's healing totem (Paladins): a post you can shoot that heals | Three of them, they show enemies, her beam feeds one, one can be burst, and the count hangs on her body |
 | Koshen | Symmetra's teleporter (Overwatch) for the linked pair; Venture (Overwatch) and Mo & Krill (Deadlock) for digging | Venture and Mo & Krill dig to move themselves; ours leaves a two-way route enemies can use too, and hears footsteps that standing still hides |
 | Morra | No kite healer found. Nearest idea: Lúcio's aura (Overwatch), healing that moves with you | A separate thing in the sky that lags behind, can be shot, pegged down, climbed, and shrinks under roofs |

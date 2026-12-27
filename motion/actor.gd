@@ -19,6 +19,7 @@ var figure: Figure
 var ending := 0 ## 1: their crew has won and they show it, -1: lost
 
 var _own := false
+var stand_in := false ## Set before it is added: the whole figure of the player at this machine, for when their view is out of their eyes.
 var _rim := Desiri.FRIEND
 var _clip := -1 # the ability whose move plays, on after its end until the body has settled
 var _t := 0.0 # seconds into it, from the start of its wind-up
@@ -38,7 +39,7 @@ var _aloft := 0.0
 ## `hero`: key. Own arms hang under the head; the whole figure stands in the world by itself, so that
 ## it can lie where it fell.
 func _make(hero: String) -> void:
-	_own = player.is_local
+	_own = player.is_local and not stand_in
 	figure = Figure.make(hero, _own)
 	figure.player = player
 	if _own:
@@ -76,14 +77,15 @@ func _on_hurt(damage: int) -> void:
 
 ## The byte everyone may see about them, see Kit.act().
 func _act() -> int:
-	var from: Variant = player.get("kit") if _own else player.get("track")
+	var mine := _own or stand_in
+	var from: Variant = player.get("kit") if mine else player.get("track")
 	if from == null:
 		return 0
-	return from.act() if _own else from.act
+	return from.act() if mine else from.act
 
 
 func _is_alive() -> bool:
-	if _own:
+	if _own or stand_in:
 		return player.alive
 	var track: Variant = player.get("track")
 	return track.alive if track != null else player.alive

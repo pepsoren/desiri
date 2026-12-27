@@ -7,7 +7,7 @@ const Kit := preload("res://abilities/kit.gd")
 const Shots := preload("res://abilities/ines_shots.gd")
 const Recall := preload("res://abilities/ines_recall.gd")
 const Reel := preload("res://abilities/ines_reel.gd")
-const Finale := preload("res://abilities/ines_finale.gd")
+const Bore := preload("res://abilities/ines_bore.gd")
 
 const SPREAD_MOVING := 1.5 # degrees; none while she stands
 const STANDING := 0.5 # metres a second: slower than this is standing
@@ -37,7 +37,7 @@ static func make() -> Hero:
 
 	h.abilities[Kit.ONE] = Recall.new()
 	h.abilities[Kit.TWO] = Reel.new()
-	h.abilities[Kit.ULTIMATE] = Finale.new()
+	h.abilities[Kit.ULTIMATE] = Bore.new()
 	return h
 
 
@@ -60,6 +60,7 @@ func on_own_shot(_session: Node, p: Node, c: RefCounted, from: Vector3, directio
 
 func server_tick(server: RefCounted, p: Node) -> void:
 	Shots.fly(server, p)
+	Shots.fade(p, server.now())
 
 
 func on_death(server: RefCounted, p: Node) -> void:

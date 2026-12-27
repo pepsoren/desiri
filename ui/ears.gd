@@ -26,7 +26,7 @@ const Phase := Ability.Phase
 
 const USUAL := ["swing", "alt", "ring_windup", "bell_throw", "move", "toll_windup"] # for an ability that names none
 ## What is heard as a wind-up lands, by the sound of the wind-up.
-const LANDS := {"ride_windup": "ride_up", "every_light_buzz": "every_light_on", "ines_recall": "ines_volley", "ines_ult": "ines_ult_go",
+const LANDS := {"ride_windup": "ride_up", "every_light_buzz": "every_light_on", "ines_recall": "ines_volley",
 		"moda_shotgun_wind": "moda_shotgun", "moda_wall_slam": "moda_wall_up", "moda_rally_roar": "moda_rally_on"}
 ## Heard in place of a sound that has no file yet: a warning that is missed is worse than a borrowed one.
 const STAND_IN := {}
@@ -182,7 +182,7 @@ static func _mouth(p: Player) -> Vector3:
 
 static func _name(a: Ability) -> String:
 	if a.sound == "none":
-		return "ines_recall" if a.slot == Kit.ONE else "ines_ult"
+		return "ines_recall"
 	return a.sound if a.sound else USUAL[a.slot]
 
 
@@ -206,6 +206,9 @@ func _listen(p: Player) -> void:
 		if s.sound: # it was winding up, and no longer is
 			if not a or a != s.ability or phase != Phase.WINDUP:
 				_ended(p, s, a == s.ability)
+		var held: Ability = p.hero.abilities[(was & Kit.ACT_SLOT) - 1] if (was & Kit.ACT_SLOT) in range(1, Kit.SLOTS + 1) else null
+		if held and held.braced and (was & Kit.ACT_PHASE) >> 3 == Phase.ACTIVE: # it charged on, and is over or was stopped
+			sound.cut(held.sound, p.slot)
 		if a and phase == Phase.WINDUP:
 			s.sound = _name(a)
 			s.ability = a

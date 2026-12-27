@@ -29,7 +29,7 @@ const TEXTS := {
 		Kit.WEAPON: "{damage} damage at any distance. A shot that misses stays hanging in the air for {LIFE} s.",
 		Kit.ONE: "Your hanging shots fly back to you, through anyone in the way. {damage} damage each.",
 		Kit.TWO: "Aim at one of your hanging shots to be pulled to it. You swing on past it the way you look.",
-		Kit.ULTIMATE: "Every shot you missed in this life flies back at once. {damage} damage each, up to {most} hits on one enemy."},
+		Kit.ULTIMATE: "Plant your feet and fire {SHOTS} huge blasts, one after the other. {damage} damage each, through everyone in line."},
 	"koshen": {
 		Kit.WEAPON: "Rip everyone right in front of you. {damage} damage.",
 		Kit.ALT: "Throw a lump of stone in an arc. {damage} damage, less from far away.",

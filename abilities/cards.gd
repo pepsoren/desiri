@@ -25,7 +25,7 @@ const ALL := {
 		{key = "fast_hands", title = "Fast Hands", icon = "ines-shot", text = "Reload %s faster", step = 3.0, unit = "%"},
 		{key = "slow_glow", title = "Slow Glow", icon = "ines-shot", text = "Misses hang %s longer", step = 0.6, unit = " s"},
 		{key = "quick_recall", title = "Quick Recall", icon = "ines-recall", text = "Recall is back %s sooner", step = 0.2, unit = " s", wait = 2},
-		{key = "old_debts", title = "Old Debts", icon = "ines-recall", text = "Each Recall hit charges Return by %s", step = 0.2, unit = " s"},
+		{key = "old_debts", title = "Old Debts", icon = "ines-recall", text = "Each Recall hit charges Full Bore by %s", step = 0.2, unit = " s"},
 		{key = "quick_reel", title = "Quick Reel", icon = "ines-reel", text = "Reel is back %s sooner", step = 0.25, unit = " s", wait = 3},
 		{key = "long_reel", title = "Long Reel", icon = "ines-reel", text = "Reel reaches %s further", step = 1.0, unit = " m"},
 		{key = "loaded_reel", title = "Loaded Reel", icon = "ines-reel", text = "Reel loads %s", step = 1.0, unit = " more"},

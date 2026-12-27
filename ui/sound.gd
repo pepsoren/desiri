@@ -40,10 +40,10 @@ const LET_GO := 45.0 # dB a second back up
 const TOLD := ["azza_frost_step", "claim", "seen_through", "staggered", "kill", "ult_ready", "held"] # what you must know about yourself
 const FEEDBACK := ["hit", "hit_big", "kill", "ult_ready", "staggered"] # never pushed back by anything, no room on it
 const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "moda_shotgun", "moda_wall_up", "overload_start", "reva_dash", "reva_bump", "reva_rush", "reva_unseen_windup", "azza_fire_hit", "azza_frost_creep", "azza_drain_hit", "sella_harvest", "sella_mushroom_up", "sella_bounce"]
-const OWN_ULT := ["toll_windup", "toll", "ines_ult", "ines_ult_go", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on", "azza_black_windup", "azza_black", "sella_seed_windup", "sella_seed_open"]
+const OWN_ULT := ["toll_windup", "toll", "ines_bore_charge", "ines_bore", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on", "azza_black_windup", "azza_black", "sella_seed_windup", "sella_seed_open"]
 ## What you do and what is done to you, on top of the same sound from somebody else, dB.
 const YOURS := {"moda_spin_up": -3.0, "moda_spin_down": -3.0, "moda_shotgun": 2.0, "moda_wall_up": 3.0, "moda_rally_roar": 3.0, "moda_rally_on": 3.0, "shot": 1.5, "ines_shot": 2.5, "bolt_fire": 1.5, "ines_reload": -5.0, "reload": -4.0, "empty": -5.0, "hurt": -2.0, "down": 5.0, "ult_ready": 4.0, "staggered": 4.0, "seen_through": 6.5, "hit": 3.0,
-		"swing": 6.0, "swing_hit": 6.0, "claw_swing": 5.0, "claw_hit": 5.0, "bell_throw": 3.0, "bell_land": 4.0, "ring_windup": 1.0, "ring_up": 4.0, "rubble_throw": 3.0, "toll_windup": 3.0, "toll": 3.0, "ines_ult": 3.0, "ines_ult_go": 3.0,
+		"swing": 6.0, "swing_hit": 6.0, "claw_swing": 5.0, "claw_hit": 5.0, "bell_throw": 3.0, "bell_land": 4.0, "ring_windup": 1.0, "ring_up": 4.0, "rubble_throw": 3.0, "toll_windup": 3.0, "toll": 3.0, "ines_bore_charge": 3.0, "ines_bore": 4.0,
 		"cave_start": 3.0, "cave_drop": 3.0, "every_light_buzz": 3.0, "every_light_on": 3.0, "sail_crack": 3.0, "sail_open": 3.0,
 		"reva_blade_throw": 6.5, "reva_blade_catch": 2.0, "reva_dash": 3.0, "reva_bump": 4.0, "reva_rush": 2.0, "reva_unseen_windup": 1.0, "reva_unseen_end": 2.0,
 		"azza_fire_draw": 0.0, "azza_fire": 2.5, "azza_drain_windup": 3.0, "azza_drain": 3.0, "azza_drain_back": 3.0, "azza_black_windup": 3.0, "azza_black": 3.0,
@@ -253,7 +253,7 @@ func heard(sound: String, at: Vector3, db := 0.0, everywhere := false, who := -1
 func gun(p: Node, from: Vector3) -> void:
 	if p.hero.key == "moda": # ui/ears.gd: one sound that goes on, and pellets that are one blast
 		return
-	var sound: String = "ines_shot" if p.hero.key == "ines" else "shot"
+	var sound: String = "ines_bore" if p.shoots() == "bore" else "ines_shot" if p.hero.key == "ines" else "shot"
 	if p == Session.local:
 		play(sound)
 	else:

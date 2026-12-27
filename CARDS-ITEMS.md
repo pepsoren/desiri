@@ -46,7 +46,7 @@ Weapon and ability are the two halves of every hero: the shot, swing, blade, bea
 
 | What | Never more than | Why |
 |---|---|---|
-| Damage: Whetstone or Fuse, with Chalk and Matches | +19% | Finale's five shots (150, so 179) still do not one-shot 180 health, and no kill is ever more than twice as fast |
+| Damage: Whetstone or Fuse, with Chalk and Matches | +19% | one blast of Full Bore (150, so 179) still does not one-shot 180 health, and no kill is ever more than twice as fast |
 | Armour: Tin plate or Thick coat, with Tourniquet | -30% | Somebody nearly down must still go down |
 | Attack speed: Oil can with Moda's roar | +35% | Past that a swing stops being something you can read and answer |
 | Waits: Old watch with cards | -25% | As before |

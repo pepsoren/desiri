@@ -52,6 +52,7 @@ across her. Under the seed head she hangs like a clock's weight: she lags behind
 | `motion/mover.gd` | the body over them, head, arms, weapon, far and unseen ones less often, falling down dead |
 | `motion/own.gd` | your own arms: how they lag, bob, sink on landing, kick |
 | `motion/eyes.gd` | the camera's part in a move: a lean, a knock, a wider view, less with shake turned down |
+| `motion/shoulder.gd` | your view steps out behind your own left shoulder (Ines's ultimate): a second, whole figure of you is shown then |
 | `motion/idles.gd` | what your own hands do when nothing happens for a while |
 | `motion/springs.gd` | springs, all that hangs, Sunday's chain |
 | `motion/actor.gd` | what bodies share: which move plays, blows, small gestures, dying, the end of a match |

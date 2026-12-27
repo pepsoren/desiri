@@ -164,7 +164,7 @@ func _answers(heroes: Array) -> void:
 
 ## The big single hits of abilities: none of them may become a kill from full by items.
 func _abilities(heroes: Array) -> void:
-	var list := [["ines", "Recall", 40], ["ines", "Finale (5 hits)", 150], ["azza", "Blackfire middle", Blackfire.MIDDLE], ["azza", "Drain", Drain.DAMAGE],
+	var list := [["ines", "Recall", 40], ["ines", "Full Bore", 150], ["azza", "Blackfire middle", Blackfire.MIDDLE], ["azza", "Drain", Drain.DAMAGE],
 			["koshen", "Cave-in", 100], ["merjensy", "Overload", 90], ["sella", "all pops at once", Pod.ALL_MOST]]
 	var made: Array = []
 	var full := {"fuse": 3, "chalk": 3, "matches": 3}

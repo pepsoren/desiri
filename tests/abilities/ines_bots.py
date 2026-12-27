@@ -37,8 +37,8 @@ def report():
     print(f"{len(rs)} runs, {sum(r['rounds'] for r in rs)} rounds, {ticks / 3600:.0f} minutes, {sum(r['tick_usec'] * r['ticks'] for r in rs) / ticks / 1000:.2f} ms per tick")
     print(f"  longest somebody stood still by accident {max(r['still'] for r in rs):.1f} s")
     print("  uses: " + ", ".join(f"{k} {v} ({v / m:.2f} a minute alive)" for k, v in uses.items()))
-    print(f"  rifle {s('hits')} of {s('shots')} hit ({100 * s('hits') / max(1, s('shots')):.0f}%), {s('sent')} shots sent back, {s('recall_hits')} recalled hits, {s('final_hits')} called hits")
-    print(f"  Ines: {s('kills') / m:.2f} kills and {s('deaths') / m:.2f} deaths a minute alive; most hanging {max(r['ines']['most_hanging'] for r in rs)}, embers {max(r['ines']['most_embers'] for r in rs)}")
+    print(f"  rifle {s('hits')} of {s('shots')} hit ({100 * s('hits') / max(1, s('shots')):.0f}%), {s('sent')} shots sent back, {s('recall_hits')} reblast hits, {s('final_hits')} blast hits")
+    print(f"  Ines: {s('kills') / m:.2f} kills and {s('deaths') / m:.2f} deaths a minute alive; most hanging {max(r['ines']['most_hanging'] for r in rs)}")
 
 
 if sys.argv[1] == "sum":

@@ -1,10 +1,9 @@
 extends RefCounted
-## Ines's hanging shots, her embers and the shots that fly back. Used by the server, which decides, and by
+## Ines's hanging shots and the shots that fly back. Used by the server, which decides, and by
 ## the owner's machine, which shows its own misses at once and guesses what it may Reel to or Recall.
 ##
-## Every miss is a Thing, a MARK where it stopped. While HANGING it glows and can be used; after that it
-## is only an ember, until she dies, the ultimate takes it or sixteen newer ones push it out. A mark is
-## known by the command that fired it (`born`), which is the same on both machines.
+## Every miss is a Thing, a MARK where it stopped. While HANGING it glows and can be used; then it is gone.
+## A mark is known by the command that fired it (`born`), which is the same on both machines.
 
 const Gun := preload("res://player/gun.gd")
 const Ground := preload("res://abilities/ground.gd")
@@ -28,7 +27,7 @@ const SHORT := 0.25 # metres it hangs short of the map
 const FAR := 30.0 # and never further along its line than this
 const LIFE := 480 # ticks it hangs, 8 s, and see life()
 const MOST_HANGING := 6
-const MOST_EMBERS := 16
+const LATE := 60 # ticks a mark is kept after its time, for commands that arrive late
 const FOREVER := 1 << 20 # ticks: a mark goes only when something takes it
 const CHEST := 1.17 # metres above her feet: what the lines go to
 const MARK_SLOT := Kit.ONE # whose Things the marks are
@@ -42,7 +41,7 @@ class Memo:
 	var reel := -1 # born tick of the shot the winding-up Reel goes to
 	var reel_to := Vector3.INF # where her feet go for it
 	var flown: Array = [] # positions of what took off in the last step
-	var events: Array = [] # owner's machine: [{tick, at}] misses and [{tick, keys, ember}] uses
+	var events: Array = [] # owner's machine: [{tick, at}] misses and [{tick, keys}] uses
 	var flights: Array = [] # owner's machine, for drawing: {from, to, start, speed, stop}
 	var air: Array = [] # server: the shots in flight
 
@@ -78,7 +77,7 @@ static func _longer(p: Node) -> int:
 	return p.kit.mods.card_ticks("slow_glow") / LONGER_STEP
 
 
-## Her misses as of command `tick`, oldest first: [{at, born, hanging}], the newest MOST_EMBERS.
+## Her misses as of command `tick`, oldest first: [{at, born, hanging}].
 ## On the owner's own machine what it has done since the last word from the server is added.
 static func marks(p: Node, tick: int) -> Array:
 	var out := []
@@ -93,14 +92,10 @@ static func marks(p: Node, tick: int) -> Array:
 					out.append({"at": e.at, "born": e.tick, "hanging": true, "life": LIFE + _longer(p) * LONGER_STEP})
 					_trim(out, e.tick)
 			else:
-				for s: Dictionary in out:
-					if s.born in e.keys:
-						s.hanging = false
-				if e.ember:
-					out = out.filter(func(s: Dictionary) -> bool: return not s.born in e.keys)
+				out = out.filter(func(s: Dictionary) -> bool: return not s.born in e.keys)
 	for s: Dictionary in out:
 		s.hanging = s.hanging and tick >= s.born and tick - s.born < s.life
-	return out.slice(-MOST_EMBERS)
+	return out
 
 
 ## Only the newest six hang.
@@ -134,7 +129,7 @@ static func barred(at: Vector3) -> bool:
 	return MapData.kept(at, SPAWN_X) and (MapData.terrain != null or absf(at.x) < SPAWN_X or absf(at.z) < SPAWN_Z)
 
 
-## Server: hangs a miss there. Of more than six the oldest stops hanging, of more than sixteen it goes.
+## Server: hangs a miss there. Of more than six the oldest goes.
 static func add_mark(server: RefCounted, p: Node, born: int, at: Vector3) -> void:
 	var now: int = server.now()
 	var mark: Things.Thing = p.things.add(p, MARK_SLOT, at, now, born, born + FOREVER)
@@ -143,14 +138,28 @@ static func add_mark(server: RefCounted, p: Node, born: int, at: Vector3) -> voi
 	var n := 0
 	for i in range(all.size() - 1, -1, -1):
 		var t: Things.Thing = all[i]
-		if all.size() - i > MOST_EMBERS:
-			t.gone = now
-			t.changed = now
-		elif t.extra & HANGING and born - t.lands < life(t):
+		if t.extra & HANGING and born - t.lands < life(t):
 			n += 1
 			if n > MOST_HANGING:
-				t.extra &= ~HANGING
-				t.changed = now
+				if t.extra & RECALL: # it is on its way out by itself
+					t.extra &= ~HANGING
+					t.changed = now
+				else:
+					spend(t, now)
+
+
+## Server: this mark is used up or over.
+static func spend(t: Things.Thing, now: int) -> void:
+	t.extra &= ~(HANGING | RECALL)
+	t.gone = now
+	t.changed = now
+
+
+## Server, every tick: what has hung its time goes, unless a Recall is drawing its line.
+static func fade(p: Node, now: int) -> void:
+	for t: Things.Thing in live(p, now):
+		if now - t.lands > life(t) + LATE and not t.extra & RECALL:
+			spend(t, now)
 
 
 ## The owner's machine: the same, as a guess, until the server has run that command.
@@ -158,10 +167,10 @@ static func predict(p: Node, born: int, at: Vector3) -> void:
 	_note(p, {"tick": born, "at": Wire.round_pos(at)})
 
 
-## The owner's machine: these shots are used from command `tick` on. `ember`: their embers too.
-static func used(p: Node, tick: int, keys: Array, ember := false) -> void:
+## The owner's machine: these shots are used from command `tick` on.
+static func used(p: Node, tick: int, keys: Array) -> void:
 	if p.is_local and Session.client:
-		_note(p, {"tick": tick, "keys": keys.duplicate(), "ember": ember})
+		_note(p, {"tick": tick, "keys": keys.duplicate()})
 
 
 static func _note(p: Node, event: Dictionary) -> void:

@@ -69,6 +69,18 @@ func _strip(title: String, ticks: Array) -> void:
 	print("strip ", title)
 
 
+## A clip: pictures as fast as they can be kept, each named after the tick it was taken at.
+func _film(title: String, ticks: int) -> void:
+	var start := NetworkTime.tick
+	var last := -2
+	while last < ticks:
+		await RenderingServer.frame_post_draw
+		if NetworkTime.tick - start >= last + 2:
+			last = NetworkTime.tick - start
+			_kept.append(["%s_%03d" % [title, last], screen.get_texture().get_image()])
+	print("film ", title)
+
+
 func _wants(title: String) -> bool:
 	return only == "" or title.contains(only)
 
@@ -137,20 +149,30 @@ func ines() -> void:
 		await _shot("ines_own_reel_000")
 		await _press(me, Command.ABILITY_2)
 		await _strip("ines_own_reel", [12, 26, 34, 44])
-	if _wants("finale"):
-		for own: bool in [true, false]:
-			var who: Player = me if own else foes[0]
-			await _reset(S if own else "sunday", FIELD if own else FIELD + Vector3(4, 0, 6))
-			if not own:
-				aims[me.id] = FIELD + Vector3(0, 1.0, -2)
-				_seat(who, S, Vector3(-1, 0, 0), Vector3(-1, 1.4, -8))
-			for i in 3:
-				aims[who.id] = FIELD + Vector3(-6 + i * 4.4, 1.6 + 0.7 * (i % 2), -9)
-				await _ticks(8)
-				await _press(who, Command.FIRE)
-				await _ticks(44)
+	if only == "film":
+		await _reset(S)
+		_seat(foes[1], "sunday", Vector3(0.3, 0, -9), Vector3(0, 1.4, 0))
+		_seat(foes[2], "koshen", Vector3(1.4, 0, -13), Vector3(0, 1.4, 0))
+		aims[me.id] = FIELD + Vector3(0.3, 1.3, -9)
+		await _ticks(30)
+		await _press(me, Command.ULTIMATE)
+		await _film("ines_film", 200)
+	if _wants("bore") or only.begins_with("bore_"):
+		for from: String in ["own", "seen", "faced", "close"]:
+			if only.begins_with("bore_") and only != "bore_" + from:
+				continue
+			var who: Player = me if from == "own" else foes[0]
+			await _reset(S if from == "own" else "sunday", FIELD + {own = Vector3.ZERO, seen = Vector3(4, 0, 6), faced = Vector3(1.2, 0, -9), close = Vector3(1.6, 0, -2.6)}[from])
+			if from == "own":
+				_seat(foes[1], "sunday", Vector3(0.3, 0, -7), Vector3(0, 1.4, 0))
+				_seat(foes[2], "koshen", Vector3(0.6, 0, -11), Vector3(0, 1.4, 0))
+				aims[me.id] = FIELD + Vector3(0.4, 1.3, -9)
+			else:
+				aims[me.id] = FIELD + ({seen = Vector3(0, 1.0, -2), faced = Vector3(0, 1.3, 0), close = Vector3(-0.8, 1.2, -0.3)}[from])
+				_seat(who, S, Vector3(-1, 0, 0), Vector3(-1, 1.4, -8) if from != "faced" else Vector3(0.7, 1.4, -9))
+			await _ticks(20)
 			await _press(who, Command.ULTIMATE)
-			await _strip("ines_%s_finale" % ("own" if own else "seen"), [20, 60, 86, 94, 100, 110])
+			await _strip("ines_%s_bore" % from, [5, 11, 18, 26, 34, 44, 56, 61, 63, 66, 74, 98, 104, 148, 158, 172] if from == "own" else [16, 26, 40, 56, 61, 63, 66, 98])
 
 
 func merjensy() -> void:

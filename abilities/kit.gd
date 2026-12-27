@@ -174,6 +174,9 @@ func _advance(p: Node, c: Command, slot: int) -> void:
 	var a: Ability = hero.abilities[slot]
 	left[slot] -= 1
 	if left[slot] > 0 and not (phase[slot] == Phase.ACTIVE and a.over(p, c)):
+		if phase[slot] == Phase.ACTIVE and a.beats(left[slot]):
+			moments.append([slot, Moment.BEAT])
+			a.predicted(p, c, Moment.BEAT)
 		return
 	match phase[slot]:
 		Phase.WINDUP:
@@ -377,10 +380,10 @@ func pace() -> float:
 	return out
 
 
-## False while something that needs both hands winds up.
+## False while something that needs both hands winds up or goes on.
 func can_fire() -> bool:
 	for slot: int in hero.used:
-		if phase[slot] == Phase.WINDUP and hero.abilities[slot].windup_holds_fire:
+		if phase[slot] == Phase.WINDUP and hero.abilities[slot].windup_holds_fire or phase[slot] == Phase.ACTIVE and hero.abilities[slot].braced:
 			return false
 	# nor on the very tick it lets go: the abilities act after the gun on the server, before it at home
 	return not moments.any(func(m: Array) -> bool: return m[1] == Moment.LAND and hero.abilities[m[0]].windup_holds_fire)
@@ -428,7 +431,7 @@ func holes_take() -> bool:
 	if hole_rest > 0 or status[HELD] > 0 or under > 0:
 		return false
 	for slot: int in hero.used:
-		if phase[slot] == Phase.WINDUP and not _weapon(slot):
+		if phase[slot] == Phase.WINDUP and not _weapon(slot) or phase[slot] == Phase.ACTIVE and hero.abilities[slot].braced:
 			return false
 	return true
 

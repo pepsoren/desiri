@@ -7,11 +7,13 @@ extends "res://tests/abilities/rules_test.gd"
 const Shots := preload("res://abilities/ines_shots.gd")
 const Things := preload("res://abilities/things.gd")
 const Gun := preload("res://player/gun.gd")
+const Shoulder := preload("res://motion/shoulder.gd")
 
 const EYE := 1.62
 const RECALL_WINDUP := 36
 const REEL_WINDUP := 21
-const ULT_WINDUP := 90
+const Bore := preload("res://abilities/ines_bore.gd")
+const ULT := Bore.FIRST + 2 * Bore.NEXT # ticks from the press to the third blast
 
 var INES := -1
 var _born := 0
@@ -40,7 +42,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	map.doors_open = true
 	INES = Heroes.find("ines")
-	var parts := ["numbers", "miss", "hang", "death", "recall", "stops", "reel", "ultimate", "charge", "refuse", "mirror", "bot"]
+	var parts := ["numbers", "miss", "hang", "death", "recall", "stops", "reel", "ultimate", "charge", "refuse", "mirror", "bot", "behind"]
 	var only := OS.get_cmdline_user_args()
 	for part: String in parts:
 		if only and part not in only:
@@ -247,7 +249,7 @@ func _miss() -> void:
 	tap(sunday, Command.ABILITY_1)
 	run(40)
 	shoot(s, sunday.center())
-	check(sunday.kit.shield() > 0 and marks(s).is_empty() and sunday.health == 350, "Sunday's Ring destroys a shot: it does not hang, and leaves no ember")
+	check(sunday.kit.shield() > 0 and marks(s).is_empty() and sunday.health == 350, "Sunday's Ring destroys a shot: it does not hang")
 	# rooms
 	fresh()
 	var inside := Vector3(-79, 1.0, 0)
@@ -274,7 +276,7 @@ func _hang() -> void:
 		var at := YARD + Vector3(-3 + i, 0, -7)
 		spots.append(at)
 		shoot(s, at)
-	check(hanging(s).size() == 6 and marks(s).size() == 7, "at most 6 hang")
+	check(hanging(s).size() == 6 and marks(s).size() == 6, "at most 6 hang")
 	var still := func(at: Vector3) -> bool: return hanging(s).any(func(h: Dictionary) -> bool: return h.at.distance_to(at) < 0.45)
 	check(not still.call(spots[0]) and still.call(spots[1]) and still.call(spots[6]), "a seventh removes the oldest")
 	fresh()
@@ -285,7 +287,10 @@ func _hang() -> void:
 	run(born + 479 - tick)
 	check(hanging(s).size() == 1, "it still hangs after 7.98 s")
 	run(1)
-	check(hanging(s).is_empty() and marks(s).size() == 1, "and not after 8 s; its place is still remembered")
+	check(hanging(s).is_empty(), "and not after 8 s")
+	run(Shots.LATE + 2)
+	check(marks(s).is_empty(), "and nothing of it is remembered")
+	shoot(s, YARD + Vector3(0, 0, -7))
 	var was: Vector3 = marks(s)[0].pos
 	map.doors_open = false
 	run(30)
@@ -302,7 +307,7 @@ func _death() -> void:
 		shoot(s, YARD + Vector3(-2 + i * 2, 0, -7))
 	Session.server.damage(s, 999)
 	run(2)
-	check(marks(s).is_empty() and hanging(s).is_empty(), "on death every hanging shot and ember disappears")
+	check(marks(s).is_empty() and hanging(s).is_empty(), "on death every hanging shot disappears")
 	# already flying
 	fresh()
 	s = ines(0, YARD)
@@ -349,7 +354,8 @@ func _recall() -> void:
 	run(40)
 	check(a.health == 160 and b.health == 160 and off.health == 200, "40 damage, through enemies, each once")
 	check(hanging(s).is_empty(), "recalled shots are gone")
-	check(marks(s).size() == 1, "(its place is still an ember)")
+	run(Shots.LATE)
+	check(marks(s).is_empty(), "(and nothing is left of it)")
 	# speed
 	fresh()
 	s = ines(0, YARD)
@@ -662,117 +668,258 @@ func _reel() -> void:
 
 # ---- everything at once
 
-func _ultimate() -> void:
-	var s := ines(0, YARD)
-	run(3)
-	for i in 18:
-		hang(s, YARD + Vector3(-9 + i, 1.0, -9), 100)
-	check(marks(s).size() == 16 and hanging(s).size() == 6, "embers: the newest 16 places")
-	# faded ones count, from real shots
-	fresh()
-	s = ines(0, YARD)
-	run(3)
-	shoot(s, YARD + Vector3(0, 0, -7))
-	run(600)
+func bores() -> Array:
+	return acted.filter(func(x: Dictionary) -> bool: return x.ability == "bore")
+
+
+## Full Bore from the yard towards `to`, the whole of it.
+func bore(s: Player, to: Vector3) -> void:
 	full(s)
-	check(hanging(s).is_empty() and s.kit.can_use(Kit.ULTIMATE), "faded ones are still embers")
-	var a := someone(1, YARD + Vector3(0, 0, -4))
-	run(3)
+	aims[s.id] = to
 	acted.clear()
 	windup(s, Command.ULTIMATE)
-	run(ULT_WINDUP - 2)
-	check(acted.is_empty() and s.kit.phase[Kit.ULTIMATE] == Phase.WINDUP, "1.5 s of wind-up")
+	run(ULT + 3)
+
+
+func _ultimate() -> void:
+	var eye := YARD + Vector3(0, EYE, 0)
+	check(Bore.SHOTS == 3 and Bore.FIRST == 60 and Bore.NEXT == 42, "three blasts: the first charges 1.0 s, the others 0.7 s each")
+	# when, and how much
+	var s := ines(0, YARD)
+	var a := someone(1, YARD + Vector3(0, 0, -10))
 	run(3)
-	check(acted.size() == 1 and acted[0].ability == "finale" and acted[0].shots == 1, "then they fly")
-	run(40)
-	check(a.health == 170, "30 damage (%d)" % a.health)
-	check(marks(s).is_empty() and s.kit.charge < 100, "and are spent")
-	# half speed, no shooting
-	fresh()
-	s = ines(0, YARD)
-	run(3)
-	hang(s, YARD + Vector3(0, 1.0, -9))
+	check(s.hero.abilities[Kit.ULTIMATE].cost == 9000, "150 s of charge")
 	full(s)
-	keys[s.id] = Command.FORWARD
-	aims[s.id] = YARD + Vector3(100, EYE, 0)
-	run(30)
-	var from := s.global_position
-	run(30)
-	var walk := s.global_position.distance_to(from) * 2.0
-	keys[s.id] = Command.FORWARD | Command.ULTIMATE
-	run(1)
-	keys[s.id] = Command.FORWARD | Command.FIRE
-	run(20)
-	from = s.global_position
-	run(30)
-	var slow := s.global_position.distance_to(from) * 2.0
-	check(near(slow / walk, 0.5, 0.05), "half speed while it winds up (%.1f of %.1f m/s)" % [slow, walk])
-	check(s.ammo == 6, "and no shooting")
-	run(ULT_WINDUP - 52) # to the tick it lets go
-	var before_shot := s.ammo
-	run(1)
-	check(before_shot == 6 and s.ammo == 6, "not even on the tick it lets go")
-	keys[s.id] = 0
-	run(60)
-	# to where she is at the end
+	aims[s.id] = a.center()
+	acted.clear()
+	var from := tick
+	windup(s, Command.ULTIMATE)
+	var at := []
+	var took := []
+	var badges := []
+	for i in ULT + 40:
+		heal(a)
+		var n := bores().size()
+		badges.append(s.hero.abilities[Kit.ULTIMATE].badge(s))
+		run(1)
+		if bores().size() > n:
+			at.append(tick - from)
+			took.append(200 - a.health)
+	check(at.size() == 3 and near(at[0], 60, 1) and at[1] - at[0] == 42 and at[2] - at[1] == 42, "they go off by themselves (%s)" % [at])
+	check(took == [150, 150, 150], "150 each (%s)" % [took])
+	check(badges[0] == 3 and badges.has(2) and badges.has(1) and badges[-1] == -1, "she sees how many are still to come")
+	check(s.ammo == 6 and near(s.kit.charge, ULT + 450 * 1.5, 60), "they cost no bullets, the charge is spent, and what they hurt counts for the next (%d)" % s.kit.charge)
+	check(marks(s).is_empty(), "one that hit leaves nothing")
+	# two kill a healthy one, one does not
 	fresh()
 	s = ines(0, YARD)
-	a = someone(1, YARD + Vector3(3, 0, -10))
+	a = someone(1, YARD + Vector3(0, 0, -10))
 	run(3)
-	hang(s, YARD + Vector3(0, 1.17, -20))
+	full(s)
+	aims[s.id] = a.center()
+	windup(s, Command.ULTIMATE)
+	run(Bore.FIRST + 5)
+	check(a.alive and a.health == 50, "one blast cannot kill a healthy one (%d left)" % a.health)
+	run(Bore.NEXT)
+	check(not a.alive, "two do")
+	# locked in place
+	fresh()
+	s = ines(0, YARD)
+	run(3)
 	full(s)
 	windup(s, Command.ULTIMATE)
-	run(60)
-	s.place(YARD + Vector3(6, 0.02, 0), 0)
-	run(31)
-	var flight: Array = Session.things.all.filter(func(x: Things.Thing) -> bool: return x.extra & Shots.KIND == Shots.FLIGHT)
-	var length := Vector3(0, 1.17, -20).distance_to(Vector3(6, Shots.CHEST, 0))
-	check(flight.size() == 1 and near(flight[0].gone - flight[0].lands, length / 30.0 * 60.0, 2.0), "at 30 m/s (%d ticks for %.0f m)" % [flight[0].gone - flight[0].lands if flight else -1, length])
-	run(60)
-	check(a.health == 170, "to where she is when the wind-up ends")
-	# at most 5
+	run(20) # she comes to a stop
+	var stood := s.global_position
+	acted.clear()
+	keys[s.id] = Command.FORWARD | Command.JUMP | Command.FIRE
+	aims[s.id] = s.eye() + Vector3(30, 0, 0)
+	run(ULT - 22)
+	check(s.global_position.distance_to(stood) < 0.02 and s.is_on_floor(), "her feet are planted: no walking, no jumping (%.2f m)" % s.global_position.distance_to(stood))
+	check(s.ammo == 6, "and no ordinary shots meanwhile")
+	var turned: Vector3 = (bores()[0].to - bores()[0].from).normalized()
+	check(turned.dot(Vector3.RIGHT) > 0.98, "but she can turn and aim")
+	run(10)
+	check(s.ammo == 6 and s.global_position.distance_to(stood) > 0.1, "afterwards she walks at once")
+	run(Bore.AFTER)
+	check(s.ammo == 5, "and shoots 0.4 s later")
+	# each goes where she aims when it goes off
+	fresh()
+	s = ines(0, YARD)
+	a = someone(1, YARD + Vector3(-5, 0, -9))
+	var b := someone(1, YARD + Vector3(0, 0, -9))
+	var d := someone(1, YARD + Vector3(5, 0, -9))
+	run(3)
+	full(s)
+	aims[s.id] = d.center()
+	windup(s, Command.ULTIMATE)
+	run(30)
+	aims[s.id] = a.center()
+	run(35)
+	aims[s.id] = b.center()
+	run(Bore.NEXT)
+	aims[s.id] = d.center()
+	run(Bore.NEXT)
+	check([a.health, b.health, d.health] == [50, 50, 50], "each goes where she aims as it goes off, three people if she turns (%s)" % [[a.health, b.health, d.health]])
+	# through everyone in line, friends too
 	fresh()
 	s = ines(0, YARD)
 	a = someone(1, YARD + Vector3(0, 0, -5))
+	b = someone(1, YARD + Vector3(0, 0, -9))
+	var friend := someone(0, YARD + Vector3(0, 0, -7))
 	run(3)
-	for i in 16:
-		hang(s, YARD + Vector3(0, 1.17, -8 - i * 0.6))
+	var lamp: Things.Thing = Session.things.add(a, Kit.ONE, YARD + Vector3(0, 1.4, -11), tick, tick, tick + 900, 400)
+	lamp.ability = Target.new()
 	full(s)
 	windup(s, Command.ULTIMATE)
-	run(ULT_WINDUP + 90)
-	check(a.health == 50, "at most 5 hits on one person, 150: it cannot kill a healthy one (%d)" % a.health)
-	# walls stop them
+	run(Bore.FIRST + 3)
+	check(a.health == 50 and b.health == 50 and friend.health == 200, "through everyone in line, and past friends (%d, %d, %d)" % [a.health, b.health, friend.health])
+	check(lamp.health == 250, "and through what they have put up, for the same 150 (%d of 400)" % lamp.health)
+	# how wide
+	for case: Array in [[0.30, true], [0.75, false]]:
+		fresh()
+		s = ines(0, YARD)
+		a = someone(1, YARD + Vector3(0, 0, -10))
+		run(3)
+		full(s)
+		aims[s.id] = a.center() + Vector3(a.hero.body_radius + case[0], 0, 0)
+		windup(s, Command.ULTIMATE)
+		run(Bore.FIRST + 3)
+		check((a.health == 50) == case[1], "%.2f m beside a body %s" % [case[0], "hits" if case[1] else "misses"])
+	# a wall
 	fresh()
 	s = ines(0, YARD)
-	var eye := YARD + Vector3(0, EYE, 0)
 	var through := way(eye, 4.0, 12.0, [0.0, -2.0])
-	var hit := Ground.ray(space(), eye, eye + through * 200.0)
-	var behind: Vector3 = hit.position + through * 1.5
-	var b := someone(1, hit.position.lerp(eye, 0.4) - Vector3(0, 1.0, 0))
+	var wall := Ground.ray(space(), eye, eye + through * 200.0)
+	b = someone(1, YARD)
 	run(3)
-	b.place(hit.position.lerp(eye, 0.4) - Vector3(0, 1.0, 0), 0)
 	b.brain = func(_p: Player, _c: Command) -> void: pass
-	hang(s, behind)
-	full(s)
-	windup(s, Command.ULTIMATE)
-	run(ULT_WINDUP + 60)
-	check(b.health == 200 and marks(s).is_empty(), "walls stop them")
-	check(s.hero.abilities[Kit.ULTIMATE].cost == 9000, "150 s of charge")
-	# a Toll
+	b.place(wall.position + through * 1.5 - Vector3(0, 1.0, 0), 0)
+	bore(s, eye + through * 50.0)
+	check(b.health == 200 and bores().size() == 3 and bores()[0].to.distance_to(wall.position) < 0.1, "walls stop them")
+	check(hanging(s).size() == 3 and bores().all(func(x: Dictionary) -> bool: return x.hung), "and one that met nobody hangs like any miss (%d)" % hanging(s).size())
+	# beside the edge of a wall: wide as it is, it does not reach round
 	fresh()
 	s = ines(0, YARD)
-	var sunday := someone(1, YARD + Vector3(0, 0, 8), SUNDAY)
+	b = someone(1, YARD)
+	b.brain = func(_p: Player, _c: Command) -> void: pass
 	run(3)
-	full(sunday)
-	tap(sunday, Command.ULTIMATE)
-	run(60)
-	hang(s, YARD + Vector3(0, 1.0, -9))
+	var checked := 0
+	var leaked := 0
+	for i in 720:
+		var along := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(i * 0.5))
+		var on := eye + along * 200.0
+		var hit := Ground.ray(space(), eye, on)
+		var side := along.cross(Vector3.UP) * 0.65
+		for far: float in [3.0, 4.0, 5.5, 7.0, 8.5, 10.0, 12.0, 15.0]:
+			var middle := eye + along * far + side
+			if checked >= 12 or hit and eye.distance_to(hit.position) < far + 1.0 or not Ground.ray(space(), eye + along * far, middle):
+				continue
+			b.place(middle - Vector3(0, b.hero.body_height * 0.6, 0), 0)
+			var got: Dictionary = s.hero.abilities[Kit.ULTIMATE]._meets(Session, s, _looks(along), eye, along, tick, tick, tick, func(q: Node) -> Vector3: return q.global_position)
+			checked += 1
+			leaked += int(b in got.people)
+	check(checked >= 5 and leaked == 0, "and it does not reach round corners (%d places, %d reached)" % [checked, leaked])
+	# a bell, a ring, a wall of Moda's
+	fresh()
+	s = ines(0, YARD)
+	var sunday := someone(1, YARD + Vector3(-3, 0, -1), SUNDAY)
+	a = someone(1, YARD + Vector3(0, 0, -12))
+	run(3)
+	var bell = drop(sunday, YARD + Vector3(0, 0, -8))
+	run(45)
 	full(s)
 	windup(s, Command.ULTIMATE)
+	run(Bore.FIRST + 3)
+	check(a.health == 200 and bell and bell.health == 150, "a bell stops one and takes the 150 (%d of 300)" % (bell.health if bell else -1))
+	fresh()
+	s = ines(0, YARD)
+	sunday = someone(1, YARD + Vector3(0, 0, -10), SUNDAY, YARD + Vector3(0, 1, 0))
+	a = someone(1, YARD + Vector3(0, 0, -13))
+	run(3)
+	full(s)
+	windup(s, Command.ULTIMATE)
+	run(25)
+	keys[sunday.id] = Command.ABILITY_1
+	run(20)
 	acted.clear()
-	run(100)
-	check(acted.filter(func(x: Dictionary) -> bool: return x.ability == "finale").is_empty() and near(s.kit.charge, s.hero.charge / 2.0, 120) and marks(s).size() == 1,
-			"a Toll stops the ultimate: half the charge is lost and the embers stay (%d)" % s.kit.charge)
+	var had: int = sunday.kit.charge
+	run(20)
+	check(bores().size() == 1 and bores()[0].met == "ring" and a.health == 200 and sunday.health == 350 and not bores()[0].hung, "so does a Ring, and nothing hangs there")
+	check(sunday.kit.charge > had + 90, "and Sunday gains from it (%d)" % (sunday.kit.charge - had))
+	fresh()
+	s = ines(0, YARD)
+	var moda := someone(1, YARD + Vector3(0, 0, -10), Heroes.find("moda"), YARD + Vector3(0, 1.7, 0))
+	run(3)
+	tap(moda, Command.ABILITY_1)
+	run(25)
+	var shield: Things.Thing = Session.things.of(moda.slot, Kit.ONE, tick)
+	full(s)
+	aims[s.id] = moda.center()
+	windup(s, Command.ULTIMATE)
+	run(Bore.FIRST + 3)
+	check(shield and shield.health == 350 and moda.health == moda.hero.health, "and Moda's shield, which takes the 150 (%d of 500)" % (shield.health if shield else -1))
+	# the cart
+	fresh()
+	game.rules.debug_set_cart(0, 0.4)
+	run(3, true)
+	var cart: Vector3 = game.rules.cart_pos
+	var rails := MapData.route_path(0, game.rules.routes[0])
+	s = ines(0, MapData.path_point(rails, game.rules.cart_s + 8.0) + Vector3(0, 0.1, 0))
+	a = someone(1, MapData.path_point(rails, game.rules.cart_s - 5.0) + Vector3(0, 0.1, 0))
+	run(5, true)
+	full(s)
+	aims[s.id] = cart + Vector3(0, 1.2, 0)
+	acted.clear()
+	windup(s, Command.ULTIMATE)
+	run(Bore.FIRST + 3, true)
+	check(bores().size() == 1 and bores()[0].met == "cart" and a.health == 200, "the cart stops them (%s)" % [bores().map(func(x: Dictionary) -> String: return "%s %s %s cart %s" % [x.met, x.from, x.to, game.rules.cart_pos])])
+	# misses can be called back
+	fresh()
+	s = ines(0, YARD)
+	run(3)
+	bore(s, YARD + Vector3(0, 0, -9))
+	check(hanging(s).size() == 3, "three misses, three shots to call back")
+	a = someone(1, YARD + Vector3(0, 0, -4))
+	run(3)
+	windup(s, Command.ABILITY_1)
+	run(RECALL_WINDUP + 40)
+	check(a.health == 80, "and Recall brings them through people as usual (%d)" % a.health)
+	# a Toll before the first and after it; death
+	for case: Array in [[60, 0], [15, 1]]:
+		fresh()
+		s = ines(0, YARD)
+		sunday = someone(1, YARD + Vector3(0, 0, 8), SUNDAY)
+		run(3)
+		full(sunday)
+		tap(sunday, Command.ULTIMATE)
+		run(case[0])
+		full(s)
+		acted.clear()
+		windup(s, Command.ULTIMATE)
+		run(ULT + 10)
+		check(bores().size() == case[1], "a Toll %s (%d)" % ["after the first stops the other two" if case[1] else "in the first charge stops them all", bores().size()])
+		if case[1] == 0:
+			check(near(s.kit.charge, s.hero.charge / 2.0, 200), "and half the charge is lost (%d)" % s.kit.charge)
+		else:
+			check(s.kit.charge < 400, "and the charge is spent (%d)" % s.kit.charge)
+	fresh()
+	s = ines(0, YARD)
+	run(3)
+	full(s)
+	acted.clear()
+	windup(s, Command.ULTIMATE)
+	run(Bore.FIRST + 10)
+	Session.server.damage(s, 999)
+	run(ULT)
+	check(bores().size() == 1, "dead, she fires no more")
+
+
+## A command that looks along `to`.
+func _looks(to: Vector3) -> Command:
+	var c := Command.new()
+	c.tick = tick
+	c.aim_at(Vector3.ZERO, to * 10.0)
+	return c
 
 
 # ---- charge
@@ -796,9 +943,9 @@ func _charge() -> void:
 	gained = s.kit.charge - had - (tick - from)
 	check(near(gained + 105, 1800, 2), "at most 30 s off per charge (%d ticks more)" % gained)
 	full(s)
-	hang(s, YARD + Vector3(0, 1.0, -9))
+	aims[s.id] = s.eye() + Vector3(30, 0, 0)
 	windup(s, Command.ULTIMATE)
-	run(ULT_WINDUP + 2)
+	run(ULT + 2)
 	had = s.kit.charge
 	heal(e)
 	Session.server.damage(e, 100, s.id)
@@ -814,7 +961,8 @@ func _refuse() -> void:
 	for button: int in [Command.ABILITY_1, Command.ABILITY_2, Command.ULTIMATE]:
 		tap(s, button)
 	run(5)
-	check(s.kit.phase[Kit.ONE] == Phase.READY and s.kit.phase[Kit.TWO] == Phase.READY and s.kit.phase[Kit.ULTIMATE] == Phase.READY and s.kit.charge == s.hero.charge, "with no shot and no ember nothing starts and nothing is spent")
+	check(s.kit.phase[Kit.ONE] == Phase.READY and s.kit.phase[Kit.TWO] == Phase.READY, "with no shot hanging neither Recall nor Reel starts")
+	check(s.kit.phase[Kit.ULTIMATE] == Phase.WINDUP, "and Full Bore needs none")
 
 
 # ---- both crews
@@ -830,10 +978,9 @@ func _mirror() -> void:
 	run(1)
 	windup(s, Command.ABILITY_2)
 	check(s.kit.phase[Kit.TWO] == Phase.READY, "she cannot Reel to the other's")
-	full(s)
-	windup(s, Command.ULTIMATE)
-	run(ULT_WINDUP + 2)
-	check(marks(s).is_empty() and marks(r).size() == 1, "and calls only her own")
+	windup(s, Command.ABILITY_1)
+	run(RECALL_WINDUP + 2)
+	check(hanging(s).is_empty() and hanging(r).size() == 1, "and calls only her own")
 
 
 # ---- the bot
@@ -841,3 +988,90 @@ func _mirror() -> void:
 func _bot() -> void:
 	var Bot = load("res://heroes/ines_bot.gd")
 	check(Bot != null and Bot.new().has_method("step"), "a bot can play her")
+
+
+# ---- the view behind her
+
+## From behind her shoulder: never inside a wall, never on the far side of one, the crosshair on what she aims at,
+## and back in her eyes afterwards.
+func _behind() -> void:
+	var p := ines(0, Vector3.ZERO)
+	var foe := someone(1, Vector3(0, 0, -8))
+	run(2)
+	foe.view.hide() # not yet: the crosshair goes to an enemy in the line
+	var s := Shoulder.new()
+	var stands := 0
+	var inside := 0
+	var across := 0
+	var off := 0.0
+	var worst := Vector3.ZERO
+	var tight := 0
+	var ball := SphereShape3D.new()
+	ball.radius = 0.12
+	for spot: Vector3 in MapData.waypoints():
+		var down := Ground.ray(space(), spot + Vector3(0, 1.0, 0), spot - Vector3(0, 2.0, 0))
+		if not down:
+			continue
+		stands += 1
+		p.global_position = down.position
+		p.view.global_position = down.position
+		for i in 12:
+			p.view.rotation.y = TAU * i / 12.0
+			p.head.rotation.x = [-0.9, -0.25, 0.0, 0.5][i % 4]
+			for k in 60:
+				s.step(p, true, 1.0 / 60.0)
+			var at: Vector3 = p.camera.global_position
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = ball
+			q.transform = Transform3D(Basis.IDENTITY, at)
+			q.collision_mask = Gun.WORLD_LAYER
+			inside += int(not space().intersect_shape(q, 1).is_empty())
+			across += int(not Ground.ray(space(), p.head.global_position, at).is_empty())
+			tight += int(p.camera.position.length() < 0.75)
+			var to := Gun.wall_point(space(), p.head.global_position, -p.head.global_basis.z, 90.0)
+			if p.head.global_position.distance_to(to) > Shoulder.NEAREST:
+				var miss: float = (to - at).cross(-p.camera.global_basis.z).length() / at.distance_to(to)
+				if miss > off:
+					off = miss
+					worst = down.position
+	print("  %d spots, 12 ways each; %d times too tight to show her" % [stands, tight])
+	check(stands > 60, "%d spots tried" % stands)
+	check(inside == 0 and across == 0, "never in a wall (%d) nor behind one (%d)" % [inside, across])
+	check(off < 0.004, "the crosshair lies on what she aims at: %.2f degrees off at most, at %s" % [rad_to_deg(off), worst])
+	var field := Vector3.INF # room for both
+	for spot: Vector3 in MapData.waypoints():
+		var eye := Vector3(spot.x, EYE, spot.z)
+		if absf(spot.y) < 0.6 and not Ground.ray(space(), eye + Vector3(-1.5, 0, 2.5), eye + Vector3(-1.5, 0, -14)) and not Ground.ray(space(), eye + Vector3(0, 0, 2.5), eye + Vector3(0, 0, -14)):
+			field = Vector3(spot.x, 0, spot.z)
+			break
+	p.global_position = field
+	p.view.global_position = field
+	p.view.rotation.y = 0.0
+	p.head.rotation.x = 0.0
+	foe.view.show()
+	foe.view.global_position = field + Vector3(0, 0, -8)
+	for k in 90:
+		s.step(p, true, 1.0 / 60.0)
+	var aimed: Vector3 = foe.view.global_position + Vector3(0, EYE, 0.4)
+	check((aimed - p.camera.global_position).normalized().dot(-p.camera.global_basis.z) > 0.99985, "somebody in the line is under the crosshair, not the wall behind them")
+	var ticks := 0
+	while s.step(p, false, 1.0 / 60.0):
+		ticks += 1
+	check(p.camera.transform.is_equal_approx(Transform3D.IDENTITY) and ticks <= 12, "back in her eyes after %d ticks" % ticks)
+	# with her back to the cart, all round it
+	game.rules.debug_set_cart(0, 0.4)
+	run(3, true)
+	var in_cart := 0
+	var near := 0
+	for i in 16:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+		p.global_position = Session.cart.outside(game.rules.cart_pos + out * 0.1, 0.5, p._tick)
+		p.global_position.y = game.rules.cart_pos.y
+		p.view.global_position = p.global_position
+		p.view.rotation.y = atan2(-out.x, -out.z)
+		p.head.rotation.x = 0.0
+		for k in 40:
+			s.step(p, true, 1.0 / 60.0)
+		in_cart += int(Session.cart.blocks(p.head.global_position, p.camera.global_position, p._tick) >= 0.0)
+		near += int(p.camera.position.length() < Shoulder.PLACE.length() * 0.9)
+	check(in_cart == 0 and near > 0, "never in the cart either: %d of 16 ways, %d held short by it" % [in_cart, near])

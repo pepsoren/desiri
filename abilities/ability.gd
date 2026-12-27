@@ -7,7 +7,7 @@ extends RefCounted
 ## the fixed map and Things. on_server() is where the server alone decides what happened to others.
 
 enum Phase { READY, WINDUP, ACTIVE, RECOVER, WAITING }
-enum Moment { START, LAND, END, BREAK } ## LAND: the wind-up is over. BREAK: it was cut off.
+enum Moment { START, LAND, END, BREAK, BEAT } ## LAND: the wind-up is over. BREAK: it was cut off. BEAT: see beats()
 
 const TICKS := 60
 
@@ -31,6 +31,8 @@ var windup_speed := 1.0 # share of normal speed while it winds up
 var windup_holds_fire := false # the gun cannot be shot while it winds up
 var still_windup := false # the player stands still while it winds up
 var still_active := false # and while it is active
+var braced := false # while it is active no gun fires and no hole takes them, as in a wind-up
+var shoots := "" # its shots that hit at once are drawn and heard as this, "" for those of the hero's gun
 var ends_on_death := false # an ACTIVE phase that dying ends
 var every_command := false # on_command() is called for it
 var early := 0 # ticks a short press waits for it, when it comes just before it is ready; see player/keyboard.gd
@@ -72,6 +74,11 @@ func can_start(_p: Node, _c: RefCounted) -> bool:
 
 ## Ends ACTIVE early.
 func over(_p: Node, _c: RefCounted) -> bool:
+	return false
+
+
+## Inside step(), while ACTIVE with `left` ticks to go: true for a tick on which it does something (Moment.BEAT).
+func beats(_left: int) -> bool:
 	return false
 
 

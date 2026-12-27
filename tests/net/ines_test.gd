@@ -21,8 +21,9 @@ var ines_index := -1
 # client
 var command: Command
 var fired := {} # own command tick -> true, for every shot
+var blasts := {} # own command tick -> true, for every blast of the ultimate
 var hung := {} # own command tick -> where this machine hung that shot
-var did := {recall = {}, reel = {}, finale = {}} # command tick -> shots it sent, or where the pull ended
+var did := {recall = {}, reel = {}, bore = {}} # command tick -> shots it sent, 1 for a blast, or where the pull ended
 var hits := [] # [victim, amount] as the server told this machine
 var others := {} # owner slot -> {born: [where, ever hanging]}
 var reel_ends := {} # command tick of the reel -> where the pull left her
@@ -46,8 +47,8 @@ func _ready() -> void:
 		var h: RefCounted = Heroes.all()[ines_index]
 		h.abilities[Kit.ONE].wait = 90
 		h.abilities[Kit.TWO].wait = 90
-		h.abilities[Kit.ULTIMATE].cost = 420
-		h.charge = 420
+		h.abilities[Kit.ULTIMATE].cost = 900
+		h.charge = 900
 		h.charge_per_damage = 0.0 # nobody can foresee these
 		var s: RefCounted = Heroes.all()[1]
 		s.abilities[Kit.ONE].wait = 240
@@ -133,19 +134,20 @@ func _watch_server() -> void:
 # ---- clients
 
 func _on_did(slot: int, moment: int, _met: bool, p: Node) -> void:
-	if not measuring or moment != Moment.LAND:
+	if not measuring or moment != Moment.LAND and not (slot == Kit.ULTIMATE and moment == Moment.BEAT):
 		return
 	if slot == Kit.ONE:
 		did.recall[command.tick] = Shots.memo(p).flown.size()
 	elif slot == Kit.ULTIMATE:
-		did.finale[command.tick] = Shots.memo(p).flown.size()
+		did.bore[command.tick] = 1
+		blasts[command.tick] = true
 	elif slot == Kit.TWO:
 		did.reel[command.tick] = 1
 		_reeling = command.tick
 
 
 func _on_own_shot(_from: Vector3, _to: Vector3) -> void:
-	if measuring and Session.client and Session.local.hero.index == ines_index:
+	if measuring and Session.client and Session.local.hero.index == ines_index and Session.local.kit.phase[Kit.ULTIMATE] != Phase.ACTIVE:
 		fired[Session.local._tick] = true
 
 
@@ -181,7 +183,7 @@ func _dress() -> void:
 func _note(p: Node) -> void:
 	if measuring:
 		for e: Dictionary in Shots.memo(p).events:
-			if e.has("at") and fired.has(e.tick):
+			if e.has("at") and (fired.has(e.tick) or blasts.has(e.tick)):
 				hung[e.tick] = [e.at.x, e.at.y, e.at.z]
 		if _reeling >= 0 and not p.pulled() and p.kit.phase[Kit.TWO] != Phase.ACTIVE:
 			reel_ends[_reeling] = [p.global_position.x, p.global_position.y, p.global_position.z]
@@ -202,7 +204,7 @@ func _nearest(p: Node) -> Node:
 	return best
 
 
-## Shoots, misses on purpose half the time, Reels to what hangs, Recalls, calls everything in.
+## Shoots, misses on purpose half the time, Reels to what hangs, Recalls, fires the three blasts.
 func _ines(p: Node, c: Command) -> void:
 	var enemy := _nearest(p)
 	if not enemy or not p.alive:
@@ -243,7 +245,7 @@ func _ines(p: Node, c: Command) -> void:
 				_reel_at = s.at
 		if far > 0.0:
 			_aim_for = 8
-	elif kit.can_use(Kit.ULTIMATE) and c.tick % 100 < 4 and Shots.marks(p, c.tick).size() >= 3:
+	elif kit.can_use(Kit.ULTIMATE) and c.tick % 100 < 4:
 		c.buttons |= Command.ULTIMATE
 	elif kit.can_use(Kit.ONE) and not shots.is_empty() and (_crosses(p, shots, p.global_position) and c.tick % 6 == 0 or c.tick % 200 == 0):
 		c.buttons |= Command.ABILITY_1

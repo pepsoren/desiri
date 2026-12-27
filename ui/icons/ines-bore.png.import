@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7ps7ten1kyu2"
-path="res://.godot/imported/ines-return.png-b9db2a98ede1589940f5280d2afa4eb5.ctex"
+uid="uid://3uy8r0l5nsyk"
+path="res://.godot/imported/ines-bore.png-562f07d1571102fe81b810bd2bd88a25.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icons/ines-return.png"
-dest_files=["res://.godot/imported/ines-return.png-b9db2a98ede1589940f5280d2afa4eb5.ctex"]
+source_file="res://ui/icons/ines-bore.png"
+dest_files=["res://.godot/imported/ines-bore.png-562f07d1571102fe81b810bd2bd88a25.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

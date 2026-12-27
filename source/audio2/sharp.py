@@ -194,41 +194,70 @@ def ines_reel(i):
     return mix((throw[0], 0, -8), (pay[0], .02, -13), (bite, .345, 2), (bell(cable[0], 3200, -8, .8), .41, -8), (bell(wheel[0], 3200, -8, .8), .41, -12), (teeth, .42, -15), (bell(ring, 2800, -5), .41, -11),
                (grind[0], .41, -4), (air[0], .4, -5), (gust[0], .42, -6), (body[0], .4, -3), tail=.5, wet=-19, secs=1.55)
 
-@sound(1, lufs=-14, exact=1.5, says='ultimate wind-up: dozens of steel wires and ropes creaking, a winch ratcheting faster and faster, tighter and tighter')
-def ines_ult(i):
-    r = rng('ult3'); seq = []; t = 0.0; k = 0
+@sound(1, lufs=-15, exact=2.4, says='ultimate: a huge rifle charging three times, one long climb and then two shorter ones: a winch and creaking steel wires wound tighter and tighter, a breath, and a hard metal clack just before each blast')
+def ines_bore_charge(i):
     pool = [(861827, .316), (861827, 1.49), (676987, .12), (861827, 1.97), (676986, .97), (861827, 2.245), (664929, .744), (676988, .023)]
-    while t < 1.36:
-        c, at = pool[k % len(pool)]; u = t / 1.5
-        seq.append((L(cut(c, at, .6), pitch=-2 + 4 * u + r.uniform(-2, 2), hp=450, dur=.24, fin=.008, fout=.1)[0], t, -11 + 8 * u + r.uniform(-2, 2)))
-        t += .15 * (1 - u) + .032; k += 1
-    ticks_ = []; x = 0.0
-    while x < 1.4: ticks_.append(x); x += .16 * (1 - x / 1.45) + .022
-    clicks = ratchet(5, ticks_, -14, 0, 900)
-    groan = L(cut(676986, .08, 2.2), rate_=[.6, .7, .9], hp=150, lp=2500, dur=1.5, fin=.4, trim=False)[0]
-    low = L(cut(584891, 8.568, 1.0), rate_=.5, lp=200, dur=1.2, fin=.6, trim=False)[0]
-    strain = L(cut(664929, .744, 3.4), rate_=[.6, .75, 1.0], hp=90, lp=3000, dur=1.5, fin=.25, trim=False)[0]
-    taut = L(cut(861827, .2, 2.4), rate_=[.45, .6, .95], hp=200, lp=6000, dur=1.5, fin=.3, trim=False)[0]
-    cable = L(cut(689251, 6.12, 3.0), rate_=[.45, .65, 1.0], hp=110, lp=3500, dur=1.5, fin=.35, trim=False)[0]
-    heave = L(cut(676987, .1, 2.4), rate_=[.3, .42, .6], hp=100, lp=2500, dur=1.5, fin=.3, trim=False)[0]
-    y = mix((pad(lay(seq), int(1.5 * SR)), 0, -2), (pad(clicks, int(1.5 * SR)), 0, -12), (groan, 0, -1), (low, .25, -5), (strain, 0, 0), (taut, 0, 0), (cable, 0, 1), (heave, 0, -1))
-    return curve(pad(y, int(1.5 * SR)), [(0, -12), (.7, -7), (1.41, 0), (1.44, -13), (1.5, -16)])
+    def one(secs, k):
+        """One charge: wires creaking tighter and tighter under a winch, a breath, the sear snapping home, and off."""
+        n = int(secs * SR); r = rng('bore', k); held = secs - .175                      # what is wound, then the breath
+        up = 1.12 ** k; seq = []; t = .0; j = 3 * k
+        while t < held - .05:                                                           # single creaks, closer and closer, higher and higher
+            c, at = pool[j % len(pool)]; u = t / held
+            seq.append((L(cut(c, at, .6), pitch=-3 + 8 * u + k + r.uniform(-1.5, 1.5), hp=500, dur=.2, fin=.006, fout=.08)[0], t, -10 + 9 * u + r.uniform(-1.5, 1.5)))
+            t += .12 * (1 - u) + .03; j += 1
+        winch = L(cut(454148, 2.14, 2.6), rate_=[.55 * up, .7 * up, 1.05 * up], hp=110, lp=3800, dur=held, fin=.02, fout=.012, trim=False)[0]
+        taut = L(cut(861827, .2, 3.0), rate_=[.45 * up, .62 * up, 1.0 * up], hp=250, lp=7000, dur=held, fin=.04, fout=.012, trim=False)[0]
+        cable = L(cut(689251, 6.12, 3.0), rate_=[.45 * up, .62 * up, .95 * up], hp=110, lp=3500, dur=held, fin=.05, fout=.012, trim=False)[0]
+        strain = L(cut(664929, .744, 3.0), rate_=[.6 * up, .75 * up, 1.0 * up], hp=90, lp=3000, dur=held, fin=.04, fout=.012, trim=False)[0]
+        x = 0.0; times = []
+        while x < held - .02: times.append(x); x += .12 * (1 - x / held) + .026
+        clicks = pad(ratchet(11 + k, times, -12, 0, 700), n)
+        y = mix((winch, 0, -1), (taut, 0, -1), (cable, 0, 0), (strain, 0, -1), (lay(seq), 0, 1), (clicks, 0, -1))
+        y = curve(pad(y, n), [(0, -15), (held * .5, -8), (held - .02, -1), (held, -14), (held + .02, -40), (secs, -60)])
+        sear = mix((L(cut(706404, .645, .2), pitch=-2, hp=500, dur=.07, fout=.05, attack=6)[0], 0, 0), (L(cut(802673, .53, .2), pitch=-6, hp=150, lp=4500, dur=.06, fout=.04, attack=5)[0], 0, 1))
+        at = int((secs - .135) * SR); m = min(len(sear), n - at); sear = bell(norm(sear), 3200, 5, .8); y[at:at + m] += norm(sear)[:m] * db([1, 3, 3][k])
+        bolt_ = L(cut(802673, [1.076, .114, .53][k], .3), pitch=-4, hp=150, lp=5000, dur=.12, fout=.08, attack=4)[0]  # a fresh one drawn in
+        y[int(.02 * SR):int(.02 * SR) + len(bolt_)] += bolt_ * db(-6)
+        return y
+    return np.concatenate([one(1.0, 0), one(.7, 1), one(.7, 2)])
 
-@sound(1, lufs=-10, says='all the wires let go at once: an enormous whip crack and boom, then a storm of needles hammering into wood and iron all around')
-def ines_ult_go(i):
-    whip = L(cut(337668, 2.486, .8), pitch=-1, hp=250, dur=.5, fout=.38, attack=5, drive_=2.0)
-    razor = L(cut(615761, .055, .3), pitch=2, hp=1800, dur=.1, fout=.06, attack=8, drive_=2.6)
-    edge = L(cut(712577, .0, .2), pitch=3, hp=2500, dur=.04, fout=.03, attack=6, drive_=2.5)
-    gun = L(cut(523091, 0, 1.3), pitch=-4, hp=40, lp=3000, dur=1.0, fout=.65, drive_=2.0)
-    gun = (bell(gun[0], 290, -6, .9), 0)
-    zips = lay([(L(cut(877978, .193, .6), pitch=p, hp=1500, dur=.3, fin=.04, fout=.15, trim=False)[0], at, g) for p, at, g in
-                [(1, 0, 0), (-3, .09, -2), (3, .19, -3), (-1, .31, -3), (2, .46, -5), (-4, .6, -6)]])
-    wire = L(cut(148744, .2, 2.4), rate_=[.62, .55, .5], hp=70, lp=2000, dur=1.8, fout=1.3, drive_=1.8)
-    twang = L(cut(337668, .511, 1.0), pitch=-5, hp=80, dur=.8, fout=.6)
-    rush = L(cut(449989, .404, 1.6), pitch=1, hp=250, dur=1.0, fin=.01, fout=.6)
-    return mix((razor[0], 0, 3), (edge[0], 0, 1), (whip[0], 0, 1), (gun[0], .012, -5), (sub(.6, 100, 36, .08, .5), .012, -7), (twang[0], .01, -6), (wire[0], 0, -10), (rush[0], .02, -7),
-               (whizzes(2, 30, 1.0), .02, -2), (zips, .03, -1), (zips, .66, -5), (needles_in(2, .14, .9, 20), 0, 0), (needles_in(3, .55, 1.0, 14), 0, -5),
-               (lay([(L(cut(858891, t, .25), pitch=p, hp=400, dur=.14, fout=.1)[0], at, g) for t, p, at, g in [(2.514, 1, .3, -2), (5.278, 3, .62, -5), (8.586, 0, .98, -8), (2.514, 4, 1.24, -11)]]), 0, -3), tail=1.6, wet=-13, secs=2.6)
+def _bore(i, near):
+    """Her own rifle at three times its size: its crack and wire on top, a field gun underneath."""
+    crack, snp, body, punch, air = shot_layers(i)
+    p = [0, -1.6, 1.2][i]
+    own = L(_own_shot([0, 3, 4][i])[:, 0], pitch=-1.5 + p * .5, hp=700, dur=.5, fout=.35, attack=5, drive_=1.6)  # her own rifle is in it
+    whip = L(cut(337668, 2.486, .8), pitch=-2 + p, hp=250, dur=.42, fout=.3, attack=6, drive_=2.2)
+    edge = L(cut(712577, .0, .2), pitch=1 + p, hp=1900, dur=.06, fout=.04, attack=6, drive_=2.5)
+    snap_ = L(cut(431826, .129, .5), pitch=-3 + p, hp=600, lp=10000, dur=.16, fout=.1, attack=5, drive_=2.2)
+    gun = L(cut(523091, [0, .004, .002][i], 1.4), pitch=-6 + p, hp=36, lp=1500, dur=1.1, fout=.7, drive_=2.6)
+    gun = (bell(gun[0], 290, -5, .9), 0)
+    slam = L(cut(541164, [.036, 1.028, 1.303][i], 1.0), pitch=-6 + p, hp=45, lp=600, dur=.55, fout=.35, drive_=2.6)
+    zap = L(cut(877978, .193, .6), pitch=-4 + p, hp=900, dur=.34, fin=.004, fout=.2, trim=False)
+    wire = L(cut(148744, .2, 2.4), rate_=[.8 + .03 * i, .66, .58], hp=90, lp=3200, dur=1.3, fout=1.0, drive_=1.8)
+    street = L(cut(431826, .16, 1.6), pitch=-5 + p, hp=130, lp=4200, dur=1.4, fin=.02, fout=.9, trim=False)
+    rush = L(cut(449989, .404, 1.6), pitch=-1 + p, hp=250, lp=6000, dur=.8, fin=.01, fout=.55)
+    razor = L(cut(615761, .055, .3), pitch=1 + p, hp=1500, dur=.12, fout=.08, attack=8, drive_=2.6)
+    top = mix((whip[0], 0, 2), (razor[0], 0, 2), (edge[0], 0, 3), (snap_[0], 0, 3), (crack[0], 0, 2), (own[0], 0, 4), (air[0], .003, -2))
+    low = mix((gun[0], .006, 0), (slam[0], .006, -1), (body[0], .004, -3), (sub(.7, 105, 34, .07, .5), .006, -2))
+    low = curve(low, [(0, 0), (.16, 0), (.34, -7), (.6, -9), (len(low) / SR, -12)])                      # out of the way of the next charge
+    dry = mix((drive(top, 1.8), 0, 4), (drive(low, 1.8), 0, -2), (zap[0], .004, -4), (wire_tchang(i, .5), .03, -6), (wire[0], .02, -9), (rush[0], .02, -9), (street[0], .03, -5))
+    y = room(echo(dry, [(.153 + .02 * i, -13), (.31 - .015 * i, -17)], lp=2200), 1.4 if near else 1.1, -11 if near else -15, stereo=True, hi=.5, seed=21 + i)
+    return fade(pad(y, int(1.9 * SR)), 0, .7)
+
+@sound(3, lufs=-10, says='one blast of the ultimate, your own rifle: an enormous crack and a deep cannon boom, steel wire screaming after it, the street answering')
+def ines_bore(i): return _bore(i, False)
+
+@sound(3, lufs=-10, says='the same huge blast fired by someone close by: crack, cannon boom, wires and more street around it')
+def ines_bore_near(i): return _bore(i, True)
+
+@sound(2, lufs=-12, says='that huge blast from far down the street: a dull heavy boom with a thin crack before it, rolling away between the houses')
+def ines_bore_far(i):
+    snap_ = L(cut(431826, .129, 1.6), pitch=-3 - i, hp=200, lp=4500, dur=.9, fout=.5, drive_=1.5)[0]
+    whip = L(cut(337668, 2.486, .5), pitch=-3 - i, hp=1200, lp=7000, dur=.12, fout=.09, attack=6, drive_=1.8)[0]
+    gun = L(cut(523091, 0, 1.4), pitch=-7 - i, hp=40, lp=900, dur=1.2, fout=.8, drive_=2.2)[0]
+    roll = L(cut(541164, [.036, 1.303][i], 1.2), pitch=-6, hp=60, lp=1400, dur=1.1, fin=.01, fout=.7)[0]
+    y = mix((whip, 0, 1), (snap_, 0, 1), (gun, .012, -1), (roll, .025, -6), (sub(.6, 80, 36, .09, .4), .012, -6))
+    return fade(pad(room(echo(y, [(.21 + .03 * i, -10), (.43, -14)], lp=1300), 1.8, -10, hi=.3, seed=5 + i), int(2.2 * SR)), 0, .9)
 
 @sound(1, lufs=-18, exact=1.8, says='reloading by hand: the bolt drawn open, a fistful of steel needles clicked into the rifle, the bolt slammed home with weight')
 def ines_reload(i):

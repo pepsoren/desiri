@@ -1,7 +1,7 @@
 extends RefCounted
 ## What a bot does as Ines: stands 12 to 30 m off and stops to shoot, steps sideways until a line from a
-## hanging shot to herself crosses an enemy and then Recalls, Reels away from blades and fists, and calls
-## everything in from behind cover, walking out to where the lines cross two of them.
+## hanging shot to herself crosses an enemy and then Recalls, Reels away from blades and fists, and plants
+## herself for the three blasts when two of them are in sight and nobody is near.
 
 const Command := preload("res://net/command.gd")
 const Kit := preload("res://abilities/kit.gd")
@@ -12,12 +12,12 @@ const Reel := preload("res://abilities/ines_reel.gd")
 const Ground := preload("res://abilities/ground.gd")
 const Phase := preload("res://abilities/ability.gd").Phase
 
-const NEAR := 12.0 # metres: nobody may be nearer than this when she calls everything in
+const NEAR := 10.0 # metres: nobody may be nearer than this when she plants herself
 const MELEE := 5.0 # metres: a fighter without a gun this near is run from
+const OPEN := 4.0 # metres somebody gets while she charges
 const THINK := 6 # ticks between ideas
 const SETTLE := 10 # ticks before a shot that she stands still
 const AIMING := 45 # ticks at most to line up the Reel
-const EMBERS := 8 # embers before the ultimate is worth it
 const MEMORY := 90 # ticks an enemy out of sight is still reckoned with
 
 var suits := Vector3(12, 21, 40) # metres to who she shoots at: at least, best, at most
@@ -28,7 +28,6 @@ var _reel_at := Vector3.INF
 var _reel_until := 0
 var _pressed := false
 var _view := Vector2.ZERO # yaw and pitch while lining up a Reel
-var _spot := Vector3.INF # where she walks while calling everything in
 
 
 ## After the brain has filled in its own idea of the command. Returns the move.
@@ -47,15 +46,10 @@ func step(p: Player, c: Command, brain: RefCounted, move: Vector3) -> Vector3:
 			move = Vector3.ZERO # no spread while standing
 	if _reel_at != Vector3.INF:
 		return _reel(p, c, brain, move)
-	var winding_recall: bool = p.kit.phase[Kit.ONE] == Phase.WINDUP
-	var winding_all: bool = p.kit.phase[Kit.ULTIMATE] == Phase.WINDUP
-	if winding_all and _spot != Vector3.INF: # called from cover, now out to where the lines cross
-		var to := _spot - p.global_position
-		to.y = 0
-		return to.normalized() if to.length() > 0.4 else Vector3.ZERO
-	if winding_recall or winding_all:
-		return _line_up(p, c, winding_all, move)
-	_spot = Vector3.INF
+	if p.kit.phase[Kit.ONE] == Phase.WINDUP:
+		return _line_up(p, c, move)
+	if p.kit.phase[Kit.ULTIMATE] in [Phase.WINDUP, Phase.ACTIVE]:
+		return Vector3.ZERO # her feet are planted; the brain keeps its aim on whom it sees
 	if (c.tick + p.slot) % THINK == 0:
 		_think(p, c, brain)
 	if _side and (not fresh or p.next_fire - c.tick > SETTLE):
@@ -102,13 +96,10 @@ func _think(p: Player, c: Command, brain: RefCounted) -> void:
 	elif p.kit.can_use(Kit.TWO) and _chases(p, c, brain):
 		return
 	var marks := Shots.marks(p, c.tick)
-	if p.kit.can_use(Kit.ULTIMATE) and marks.size() >= (EMBERS - 3 if brain.big(p.global_position) or brain.urgent else EMBERS) and _known.size() >= 2 and _covered(p, brain):
-		var spot := _call_spot(p, marks, brain)
-		if spot != Vector3.INF:
-			_spot = spot
-			c.buttons |= Command.ULTIMATE
-			brain.call_big(p.global_position)
-			return
+	if p.kit.can_use(Kit.ULTIMATE) and _worth_it(p, c, brain):
+		c.buttons |= Command.ULTIMATE
+		brain.call_big(p.global_position)
+		return
 	var shots := marks.filter(func(s: Dictionary) -> bool: return s.hanging)
 	if shots.size() < 2 or not p.kit.can_use(Kit.ONE) or _known.is_empty():
 		return
@@ -143,10 +134,8 @@ func _crossed(p: Player, marks: Array, at: Vector3, width: float) -> int:
 
 
 ## Keeps stepping while the lines are drawn: that is the aiming.
-func _line_up(p: Player, c: Command, all: bool, move: Vector3) -> Vector3:
-	var marks := Shots.marks(p, c.tick)
-	if not all:
-		marks = marks.filter(func(s: Dictionary) -> bool: return s.hanging)
+func _line_up(p: Player, c: Command, move: Vector3) -> Vector3:
+	var marks := Shots.hanging(p, c.tick)
 	var right := Basis(Vector3.UP, c.yaw) * Vector3.RIGHT
 	var best := _crossed(p, marks, p.global_position, 0.8)
 	var out := Vector3.ZERO
@@ -216,32 +205,28 @@ func _reel(p: Player, c: Command, brain: RefCounted, move: Vector3) -> Vector3:
 	return move
 
 
-## Behind cover: at most one of the enemies she knows of has a line to her head, and none is close.
-func _covered(p: Player, brain: RefCounted) -> bool:
-	var head := p.global_position + Vector3(0, p.hero.eye, 0)
-	var seeing := 0
+## Whom she shoots at is in sight, nobody is close enough to walk up to her in those seconds, and there is
+## somebody else to turn to once they fall or hide.
+func _worth_it(p: Player, c: Command, brain: RefCounted) -> bool:
+	var target: Player = brain._target
+	if not target or not target.alive or c.tick - brain._last_seen > 6 or p.health < p.hero.health * 0.45:
+		return false
+	var seen := 0
+	var open := 0
 	for e: Array in _known.values():
-		if not brain.nav.blocked(e[1] + Vector3(0, 1.6, 0), head):
-			seeing += 1 if e[1].distance_to(p.global_position) > NEAR else 2
-	return seeing <= 1
+		if e[1].distance_to(p.global_position) < NEAR:
+			return false
+		if c.tick - e[2] < 30:
+			seen += 1
+			open += int(_in_the_open(p, e[0], brain))
+	if not _in_the_open(p, target, brain): # it takes a second to charge: they would be behind something
+		return false
+	return open >= 2 or seen >= 2 and (brain.big(p.global_position) or brain.urgent) or open >= 1 and target.health <= 150
 
 
-## A place she can walk to during the wind-up from which the lines cross two enemies. INF if none.
-func _call_spot(p: Player, marks: Array, brain: RefCounted) -> Vector3:
-	var best := Vector3.INF
-	var score := 1
-	var space := p.get_world_3d().direct_space_state
-	for i in 17:
-		var at := p.global_position
-		if i:
-			var turn := TAU * (i - 1) / 8.0
-			at += Vector3(cos(turn), 0, sin(turn)) * (2.5 if i <= 8 else 4.5)
-			var floor_hit := Ground.ray(space, at + Vector3(0, 1.5, 0), at - Vector3(0, 1.5, 0))
-			if not floor_hit or brain.nav.blocked(p.global_position + Vector3(0, 0.6, 0), floor_hit.position + Vector3(0, 0.6, 0)):
-				continue
-			at = floor_hit.position
-		var n := _crossed(p, marks, at, 1.0)
-		if n > score:
-			best = at
-			score = n
-	return best
+## Whether somebody has nothing to step behind: most places a second's start away from them are in her sight too.
+func _in_the_open(p: Player, q: Player, brain: RefCounted) -> bool:
+	var met := 0
+	for i in 8:
+		met += int(brain.clear(p.eye(), q.center() + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * OPEN))
+	return met >= 6

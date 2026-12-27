@@ -44,7 +44,7 @@ A new moment: write a function with its name in the right `vfx/book_*.gd` and ad
 
 - **Everybody and the world:** `hit`, `kill`, `death`, `heal`, `spawn`, `wall_hit`, `cart_hit`, `splash`, `wade`, `captured`, `stolen`, `hurt_thing`, `swing_hit`, `land`, `jump`, `step`, `cart_rolls`, `cart_ember`
 - **Sunday:** `swing`, `ring_rise`, `ring_up`, `ring_hit`, `ring_down`, `bell_throw`, `bell_fall`, `bell_land`, `bell_hit`, `bell_break`, `bell_gone`, `toll_beat`, `toll`, `toll_reach`
-- **Ines:** `shot`, `shot_hang`, `recall`, `recall_loose`, `bolt_home`, `reel`, `reel_go`, `finale`, `finale_beat`, `finale_loose`
+- **Ines:** `shot`, `shot_hang`, `recall`, `recall_loose`, `bolt_home`, `reel`, `reel_go`, `bore_plant`, `bore`
 - **Merjensy:** `beam_touch`, `lamp_throw`, `lamp_on`, `lamp_break`, `lamp_away`, `lamp_fed`, `overload_start`, `overload_warn`, `overload_burst`, `every_light_rise`, `every_light`, `lamp_grows`
 - **Koshen:** `claws`, `rubble_lift`, `rubble_throw`, `rubble_hit`, `dig_scrape`, `dig_claw`, `hole_open`, `hole_in`, `hole_out`, `hole_knock`, `listen`, `listen_pulse`, `ripple`, `listen_ping`, `cave_rumble`, `cave_jump`, `cave_drop`, `caught`
 - **Morra:** `bolt_fire`, `bolt_hit`, `kite_open`, `kite_hit`, `kite_down`, `kite_folds`, `stake`, `peg_break`, `ride`, `ride_go`, `cloth_wind`, `cloth`, `cloth_over`

@@ -4,9 +4,10 @@ extends "res://motion/actor.gd"
 
 const REST := Vector3(0.17, -0.235, -0.42) # where her own view wants the rifle, from the eyes
 const RELOAD := 1.8
+const Bore := preload("res://abilities/ines_bore.gd")
 const M := Mover
 ## How long each move lasts with its settling.
-const ENDS := {Kit.ONE: 1.15, Kit.ULTIMATE: 2.3}
+const ENDS := {Kit.ONE: 1.15}
 
 static var _seen_moves := {}
 static var _own_moves := {}
@@ -15,8 +16,12 @@ var gun: Node3D
 
 var _reload := 0.0 # seconds into it, 0 none
 var _shot := 9.0 # seconds since the last one
+var _blow := 1.0 # how much more than a bullet that was
 var _raise := 1.0
 var _kick := 0.0
+var _brace := 0.0 # how far she has planted herself for the blasts
+var _charge := 0.0 # and how far the one in the barrel has come
+var _upright := 0.0 # how far the rifle stands on end in her hand before the first
 
 
 func _ready() -> void:
@@ -62,16 +67,6 @@ static func _learn() -> void:
 			M.GP: [[0, 0, 0, 0], [0.33, 0.10, -0.20, 0.24]],
 			M.GR: [[0, 0, 0, 0], [0.33, -0.55, -0.35, -0.35]],
 			M.HIP: [[0, 0, 0, 0], [0.17, 0, -0.10, 0.04], [0.36, 0, 0.0, 0.0]]}),
-		# every bullet she ever missed: the rifle stands, the arm goes up slowly and comes down as one stroke
-		Kit.ULTIMATE: Keys.table({
-			M.WT: [[0, 0, 0, 0], [0.25, 0, 1, 0], [1.85, 0, 1, 0], [2.3, 0, 0, 0]],
-			M.HL: [[0, -0.26, -0.20, -0.34], [0.35, -0.34, -0.05, -0.46], [1.15, -0.24, 0.50, -0.14], [1.38, -0.22, 0.54, -0.04], [1.52, -0.24, 0.02, -0.56], [1.75, -0.30, -0.10, -0.52], [2.3, -0.26, -0.20, -0.34]],
-			M.RL: [[0, 0, 0, 0], [0.4, 0.9, 0, 0], [1.38, 1.6, 0, 0], [1.52, 0.1, 0, 0], [2.2, 0, 0, 0]],
-			M.TW: [[0, 0, 0, 0], [0.5, 0.05, 0.15, 0], [1.38, 0.30, 0.28, 0.06], [1.54, -0.34, -0.30, 0], [1.85, -0.18, -0.12, 0], [2.3, 0, 0, 0]],
-			M.HD: [[0, 0, 0, 0], [1.2, 0.18, 0, 0], [1.54, -0.10, 0, 0], [2.2, 0, 0, 0]],
-			M.GP: [[0, 0, 0, 0], [0.5, 0.10, -0.30, 0.22], [1.38, 0.10, -0.30, 0.22], [1.6, 0.08, -0.34, 0.2], [2.25, 0, 0, 0]],
-			M.GR: [[0, 0, 0, 0], [0.5, 1.05, 0, 0], [1.38, 1.12, 0, 0], [1.6, 0.85, 0, 0], [2.25, 0, 0, 0]],
-			M.HIP: [[0, 0, 0, 0], [1.3, 0, 0.02, 0.05], [1.54, 0, -0.13, -0.08], [1.85, 0, -0.09, -0.04], [2.3, 0, 0, 0]]}),
 		"reload": Keys.table({
 			M.WT: [[0, 0, 0, 0], [0.22, 0, 1, 0], [1.42, 0, 1, 0], [1.68, 0, 0, 0]],
 			M.HL: [[0, -0.2, -0.3, -0.4], [0.32, -0.20, -0.58, -0.06], [0.52, -0.20, -0.60, -0.04], [0.88, 0.0, -0.22, -0.26], [1.04, 0.03, -0.17, -0.30], [1.16, 0.0, -0.10, -0.16], [1.28, 0.02, -0.13, -0.38], [1.68, -0.2, -0.25, -0.4]],
@@ -100,13 +95,6 @@ static func _learn() -> void:
 			M.RL: [[0, 0, 0, 0], [0.32, 0.6, 0, 0]],
 			M.GP: [[0, 0, 0, 0], [0.16, 0.03, -0.03, 0.08], [0.34, 0.10, -0.13, 0.10]],
 			M.GR: [[0, 0, 0, 0], [0.16, 0.06, -0.10, 0], [0.34, -0.22, -0.14, -0.45]]}),
-		Kit.ULTIMATE: Keys.table({
-			M.WT: [[0, 0, 0, 0], [0.25, 0, 1, 0], [1.85, 0, 1, 0], [2.25, 0, 0, 0]],
-			M.FI: [[0, 1, 1, 0], [0.4, 1, 0.1, 0], [1.42, 1, 0.0, 0], [1.52, 1, 1.5, 0], [2.2, 1, 1, 0]],
-			M.HL: [[0, -0.2, -0.35, -0.5], [0.5, -0.27, -0.16, -0.62], [1.2, -0.25, 0.10, -0.62], [1.4, -0.24, 0.16, -0.56], [1.52, -0.20, -0.22, -0.52], [1.8, -0.22, -0.28, -0.5], [2.25, -0.2, -0.35, -0.5]],
-			M.RL: [[0, 0, 0, 0], [0.5, 0.9, 0, 0], [1.4, 1.3, 0, 0], [1.52, 0.1, 0, 0], [2.25, 0, 0, 0]],
-			M.GP: [[0, 0, 0, 0], [0.55, 0.06, -0.10, 0.10], [1.4, 0.07, -0.10, 0.12], [1.54, 0.02, -0.18, 0.02], [1.8, 0.04, -0.10, 0.06], [2.25, 0, 0, 0]],
-			M.GR: [[0, 0, 0, 0], [0.55, 0.45, 0, -0.18], [1.4, 0.55, 0, -0.22], [1.54, -0.05, 0, 0], [1.8, 0.12, 0, -0.08], [2.25, 0, 0, 0]]}),
 		"reload": Keys.table({
 			M.WT: [[0, 0, 0, 0], [0.18, 0, 1, 0], [1.42, 0, 1, 0], [1.68, 0, 0, 0]],
 			M.FI: [[0, 1, 1, 0], [0.2, 1, 0.3, 0], [0.5, 1, 1.3, 0], [1.05, 1, 1.0, 0], [1.12, 1, 0.6, 0], [1.6, 1, 1, 0]],
@@ -120,10 +108,32 @@ static func _learn() -> void:
 func _on_shot(_from: Vector3, _to: Vector3) -> void:
 	_shot = 0.0
 	_kick = 1.0
-	if _own:
+	_blow = 2.1 if player.shoots() else 1.0
+	if _blow > 1.0:
+		_kick = 1.8
+		if _own:
+			figure.hands.kick(Vector3(0.20, 1.15, 8.5), Vector3(11.5, 1.6, -4.4))
+		elif _alive:
+			figure.mover.shove(Vector3(12.0, -5.0, 0), 0.5)
+	elif _own:
 		figure.hands.kick(Vector3(0.12, 0.75, 4.0), Vector3(6.4, 1.0, -2.6))
 	elif _alive:
 		figure.mover.shove(Vector3(6.2, -2.8, 0), 0.35)
+
+
+## She is about to be seen again after a while in which nobody posed her.
+func wake() -> void:
+	figure.global_transform = player.view.global_transform
+	figure.mover.reset()
+	_brace = 0.0
+	_raise = 1.0
+	_shot = 9.0
+
+
+## What the charge does to the rifle.
+func _shiver() -> Vector3:
+	var s := _clock * TAU
+	return Vector3(sin(s * 17.0), sin(s * 23.0 + 1.0), sin(s * 13.0 + 2.0)) * _charge * _charge
 
 
 ## Where a shot leaves the barrel, in the world.
@@ -143,8 +153,12 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 		if _own:
 			figure.hands.step(player, dt, clampf(_fallen * 2.0, 0.0, 1.0))
 		return
-	var calling := slot in [Kit.ONE, Kit.TWO, Kit.ULTIMATE] and phase == W
-	figure.set_glow(1.0 + 1.6 * (smoothstep(0.0, 0.2, t) if calling else 0.0) + 1.2 * _kick)
+	var calling := slot in [Kit.ONE, Kit.TWO] and phase == W
+	var boring: bool = slot == Kit.ULTIMATE and phase in [W, A]
+	_brace = move_toward(_brace, 1.0 if boring else 0.0, dt * (6.0 if boring else 3.0))
+	_charge = Bore.charged(phase, t * 60.0) if boring else 0.0
+	_upright = Bore.upright(phase, t) if boring else 0.0
+	figure.set_glow(1.0 + 1.6 * (smoothstep(0.0, 0.2, t) if calling else 0.0) + 1.2 * _kick + 2.4 * _charge * _charge)
 	var c := figure.hands.c if _own else figure.mover.c
 	c.fill(Vector3.ZERO)
 	var moves := _own_moves if _own else _seen_moves
@@ -153,7 +167,7 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	elif _reload > 0.0:
 		_play(c, moves.reload, _reload)
 	if _own:
-		c[M.GP] += REST
+		c[M.GP] += REST # through the blasts nobody sees these, see ines_look.gd
 		if c[M.FI] == Vector3.ZERO:
 			c[M.FI] = Vector3(1, 1, 0)
 		figure.hands.step(player, dt)
@@ -168,8 +182,8 @@ func _seen(c: PackedVector3Array, into: float, dt: float) -> void:
 	_suffer(dt)
 	var m := figure.mover
 	# at a run the rifle is carried across her; it comes up in a tenth of a second
-	var up: bool = _shot < 1.4 or _reload > 0.0 or into >= 0.0 or m.gait.going < 0.45 and _clock - _nudge < 4.0 or player.head.rotation.x > 0.35
-	var idle := _fidget(dt, _calm() and _shot > 3.0 and _reload <= 0.0, 3.3)
+	var up: bool = _shot < 1.4 or _reload > 0.0 or into >= 0.0 or _brace > 0.0 or m.gait.going < 0.45 and _clock - _nudge < 4.0 or player.head.rotation.x > 0.35
+	var idle := _fidget(dt, _calm() and _shot > 3.0 and _reload <= 0.0 and _brace <= 0.0, 3.3)
 	if m.gait.going < 0.45 and _quiet < 2.0 and idle < 0.0:
 		up = true
 	_raise = move_toward(_raise, 1.0 if up else 0.0, dt * (9.0 if up else 2.4))
@@ -178,6 +192,7 @@ func _seen(c: PackedVector3Array, into: float, dt: float) -> void:
 	c[M.WT].z += smoothstep(0.0, 1.0, _raise)
 	# the shot: up and back at once, down through the line of aim and home; the blow runs through the coat
 	var k := exp(-7.5 * _shot) * cos(10.0 * _shot) if _shot < 1.0 else 0.0
+	k *= _blow
 	c[M.GP] += Vector3(0.03, 0.10, 0.02) * k # about the shoulder: the butt stays out of her ribs
 	c[M.GR] += Vector3(0.36, 0.03, 0.05) * k
 	c[M.TW] += Vector3(0.10, -0.10, 0) * k
@@ -186,6 +201,23 @@ func _seen(c: PackedVector3Array, into: float, dt: float) -> void:
 			m.links.push[m.rig.id[s]] = figure.global_basis * Vector3(0, 0.35, 1.0) * float(_blown[s])
 		else:
 			m.links.push.erase(m.rig.id[s])
+	# planted for the blasts: side on, the rifle held out in her right hand alone at the end of a straight arm,
+	# the left one away behind her, the barrel trembling with what is in it
+	var out := smoothstep(0.0, 1.0, _brace)
+	c[M.HIP] += Vector3(0, -0.08, 0.02) * out
+	c[M.HT] += Vector3(0, 0.45, 0) * out
+	c[M.TW] += Vector3(0, 0.85, 0) * out
+	c[M.HD] += Vector3(0, -0.42, 0) * out
+	# first it stands on end before her, light running up it, and comes down into the line at arm's length
+	c[M.GP] += Vector3(0.05, 0.10, -0.38).lerp(Vector3(0.10, -0.06, -0.20), _upright) * out
+	c[M.GR] += Vector3(1.38, 0, 0) * _upright * out
+	c[M.HD] += Vector3(0.16, 0, 0) * _upright * out
+	c[M.TW] += Vector3(0.05, -0.25, 0) * _upright * out
+	c[M.WT].y = maxf(c[M.WT].y, out)
+	if out > 0.0 and c[M.HL] == Vector3.ZERO:
+		c[M.HL] = Vector3(-0.30, -0.50, 0.30)
+	c[M.GP] += _shiver() * 0.008
+	c[M.GR] += _shiver() * 0.02
 	if ending != 0:
 		_end_pose(c, smoothstep(0.0, 0.7, _end_t))
 	m.step(player.head.rotation.x, dt)

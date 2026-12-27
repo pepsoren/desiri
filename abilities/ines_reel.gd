@@ -97,6 +97,5 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, _eye:
 		return
 	for t in Shots.live(p, c.tick):
 		if t.lands == Shots.memo(p).reel:
-			t.extra &= ~Shots.HANGING
-			t.changed = server.now()
+			Shots.spend(t, server.now())
 			server.acted.emit({ability = "reel", player = p.id, tick = c.tick, at = t.pos})

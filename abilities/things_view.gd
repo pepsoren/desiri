@@ -382,7 +382,7 @@ func _on_shot(from: Vector3, to: Vector3, p: Player) -> void:
 			_sound("bell_hit", to, -4.0)
 			Vfx.play("bell_hit", to, {"way": ((to - t.pos) * Vector3(1, 0, 1)).normalized()})
 			return
-	if p.is_local: # one's own is seen to land at once; what it did is only known when the server says so
+	if p.is_local and not p.shoots(): # one's own is seen to land at once; what it did is only known when the server says so
 		for q: Player in Session.players.values():
 			if q.crew != p.crew and q.view.visible and Stage.Gun.body_hit(from, to + way * 0.05, q.view.global_position, q.hero.body_radius + 0.03, q.hero.body_height) >= 0.0:
 				stage.pop(to - way * 0.05, 1.0, color, 0.10)

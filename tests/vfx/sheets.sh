@@ -8,7 +8,7 @@ font=$(find ui art -name "*.ttf" | head -1)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 declare -A rows
 rows[sunday]="own_swing seen_swing own_ring seen_ring own_drop seen_drop seen_bell bell_break own_toll seen_toll"
-rows[ines]="own_shot own_wall seen_shot own_recall seen_recall own_reel own_finale seen_finale"
+rows[ines]="own_shot own_wall seen_shot own_recall seen_recall own_reel own_bore seen_bore faced_bore"
 rows[merjensy]="own_beam seen_beam own_lamp seen_lamp seen_feed lamp_break seen_overload seen_light"
 rows[koshen]="own_claws seen_claws own_rubble seen_rubble seen_dig seen_hole seen_listen seen_cave seen_held"
 rows[morra]="own_bolt seen_bolt seen_kite seen_stake seen_ride kite_down seen_cloth"

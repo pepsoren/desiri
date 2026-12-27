@@ -94,6 +94,8 @@ func eye() -> Vector3:
 ## Where a shot of `p` leaves the gun that is drawn.
 func muzzle(p: Node, from: Vector3, to: Vector3) -> Vector3:
 	var look: Node = p.look_node()
+	if look and look.has_method("muzzle") and look.is_node_ready():
+		return look.muzzle()
 	var body: Variant = look.get("_body") if look else null
 	if body is Node and body.has_method("muzzle") and body.is_node_ready():
 		return body.muzzle()

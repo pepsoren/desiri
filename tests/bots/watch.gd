@@ -133,9 +133,8 @@ func hurt(p: Player, told: int, by: int, amount: int) -> void:
 	w.damage[key] = w.damage.get(key, 0) + told
 	if _person(by):
 		w.person_damage += told
-	if key == "ines" and amount in [40, 30]:
-		var name := "recall" if amount == 40 else "finale"
-		w.met[name] = w.met.get(name, 0) + 1
+	if key == "ines" and amount == 40:
+		w.met.recall = w.met.get("recall", 0) + 1
 	for q: Player in [p, k]:
 		if tick - _last_fight.get(q.id, -9999) > REST:
 			w.fights += 1
@@ -258,7 +257,7 @@ func _on_acted(i: Dictionary) -> void:
 	if hit is Array and not hit.is_empty() or hit is int and hit != 0:
 		w.met[i.ability] = w.met.get(i.ability, 0) + 1
 	w.ring_stops += int(i.get("met", "") == "ring" or i.get("what", "") == "ring")
-	if i.ability in ["toll", "cavein", "light", "cloth", "finale", "drop", "dig"]:
+	if i.ability in ["toll", "cavein", "light", "cloth", "bore", "drop", "dig"]:
 		var p: Player = Session.players.get(i.player)
 		if p:
 			_track_events.append([tick, i.ability, p.crew, p.global_position.x, p.global_position.z])
