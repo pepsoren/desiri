@@ -4,14 +4,14 @@ extends RefCounted
 
 const Look := preload("res://desiri_look/look.gd")
 const Dress := preload("res://desiri_look/skin.gd")
-const MAP := preload("res://art/map.glb")
+const City := preload("res://map/city/look.gd")
 const PIECES := {
 	"cart": preload("res://art/cart.glb"), "door": preload("res://art/door.glb"), "lantern": preload("res://art/lantern.glb"),
 	"tower_a": preload("res://art/tower_a.glb"), "tower_b": preload("res://art/tower_b.glb"),
 	"arch": preload("res://art/arch.glb"), "cliff": preload("res://art/cliff.glb"),
 }
-const HIDDEN := ["floor", "raised", "ramp", "point", "wall", "block", "pillar", "cover", "roof", "inner", "parapet"]
-const TWIN := {"inner": "wall"} # kinds that share a colour
+const HIDDEN := ["floor", "raised", "ramp", "point", "wall", "block", "pillar", "cover", "roof", "inner", "parapet",
+	"screen", "prop", "tiles", "coping", "tower", "rib"]
 const NO_OWN_SHADOW := 2 # render layer of what must not shade its own light
 const TRAIL_LIT := Color("d8fff2")
 ## Beyond the outer walls: [model, x, z, turn, scale, air in front]. The other side is the same turned half round, as the map is.
@@ -34,46 +34,28 @@ static func dress(map: Node3D) -> void:
 	var kind_of := {}
 	for k: String in old:
 		kind_of[old[k]] = k
+	var caster := Look.make("caster", {})
 	var grey: Array = map.find_children("*", "MeshInstance3D", true, false)
 	for mi: MeshInstance3D in grey:
-		mi.set_meta("kind", kind_of.get(mi.material_override, ""))
-	Dress.map(map, MapData)
-	var caster := Look.make("caster", {})
-	for mi: MeshInstance3D in grey:
-		var kind: String = mi.get_meta("kind")
+		var kind: String = kind_of.get(mi.material_override, "")
+		mi.set_meta("kind", kind)
 		if kind in HIDDEN:
 			mi.material_override = caster
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		elif kind in ["amber", "post", "room_floor"]:
+	Dress.map(map, MapData)
+	for mi: MeshInstance3D in grey:
+		if mi.get_meta("kind") in ["amber", "post", "room_floor"]:
 			mi.visible = false
 	old["trail"] = Look.mat("trail") # map.gd hands these out later
 	(map.get("_glow") as StandardMaterial3D).albedo_color = TRAIL_LIT
 	for light: OmniLight3D in map.find_children("*", "OmniLight3D", true, false):
 		if light.get_parent() != map:
 			light.light_color = TRAIL_LIT # over the marked door
-	map.add_child(_stone())
+	City.dress(map)
 	map.add_child(_ruins())
 	_tunnel_doors(map)
 	_gates(map)
 	_room_lamps(map)
-
-
-static func _stone() -> Node3D:
-	var real: Node3D = MAP.instantiate()
-	real.name = "Stone"
-	var made := {}
-	for mi: MeshInstance3D in real.find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for s in mi.mesh.get_surface_count():
-			var k: String = mi.mesh.surface_get_material(s).resource_name
-			k = TWIN.get(k, k)
-			if not made.has(k):
-				var m: ShaderMaterial = Look.mat(k).duplicate()
-				m.set_shader_parameter("joints", 0.0)
-				m.set_shader_parameter("paint", 1.6)
-				made[k] = m
-			mi.set_surface_override_material(s, made[k])
-	return real
 
 
 ## A modelled piece in the game's look. `air`: far ruins, this much air in front of them.

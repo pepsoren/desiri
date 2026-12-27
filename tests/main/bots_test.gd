@@ -125,7 +125,30 @@ func _hero(p: Player) -> Array:
 	return stats.heroes[p.hero.key]
 
 
+## --mirror: both crews play the same five heroes, drawn by the seed. Whoever still wins more has the better side.
+func _mirror() -> void:
+	var picks: RefCounted = game.picks.rules
+	if not picks:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(args.seed) + 1000 * matches
+	var draw := range(picks.count)
+	for i in draw.size():
+		var j := rng.randi_range(i, draw.size() - 1)
+		var held: int = draw[i]
+		draw[i] = draw[j]
+		draw[j] = held
+	for crew in 2:
+		var ids: Array = picks.picks.keys().filter(func(id: int) -> bool: return picks.picks[id].crew == crew)
+		ids.sort()
+		for i in ids.size():
+			if not picks.picks[ids[i]].locked:
+				picks.picks[ids[i]].hero = draw[i]
+
+
 func _watch() -> void:
+	if args.has("mirror"):
+		_mirror()
 	var rules := game.rules
 	_watch_lives()
 	if rules.phase != RoundRules.Phase.PLAY:

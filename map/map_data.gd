@@ -11,15 +11,19 @@ const WALL_H := 8.0
 const BLOCK_H := 6.0
 const COVER_H := 1.3
 const ARCADE_ROOF_H := 5.0
+const ARCADE_WALL_H := 7.0 # its wall to the rooftops, above any jump from there
 const ROOFTOP_H := 3.0
 const PARAPET_H := 1.1 # waist-high edge on the roof's drops, jumpable
 const PARAPET_T := 0.3
-const BLOCKER_TOP := 9.0 # invisible: keeps players off the arcade roof and the stairhouse
+const PITCH := 1.12 # rise of a roof over its half width: 48 degrees, and nobody stands on more than 45.8
+const SCREEN_H := 3.6 # the two walls before the ways out of a spawn room
+const LANDMARK_TOP := 21.5 # the round bodies of the tower and the mill, a cone on top: seen from the point over the hall's roofs
+const LANDMARK_R := 2.9
 const HALL_H := 7.0 # the broken hall's walls; nothing below 5 m, so no jump reaches a top
 const HALL_BROKEN_H := 5.2
 const HALL_T := 0.7
 const DECK_Y := 2.6 # underside of the hall's balconies and of the roof over the south tunnel room
-const HALL_ROOF_Y := 5.6 # roof over the balconies only
+const HALL_ROOF_Y := 5.6 # roof over the balconies only: a beam up to HALL_H, and tiles over it
 const POINT_H := 0.4
 const POINT_HALF := 7.0
 const POINT_APRON := 0.8 # sloped edge so the point is walkable from every side
@@ -68,7 +72,10 @@ const _PATHS := [
 		[-29, 3, 20], [-50, 3, 20], [-57, 0, 20], [-61.5, 0, 20], [-61.5, 0, 0], [-72, 0, 0]],
 ]
 
+const STALLS := [[-25.5, 4.1], [-30.0, -4.1], [-52.6, -4.1], [-54.6, 4.1]] # counters in the arcade: x, z
+
 const MAPS: Array[String] = ["hill", "city"] ## In the order of a list. The first is the usual one.
+const YARD := "yard" ## The practice yard, map/yard/: not one of MAPS, so no list, turn or server offers it.
 const TITLES := {"hill": "The hill", "city": "The city"}
 const CITY_ROUTES: Array[String] = ["Canal", "Arcade", "Roofs"]
 
@@ -78,6 +85,8 @@ static var edition := 0 ## Goes up with every change: whatever is remembered abo
 static var _terrains := {} # key -> Terrain
 
 static var _cache_solids: Array[Dictionary] = []
+static var _cache_hulls: Array[Dictionary] = []
+static var _cache_planes: Array = [] # of each hull: [bounds, planes]
 static var _cache_ramps: Array[Dictionary] = []
 static var _cache_waypoints := PackedVector3Array()
 static var _cache_links: Array[Vector2i] = []
@@ -87,7 +96,7 @@ static var _cache_room_points := {} # waypoint index -> the crew whose room it i
 
 ## Puts another map up. The solid world has to follow: main/game.gd does both.
 static func use(name: String) -> void:
-	if name not in MAPS or name == key:
+	if name not in MAPS and name != YARD or name == key:
 		return
 	key = name
 	edition += 1
@@ -97,7 +106,7 @@ static func use(name: String) -> void:
 ## The ground of a map, null for the city. Read once.
 static func ground(name: String) -> Terrain:
 	if name != "city" and not _terrains.has(name):
-		_terrains[name] = Terrain.new(name)
+		_terrains[name] = load("res://map/yard/yard.gd").new() if name == YARD else Terrain.new(name)
 	return _terrains.get(name)
 
 
@@ -181,15 +190,22 @@ static func _left_boxes() -> Array[Dictionary]:
 	add.call("wall", _box(-76, -75, 0, WALL_H, 8, 13))
 	add.call("wall", _box(-76, -75, DOOR_H, WALL_H, -8, -4))
 	add.call("wall", _box(-76, -75, DOOR_H, WALL_H, 4, 8))
+	# A wall before each: nobody down the arcade sees who comes back
+	add.call("screen", _box(-72.7, -72.1, 0, SCREEN_H, -8.6, -4.6))
+	add.call("screen", _box(-72.7, -72.1, 0, SCREEN_H, 4.6, 8.6))
+	_add_yard(add)
 	# Solid blocks; the west one is hollow (the north tunnel room)
 	_add_north_room(add)
 	add.call("block", _box(-38, -22, 0, BLOCK_H, -14.5, -5))
 	_add_high_roof(add)
 	# Arcade
 	for x: float in [-50.0, -35.0]:
-		add.call("pillar", _box(x, x + 2, 0, ARCADE_ROOF_H, -4.9, -2.9))
-		add.call("pillar", _box(x, x + 2, 0, ARCADE_ROOF_H, 2.9, 4.9))
+		add.call("pillar", _box(x, x + 2, 0, ARCADE_ROOF_H, -4.9, -3.1))
+		add.call("pillar", _box(x, x + 2, 0, ARCADE_ROOF_H, 3.1, 4.9))
 	add.call("roof", _box(-57, -22, ARCADE_ROOF_H, ARCADE_ROOF_H + 0.5, -5, 5))
+	# market stalls, 3.3 m clear of the cart's line, none before a tunnel door
+	for at: Array in STALLS:
+		add.call("cover", _box(at[0] - 0.55, at[0] + 0.55, 0, COVER_H, at[1] - 0.8, at[1] + 0.8))
 	# Low cover (slivers against walls closed up)
 	add.call("cover", _box(-34, -28, 0, COVER_H, -25.5, -22.9))
 	add.call("cover", _box(-49, -43, 0, COVER_H, -17.2, -14.5))
@@ -198,6 +214,23 @@ static func _left_boxes() -> Array[Dictionary]:
 	add.call("raised", _box(-50, -29, 0, ROOFTOP_H, 14.5, 25.5))
 	_add_hall(add)
 	return out
+
+
+## The haulers' yard: low cover beside the last metres of every way, and what they work with along the walls.
+static func _add_yard(add: Callable) -> void:
+	for s: float in [1.0, -1.0]:
+		var at := func(x0: float, x1: float, h: float, z0: float, z1: float) -> AABB:
+			return _box(x0, x1, 0, h, minf(z0 * s, z1 * s), maxf(z0 * s, z1 * s))
+		add.call("cover", at.call(-67.05, -65.95, COVER_H, 4.0, 6.8))
+		add.call("cover", at.call(-70.6, -67.8, COVER_H, 10.05, 11.15))
+		add.call("cover", at.call(-66.15, -65.05, COVER_H, 14.2, 17.0))
+		# the corner of the yard: a stack as high as the wall is worked, a bench, a rack
+		add.call("prop", at.call(-66.0, -64.2, 2.3, 23.6, 25.5))
+		add.call("prop", at.call(-63.6, -61.2, 0.95, 24.7, 25.5))
+		add.call("prop", at.call(-60.6, -58.4, 2.3, 24.9, 25.5))
+		# the spawn room: racks on the back wall
+		add.call("prop", at.call(-82.0, -81.5, 2.3, 5.6, 9.4))
+	add.call("cover", _box(-65.95, -64.35, 0, COVER_H, 3.0, 4.1)) # the southern stack goes round a corner
 
 
 ## The middle: a broken hall round the point, a balcony on each side. North is z < 0; the south half
@@ -227,9 +260,11 @@ static func _add_hall(add: Callable) -> void:
 		add.call("wall", at.call(-11, -9.8, 0, HALL_BROKEN_H, -6.4, -4)) # a fallen piece of wall
 		# the balcony: nothing along its inner edge, so whoever stands there is in the open
 		add.call("raised", at.call(-15 + t, 0, DECK_Y, ROOFTOP_H, front, -9.6))
-		add.call("roof", at.call(-15, 0, HALL_ROOF_Y, HALL_ROOF_Y + 0.3, -15.5, -9.6))
-		# middle of the back lane
-		add.call("block", at.call(-4, 0, 0, BLOCK_H, -25.5, -21))
+		add.call("roof", at.call(-15, 0, HALL_ROOF_Y, HALL_H, -15.5, -9.6))
+		# middle of the back lane: the foot of the tower (north) and of the mill (south), and beside the hall's back
+		# door the stump of a wall, so that nobody sees from one end of the city to the other
+		add.call("block", at.call(-4, 0, 0, BLOCK_H, -25.5, -18.8))
+		add.call("wall", at.call(-7.55, -6.85, 0, 4.0, -18.6, -15.5))
 		# low cover: street, point (1.3 m above its floor), back lane
 		add.call("cover", at.call(-22, -20.7, 0, COVER_H, -9.8, -7))
 		add.call("cover", at.call(-5.6, -2.8, 0, POINT_H + COVER_H, -5, -4.2))
@@ -286,21 +321,20 @@ static func _add_south_room(add: Callable) -> void:
 	add.call("block", _box(-52.3, -48.6, deck, top, 13.9, 14.5))
 	add.call("block", _box(-46.9, -46.3, deck, top, 12.0, 14.5))
 	add.call("block", _box(-52.9, -46.3, top, deck + 3.0, 12.0, 14.5))
-	add.call("blocker", _box(-52.9, -46.3, deck + 3.0, BLOCKER_TOP, 12.0, 14.5))
 
 
 ## The rooftop side of the arcade: two blocks only as high as the lane, so it is one wide
 ## roof ending in a ledge over the square.
 static func _add_high_roof(add: Callable) -> void:
 	var deck := ROOFTOP_H
-	var roof_top := ARCADE_ROOF_H + 0.5
 	var edge := deck + PARAPET_H
 	for x: Array in [[-57.0, -42.0], [-38.0, -22.0]]:
 		if x[0] == -57.0:
 			_add_south_room(add)
 		else:
 			add.call("raised", _box(x[0], x[1], 0, deck, 5, 14.5))
-		add.call("block", _box(x[0], x[1], deck, roof_top, 5, 5.5)) # the arcade stays closed
+		add.call("block", _box(x[0], x[1], deck, ARCADE_WALL_H, 5, 5.5)) # the arcade stays closed, and nobody jumps up between its roofs
+	add.call("block", _box(-42, -38, ARCADE_ROOF_H, ARCADE_WALL_H, 5, 5.5)) # over the cut-through
 	# Edges along the drops: base yard, both sides of the cut-through, the square.
 	for x: float in [-57.0, -42.0 - PARAPET_T, -38.0, -22.0 - PARAPET_T]:
 		add.call("parapet", _box(x, x + PARAPET_T, deck, edge, 5.5, 14.5))
@@ -310,7 +344,6 @@ static func _add_high_roof(add: Callable) -> void:
 	# Low cover, so the ledge can be approached and is not safe from behind
 	add.call("cover", _box(-30.5, -29.5, deck, deck + COVER_H, 7, 11))
 	add.call("cover", _box(-52, -51, deck, deck + COVER_H, 8, 11.2))
-	add.call("blocker", _box(-57, -22, roof_top, BLOCKER_TOP, -5, 5.5))
 
 
 ## Ramps: a box whose top slopes from its bottom face up to full height toward `rise`.
@@ -385,7 +418,7 @@ static func solid_items() -> Array[Dictionary]:
 	return _cache_solids
 
 
-## Boxes only, including the invisible blockers (they are on layer 1, so shots stop there too). Ramps are in ramps(), the point in hulls();
+## Boxes only. Ramps are in ramps(), the point and the roofs in hulls();
 ## use segment_blocked() for line of sight against all of them.
 static func solids() -> Array[AABB]:
 	var out: Array[AABB] = []
@@ -433,17 +466,107 @@ static func _frustum(kind: String, bottom: Rect2, top: Rect2, h: float) -> Dicti
 	return {"kind": kind, "points": points}
 
 
-## Sloped solids, walkable from their sides: the capture point.
+## A roof: three corners at one end, the same three at the other. `along` is the axis its ridge runs, `a` to `b` on it.
+static func _gable(kind: String, along: int, a: float, b: float, lo: float, hi: float, base: float) -> Dictionary:
+	var points := PackedVector3Array()
+	for t: float in [a, b]:
+		for q: Vector2 in [Vector2(lo, base), Vector2(hi, base), Vector2((lo + hi) / 2, base + (hi - lo) / 2 * PITCH)]:
+			points.append(Vector3(t, q.y, q.x) if along == 0 else Vector3(q.x, q.y, t))
+	return {"kind": kind, "points": points}
+
+
+## Eight-sided and upright: radius `r0` at the foot, `r1` at the top.
+static func _drum(kind: String, x: float, z: float, r0: float, r1: float, y0: float, y1: float) -> Dictionary:
+	var points := PackedVector3Array()
+	for ring: Vector2 in [Vector2(r0, y0), Vector2(r1, y1)]:
+		for i in 8:
+			var a := TAU * (i + 0.5) / 8.0
+			points.append(Vector3(x + cos(a) * ring.x, ring.y, z + sin(a) * ring.x))
+	return {"kind": kind, "points": points}
+
+
+## Every roof and coping of the left half, steep enough that nobody stands on it. Tops below are flat, see _left_boxes.
+static func _left_roofs() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var top := ARCADE_ROOF_H + 0.5
+	for i in 7: # the market hall: seven small roofs in a row
+		out.append(_gable("tiles", 2, -5, 5, -57 + 5 * i, -52 + 5 * i, top))
+	out.append(_gable("coping", 0, -57, -22, 5, 5.5, ARCADE_WALL_H))
+	for x: Vector2 in [Vector2(-57, -49.5), Vector2(-49.5, -42), Vector2(-38, -30), Vector2(-30, -22)]: # houses on the canal
+		out.append(_gable("tiles", 2, -14.5, -5, x.x, x.y, BLOCK_H))
+	out.append(_gable("tiles", 0, -52.9, -46.3, 12.0, 14.5, ROOFTOP_H + 3.0)) # the hut over the stairs
+	for s: float in [-1.0, 1.0]:
+		var z := func(a: float, b: float) -> Vector2: return Vector2(minf(a * s, b * s), maxf(a * s, b * s))
+		var q: Vector2 = z.call(9.6, 15.5)
+		out.append(_gable("tiles", 0, -15, 0, q.x, q.y, HALL_H)) # over the balcony
+		q = z.call(25.5, 27.5)
+		out.append(_gable("coping", 0, -68, 0, q.x, q.y, WALL_H)) # the outer walls
+		q = z.call(13, 14.5)
+		out.append(_gable("coping", 0, -83.5, -66, q.x, q.y, WALL_H))
+		q = z.call(13, 27.5)
+		out.append(_gable("coping", 2, q.x, q.y, -68, -66, WALL_H))
+		q = z.call(6.6, 9.6)
+		out.append(_gable("coping", 2, q.x, q.y, -15, -15 + HALL_T, HALL_H)) # the hall's west wall
+		q = z.call(3.4, 6.6)
+		out.append(_gable("coping", 2, q.x, q.y, -15, -15 + HALL_T, HALL_BROKEN_H))
+		q = z.call(4, 6.4)
+		out.append(_gable("coping", 2, q.x, q.y, -11, -9.8, HALL_BROKEN_H))
+		q = z.call(4.6, 8.6)
+		out.append(_gable("coping", 2, q.x, q.y, -72.7, -72.1, SCREEN_H))
+		q = z.call(15.5, 18.6)
+		out.append(_gable("coping", 2, q.x, q.y, -7.55, -6.85, 4.0))
+		# what is left of the hall's great ribs: from the beam up and inward, steep all the way
+		for k in 3:
+			var a := deg_to_rad(14.0 * k)
+			var b := deg_to_rad(14.0 * (k + 1))
+			var pts := PackedVector3Array()
+			for corner: Array in [[-6.4, 0], [-6.4, 1], [-5.6, 0], [-5.6, 1]]:
+				for t: float in [b, a]:
+					var r: float = 9.6 + 0.75 * (corner[1] if s > 0 else 1 - corner[1])
+					pts.append(Vector3(corner[0], HALL_H + r * sin(t), r * cos(t) * s))
+			out.append({"kind": "rib", "points": pts})
+	out.append(_gable("coping", 2, -13, 13, -83.5, -82, WALL_H))
+	out.append(_gable("coping", 2, -13, 13, -76, -75, WALL_H))
+	return out
+
+
+## The tower stands on the north house of the back lane, the mill on the south one: other pictures, the same body.
+static func _landmark(z: float) -> Array[Dictionary]:
+	var points := PackedVector3Array() # the skirt: from the house's edge up to the drum
+	for i in 4:
+		var f := Vector2(i / 2 * 2 - 1, i % 2 * 2 - 1)
+		points.append(Vector3(f.x * 1.0, BLOCK_H + 3.0 * PITCH, z + f.y * 0.35))
+		points.append(Vector3(f.x * 4.0, BLOCK_H, z + f.y * 3.35))
+	return [{"kind": "tiles", "points": points}, _drum("tower", 0, z, LANDMARK_R, LANDMARK_R, BLOCK_H, LANDMARK_TOP),
+		_drum("tiles", 0, z, LANDMARK_R, 0.05, LANDMARK_TOP, LANDMARK_TOP + 3.6)]
+
+
+## Sloped solids: the capture point, walkable from its sides, and every roof.
 static func hulls() -> Array[Dictionary]:
-	var reach := POINT_HALF + POINT_APRON
-	return [
-		_frustum("point", Rect2(-reach, -reach, reach * 2, reach * 2),
-			Rect2(-POINT_HALF, -POINT_HALF, POINT_HALF * 2, POINT_HALF * 2), POINT_H),
-	]
+	if _cache_hulls.is_empty():
+		var reach := POINT_HALF + POINT_APRON
+		_cache_hulls.append(_frustum("point", Rect2(-reach, -reach, reach * 2, reach * 2),
+				Rect2(-POINT_HALF, -POINT_HALF, POINT_HALF * 2, POINT_HALF * 2), POINT_H))
+		for h in _left_roofs():
+			_cache_hulls.append(h)
+			var turned := PackedVector3Array()
+			for p: Vector3 in h.points:
+				turned.append(rotate_point(p))
+			_cache_hulls.append({"kind": h.kind, "points": turned})
+		_cache_hulls.append_array(_landmark(-22.15))
+		_cache_hulls.append_array(_landmark(22.15))
+	return _cache_hulls
 
 
-## The faces of a frustum, as indexes into its points.
+## The faces of a frustum and of a gable, as indexes into its points.
 const HULL_FACES := [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6]]
+const GABLE_FACES := [[0, 1, 2], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [0, 2, 5, 3]]
+const DRUM_FACES := [[0, 1, 2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13, 14, 15], [0, 1, 9, 8], [1, 2, 10, 9], [2, 3, 11, 10],
+	[3, 4, 12, 11], [4, 5, 13, 12], [5, 6, 14, 13], [6, 7, 15, 14], [7, 0, 8, 15]]
+
+
+static func hull_faces(points: PackedVector3Array) -> Array:
+	return GABLE_FACES if points.size() == 6 else DRUM_FACES if points.size() == 16 else HULL_FACES
 
 
 static func _hull_planes(points: PackedVector3Array) -> Array[Plane]:
@@ -451,12 +574,23 @@ static func _hull_planes(points: PackedVector3Array) -> Array[Plane]:
 	for p in points:
 		centre += p / points.size()
 	var planes: Array[Plane] = []
-	for face: Array in HULL_FACES:
+	for face: Array in hull_faces(points):
 		var plane := Plane(points[face[0]], points[face[1]], points[face[2]])
 		if plane.is_point_over(centre):
 			plane = -plane
 		planes.append(plane)
 	return planes
+
+
+## [bounds, planes] of every hull.
+static func hull_shapes() -> Array:
+	if _cache_planes.is_empty():
+		for h in hulls():
+			var bounds := AABB(h.points[0], Vector3.ZERO)
+			for p: Vector3 in h.points:
+				bounds = bounds.expand(p)
+			_cache_planes.append([bounds, _hull_planes(h.points)])
+	return _cache_planes
 
 
 static func _wedge_planes(ramp: Dictionary) -> Array[Plane]:
@@ -499,8 +633,8 @@ static func segment_blocked(a: Vector3, b: Vector3) -> bool:
 	for r in ramps():
 		if _segment_hits_convex(a, b, _wedge_planes(r)):
 			return true
-	for h in hulls():
-		if _segment_hits_convex(a, b, _hull_planes(h.points)):
+	for h: Array in hull_shapes():
+		if (h[0] as AABB).intersects_segment(a, b) and _segment_hits_convex(a, b, h[1]):
 			return true
 	return false
 
@@ -692,13 +826,13 @@ static func cart_pose(path: PackedVector3Array, s: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(dir.normalized()), here)
 
 
-## Five places to stand in `crew`'s spawn room.
+## Five places to stand in `crew`'s spawn room, behind the wall between its two ways out.
 static func base_spawns(crew: int) -> PackedVector3Array:
 	if terrain:
 		return terrain.base_spawns(crew)
 	var out := PackedVector3Array()
-	for p: Vector3 in [Vector3(-79, 0, 0), Vector3(-79, 0, -5), Vector3(-79, 0, 5),
-			Vector3(-79, 0, -10), Vector3(-79, 0, 10)]:
+	for p: Vector3 in [Vector3(-78.6, 0, 0), Vector3(-78.6, 0, -2.4), Vector3(-78.6, 0, 2.4),
+			Vector3(-80.8, 0, -1.2), Vector3(-80.8, 0, 1.2)]:
 		out.append(p if crew == 0 else rotate_point(p))
 	return out
 
@@ -716,13 +850,15 @@ static func tunnel_spots(home_crew: int, room: int) -> PackedVector3Array:
 static func _build_graph() -> void:
 	var nodes := {
 		# base
-		"spawn": [-79, 0, 0], "spawn_n": [-79, 0, -6], "spawn_s": [-79, 0, 6],
-		"door_n": [-73.5, 0, -6], "door_s": [-73.5, 0, 6], "home": [-70, 0, 0],
-		"gate_n": [-66, 0, -6], "gate_s": [-66, 0, 6], "apron": [-62, 0, 0],
+		"spawn": [-79, 0, 0], "spawn_n": [-78.4, 0, -6], "spawn_s": [-78.4, 0, 6],
+		"door_n": [-73.9, 0, -6], "door_s": [-73.9, 0, 6], "home": [-70, 0, 0],
+		"out_n": [-72.4, 0, -9.7], "out_s": [-72.4, 0, 9.7], "in_n": [-72.4, 0, -3.4], "in_s": [-72.4, 0, 3.4], # round the screens
+		"gate_n": [-65, 0, -8.6], "gate_s": [-65, 0, 8.6], "apron": [-62, 0, 0],
 		"apron_n": [-62, 0, -20], "apron_s": [-62, 0, 20],
 		# canal and the back lane behind the hall
 		"c1": [-54, 0, -19], "c2": [-46, 0, -21], "c3": [-40, 0, -19], "c4": [-31, 0, -19],
-		"c5": [-22, 0, -19], "c6": [-14, 0, -18], "c6b": [-11.5, 0, -17], "c7": [0, 0, -19.5],
+		"c5": [-22, 0, -19], "c6": [-14, 0, -18], "c6b": [-11.5, 0, -17],
+		"c6c": [-7.2, 0, -21.3], "c6d": [-5.4, 0, -18.4], "c7": [0, 0, -17.15],
 		# arcade and the street
 		"a1": [-57, 0, 0], "a2": [-47, 0, 0], "a3": [-40, 0, 0], "a4": [-33, 0, 0],
 		"a5": [-24, 0, 0], "st": [-18.5, 0, 0], "g_in": [-13, 0, 0],
@@ -736,13 +872,13 @@ static func _build_graph() -> void:
 		"d_far": [-54, 3, 7], "d_near": [-45, 3, 8], "e_back": [-34, 3, 6.3],
 		"e_mid": [-34, 3, 12.5], "e_front": [-27, 3, 12.5], "e_wall": [-27, 3, 6.3],
 		"ledge": [-22.9, 3, 9.75], "r_low_e": [-21, 0, 20], "r_sq": [-14, 0, 18], "r_sqb": [-11.5, 0, 17],
-		"r_end": [0, 0, 19.5],
+		"r_sqc": [-7.2, 0, 21.3], "r_sqd": [-5.4, 0, 18.4], "r_end": [0, 0, 17.15],
 		# the point
 		"p_w": [-6, 0.4, 0], "p_c": [0, 0.4, 0], "p_n": [0, 0.4, -5.5], "p_s": [0, 0.4, 5.5],
 	}
 	var chains := [
-		["spawn_n", "spawn", "spawn_s"], ["spawn_n", "door_n", "gate_n", "apron"],
-		["spawn_s", "door_s", "gate_s", "apron"], ["door_n", "home", "door_s"],
+		["spawn_n", "spawn", "spawn_s"], ["spawn_n", "door_n", "out_n", "gate_n", "apron"],
+		["spawn_s", "door_s", "out_s", "gate_s", "apron"], ["door_n", "in_n", "home", "in_s", "door_s"],
 		["home", "apron", "a1"], ["gate_n", "apron_n"], ["gate_s", "apron_s"],
 		["apron_n", "apron", "apron_s"],
 		["apron_n", "c1", "c2", "c3", "c4", "c5", "c6", "c6b"],
@@ -772,7 +908,7 @@ static func _build_graph() -> void:
 		for chain: Array in hall_chains:
 			chains.append(chain.map(func(n: String) -> String:
 				return n.replace("#", side)))
-	chains.append_array([["c6b", "bon", "c7"], ["r_sqb", "bos", "r_end"]])
+	chains.append_array([["c6b", "bon", "c6c", "c6d", "c7"], ["r_sqb", "bos", "r_sqc", "r_sqd", "r_end"]])
 	# The tunnel rooms. Names starting with "i" are inside a room; only its own crew goes there.
 	nodes.merge({
 		"in": [-49.8, 0, -9], "inw": [-51, 0, -6.6], "inww": [-54.2, 0, -6.6], "ind": [-54, 0, -12.8],

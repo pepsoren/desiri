@@ -2,7 +2,8 @@
 """Whole bot matches that measure the shop. Two processes at a time, each through tools/gate.sh.
 
   python3 tests/shop/balance.py game 4       4 runs of the game as it is: who earns and affords what
-  python3 tests/shop/balance.py full 8       one crew with everything against one with nothing
+  python3 tests/shop/balance.py full 8       one crew with six things at level 3 against one with nothing
+  python3 tests/shop/balance.py paid 8       one crew with the eight levels a match pays against nothing
   python3 tests/shop/balance.py none|one|cards|only:salt 8
 Half of the runs give the gear to the other crew, on the same seed. "none" is the control for "game":
 how often the crew that won a round wins the next one too, without any items. Each run plays for `--minutes` of real time at most.
@@ -35,7 +36,7 @@ def main():
     budget = int(sys.argv[3]) if len(sys.argv) > 3 else 150
     seed = int(sys.argv[4]) if len(sys.argv) > 4 else 71
     os.makedirs(LOGS, exist_ok=True)
-    with ThreadPoolExecutor(2) as pool:
+    with ThreadPoolExecutor(int(os.environ.get("WORKERS", "2"))) as pool:
         out = list(pool.map(run, [(mode, i, seed, budget) for i in range(runs)]))
     won, lost, none, deaths, damage = 0, 0, 0, [0, 0], [0.0, 0.0]
     owned, per_round, share, ends = collections.Counter(), [], [], []
@@ -80,7 +81,21 @@ def main():
     if again:
         print(f"  the winner of a round also won the next one {sum(again)} of {len(again)} times ({sum(again) / len(again):.0%})")
     if ends:
-        print(f"  levels owned per player at the end of a match {sum(sum(e) for e in ends) / len(ends) / 10:.1f} of 12; bought {dict(owned.most_common())}")
+        print(f"  levels owned per player at the end of a match {sum(sum(e) for e in ends) / len(ends) / 10:.1f}; bought {dict(owned.most_common())}")
+    heroes = collections.defaultdict(lambda: [0.0, 0, 0, 0, 0])  # seconds, kills, deaths, rounds, rounds won
+    for _, r, _, _ in out:
+        if r is None:
+            continue
+        for key, (seconds, kills, died, _) in r["heroes"].items():
+            h = heroes[key]
+            h[0] += seconds; h[1] += kills; h[2] += died
+        for x in r.get("gear", {}).get("rounds", []):
+            for p in x["players"]:
+                if x["winner"] >= 0:
+                    heroes[p[0]][3] += 1
+                    heroes[p[0]][4] += p[1] == x["winner"]
+    for key, (seconds, kills, died, rounds, wins) in sorted(heroes.items()):
+        print(f"  {key:9} kills/death {kills / max(1, died):.2f}  kills/min {60 * kills / max(1.0, seconds):.2f}  rounds won {wins}/{rounds} ({wins / max(1, rounds):.0%})  [{kills} k, {died} d]")
 
 
 main()

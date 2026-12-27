@@ -28,6 +28,8 @@ Risk of Rain 2 first, Deadlock second: flat shapes with hard cut edges in two or
 | Koshen | violet, stone, bone | three claws at once, slabs of rock, thick dust. |
 | Morra | pale blue, linen | curls of wind, scraps of cloth, short bolts. |
 | Reva | silver white | a turning blade, long thin streaks, light drawn in. |
+| Azza | black with a white-hot edge, frost white | ragged black balls and tongues, ice needles. |
+| Sella | bone white, soft pink | round, soft, matt: puffs, drops and rings of spores. Never a line. |
 
 ## How to play one
 
@@ -46,7 +48,9 @@ A new moment: write a function with its name in the right `vfx/book_*.gd` and ad
 - **Merjensy:** `beam_touch`, `lamp_throw`, `lamp_on`, `lamp_break`, `lamp_away`, `lamp_fed`, `overload_start`, `overload_warn`, `overload_burst`, `every_light_rise`, `every_light`, `lamp_grows`
 - **Koshen:** `claws`, `rubble_lift`, `rubble_throw`, `rubble_hit`, `dig_scrape`, `dig_claw`, `hole_open`, `hole_in`, `hole_out`, `hole_knock`, `listen`, `listen_pulse`, `ripple`, `listen_ping`, `cave_rumble`, `cave_jump`, `cave_drop`, `caught`
 - **Morra:** `bolt_fire`, `bolt_hit`, `kite_open`, `kite_hit`, `kite_down`, `kite_folds`, `stake`, `peg_break`, `ride`, `ride_go`, `cloth_wind`, `cloth`, `cloth_over`
-- **Reva:** `blade_throw`, `blade_whirl`, `blade_turn`, `blade_catch`, `dash`, `dash_ghost`, `rush`, `rush_wisp`, `unseen_windup`, `vanish`, `appear`
+- **Reva:** `blade_throw`, `blade_whirl`, `blade_turn`, `blade_catch`, `dash`, `dash_ghost`, `dash_air`, `dash_bump`, `rush`, `rush_wisp`, `rush_air`, `unseen_windup`, `vanish`, `appear`
+- **Azza:** `azza_fire`, `azza_fire_burst`, `azza_full`, `azza_frost_mist`, `azza_drain`, `azza_drain_hit`, `azza_drain_back`, `azza_light_trail`, `azza_black_windup`, `azza_black`, `azza_trail`, `azza_black_burst`, `azza_ember`
+- **Sella:** `sella_toss`, `sella_trail`, `sella_stick`, `sella_ripe`, `sella_breath`, `sella_swell`, `sella_pop`, `sella_hit`, `sella_wither`, `sella_break`, `sella_harvest`, `sella_fill`, `sella_full`, `sella_mushroom_cast`, `sella_mushroom_grow`, `sella_mushroom_up`, `sella_bounce`, `sella_mushroom_hit`, `sella_mushroom_break`, `sella_mushroom_wither`, `sella_seed_windup`, `sella_seed_open`, `sella_seed_drift`, `sella_rain`, `sella_seed_hit`, `sella_seed_down`, `sella_seed_tear`, `sella_seed_land`, `sella_spore`
 
 ## The parts
 

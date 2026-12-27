@@ -25,6 +25,8 @@ const HEROES := {
 	"morra": {Kit.ONE: FIRST, Kit.TWO: SECOND, Kit.ULTIMATE: ULT},
 	"moda": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
 	"reva": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
+	"azza": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
+	"sella": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
 }
 ## A hero not in the table above.
 const USUAL := {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.TWO: THIRD, Kit.ULTIMATE: ULT}

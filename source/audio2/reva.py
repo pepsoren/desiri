@@ -146,6 +146,18 @@ def reva_dash(i):
     return mix(snap, launch, L(sinew(0, .2, -4, 7), 0, 0, trim=False), low, tear, *flap, foot, (sub(.14, 105, 55, .03, .11), .235, -9), skid, L(alive(.35, 1, 4), 0, -8, trim=False, fin=.01, fout=.2),
                (sub(.2, 115, 52, .05, .16), 0, -6), tail=.6, wet=-17, secs=1.0)
 
+@sound(3, lufs=-16, says='a man running full tilt into a stone wall and coming off it: shoulder and palms slapping stone with a deep thump, leather and wet cloth crushed, breath knocked out, grit falling')
+def reva_bump(i):
+    g, t = GLOVE[i]
+    body = L(cut(348243, 0, .4), 0, 0, pitch=-7 - i, hp=50, lp=1200, dur=.2, drive_=2.2, attack=4)
+    palm = L(cut(574145, SLAPS[i], .3), .002, -3, pitch=-5 + .6 * i, hp=180, lp=6000, dur=.12, drive_=1.8)
+    second = L(cut(g, t, .3), .055, -5, pitch=-6 + .5 * i, hp=90, lp=2400, dur=.12, drive_=1.8)
+    cloth = L(cut(624478, [4.60, 2.30, 4.72][i], .3), .01, -4, pitch=-3, hp=150, lp=6000, dur=.15, fin=.005, fout=.09, trim=False)
+    stone = L(src(STONES[i]), .004, -9, pitch=-2 - .5 * i, hp=250, lp=7000, dur=.5, drive_=1.5)
+    oof = L(cut(717167, 1.89, .5), .07, -8, pitch=-4 - .5 * i, hp=200, lp=3500, dur=.22, fin=.01, fout=.14, trim=False)
+    blade = L(steel(i, .16, -9, 400, 5000), .03, -13, trim=False)
+    return mix(body, palm, second, cloth, stone, oof, blade, (sub(.2, 110, 48, .03, .16), 0, -2), tail=.5, wet=-17, secs=.75)
+
 def beats(times, wet=-5):
     """A heart: lub, dub, with the wet of the valves, in a chest that small speakers can hear too."""
     out = np.zeros(int((max(t for t, _ in times) + .6) * SR))

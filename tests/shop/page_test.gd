@@ -5,6 +5,7 @@ extends Node
 const MAIN := preload("res://main/main.tscn")
 const Player := preload("res://player/player.gd")
 const Cards := preload("res://abilities/cards.gd")
+const Items := preload("res://abilities/items.gd")
 
 var main: Node3D
 var passed := 0
@@ -65,23 +66,46 @@ func _ready() -> void:
 	await press(KEY_B)
 	check(shop.visible and shop.tab == "shop", "B opens the shop during the vote")
 	check(not Session.keyboard or not Session.keyboard.enabled, "and the keys are not the hero's meanwhile")
+	var owned := func() -> String:
+		var out := []
+		for has: int in purse.items:
+			if has:
+				out.append("%s %d" % [Items.item(has).key, Items.level_of(has)])
+		return ", ".join(out)
 	await press(KEY_1)
-	check(shop.column == 0, "1 picks the first kind")
+	check(shop.column == 0, "1 picks the first heading")
 	check(not main.game.state.my_votes.has(me.id), "and is no vote for a route")
 	await press(KEY_2)
-	check(Array(purse.items) == [4, 0, 0, 0] and roundi(purse.scrap) == 200, "then 2 buys the crowbar: %s, %d left" % [purse.items, purse.scrap])
-	check(shop.column == -1, "and lets go of the column")
+	check(owned.call() == "oil 1" and roundi(purse.scrap) == 150, "then 2 buys the Oil can: %s, %d left" % [owned.call(), purse.scrap])
+	check(shop.column == -1, "and lets go of the heading")
 	await press(KEY_4)
 	await press(KEY_1)
-	check(purse.items[3] == 0, "no light pack for the 200 that are left")
+	check(owned.call() == "oil 1", "no Bandage for the 150 that are left")
+	purse.scrap = 1000.0
+	await _wait(0.6)
+	await click(shop.tiles[2][0])
+	check(owned.call() == "oil 1, stew 1" and roundi(purse.scrap) == 700, "a click buys Stew beside it")
+	await press(KEY_5)
+	check(shop.column == shop.SELL, "5 is your own slots")
 	await press(KEY_1)
-	await press(KEY_1)
-	check(Array(purse.items) == [4, 0, 0, 0], "no salt beside the crowbar")
-	await click(shop.tiles[2][2])
-	check(purse.items[2] == 7 and roundi(purse.scrap) == 0, "a click buys rations")
+	check(owned.call() == "stew 1" and roundi(purse.scrap) == 1000 and shop.column == -1, "and 1 sells the first, whole on this visit: %s, %d" % [owned.call(), purse.scrap])
+	await click(shop.slots[1])
+	check(owned.call() == "" and roundi(purse.scrap) == 1300, "a click on a slot sells it")
 	await click(shop.undo_button)
-	await click(shop.undo_button)
-	check(Array(purse.items) == [0, 0, 0, 0] and roundi(purse.scrap) == 450, "undo gives back both, one by one")
+	await press(KEY_R)
+	check(owned.call() == "oil 1, stew 1" and roundi(purse.scrap) == 700, "undo takes both sales back, by click and by key: %s, %d" % [owned.call(), purse.scrap])
+	var next: int = shop.suggested()
+	check(next >= 0 and shop.next_button.visible, "something is suggested: %s" % Items.ALL[next].key)
+	await press(KEY_SPACE)
+	check(Items.slot_of(purse.items, next) >= 0, "and Space buys it: %s" % owned.call())
+	var after: int = shop.suggested()
+	var scrap: float = purse.scrap
+	await click(shop.next_button)
+	check(after >= 0 and (purse.scrap < scrap) == (scrap >= Items.price(after, 1)), "the button too, if there is scrap for it: %s" % owned.call())
+	for i in 8:
+		await click(shop.undo_button)
+	check(owned.call() == "" and roundi(purse.scrap) == 1300 and not shop.undo_button.visible, "undo gives back everything, one by one: %d" % purse.scrap)
+	purse.scrap = 450.0
 	await press(KEY_ESCAPE)
 	check(not shop.visible and not main.ui.paused, "Escape shuts it and does not pause")
 
@@ -123,7 +147,7 @@ func _ready() -> void:
 	await press(KEY_B)
 	check(not me.alive and shop.visible, "down, it opens")
 	await click(shop.tiles[0][0])
-	check(purse.items[0] == 1, "and sells")
+	check(Items.slot_of(purse.items, Items.find("whetstone")) >= 0, "and sells: %s" % [purse.items])
 	await press(KEY_B)
 	check(not shop.visible, "B shuts it")
 	print("%d passed, %d failed" % [passed, failed])

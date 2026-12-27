@@ -12,6 +12,7 @@ func _init() -> void:
 	active = seconds(4.0)
 	wait = seconds(12.0)
 	free_hands = true
+	early = 12
 	ends_on_death = true
 	sound = "reva_rush"
 

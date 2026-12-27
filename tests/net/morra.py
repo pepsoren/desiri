@@ -36,11 +36,11 @@ def flat(a, b):
     return math.dist(a[:3], b[:3])
 
 
-def lag(which):
+def lag(which, extra=()):
     rtt, loss, jitter = LAG[which]
     run.SERVER = free_ports()
     run.PROXY = run.SERVER + 1
-    s, cs = run.play(f"morra{which}", ROLES, rtt, loss, jitter, seconds=30, extra=["--fast", "--charged", "--mortal"], SCENE=SCENE)
+    s, cs = run.play(f"morra{which}", ROLES, rtt, loss, jitter, seconds=30, extra=["--fast", "--charged", "--mortal", *extra], SCENE=SCENE)
     print(f"\n== Morra on both crews, {which}   clients measured {cs[0]['rtt']:.0f} ms, others drawn {cs[0]['view_age_ms']:.0f} ms behind")
     t = s["tick_ms"]
     print(f"  server {t['mean']:.2f} ms per tick, p99 {t['p99']:.2f}   per client {s['kbit']['up']} kbit/s up, {s['kbit']['down']} down   {s['counts']}")
@@ -110,7 +110,7 @@ def lag(which):
 
 def main():
     for w in [sys.argv[1]] if len(sys.argv) > 1 else LAG:
-        lag(w)
+        lag(w, sys.argv[2:])
     print(f"\n{len(run.failures)} failed" if run.failures else "\nall passed")
     sys.exit(bool(run.failures))
 

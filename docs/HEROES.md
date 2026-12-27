@@ -40,7 +40,7 @@ Carries an ancient gun that refuses to waste a bullet.
 - Answer: the shots are visible, so watch where she stands and stay off the line.
 
 Starting numbers:
-- Health 200. Rifle: 70 damage, one shot every 0.8 s, 6 shots then a 1.8 s reload. Hits at any range, no spread while standing.
+- Health 200. Rifle: 70 damage, one shot every 1.0 s (0.8 before the audit of 27 Dec: she hits at once, so she may not also kill quickest), 6 shots then a 1.8 s reload. Hits at any range, no spread while standing.
 - Hanging shots: a miss stops where it hits, or 30 m out. It glows for 8 s, at most 6 at once.
 - Recall (right click): 0.6 s wind-up, thin lines show each shot's path, then they fly back to where she is. 40 damage each, at most 3 on one person. Walls stop them. 8 s wait.
 - Reel (Q): aim at one of her shots up to 20 m off, 0.35 s wind-up, then she is pulled to it (18 m a second). Uses that shot up. 10 s wait.

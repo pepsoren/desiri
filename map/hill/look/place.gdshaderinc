@@ -16,6 +16,7 @@ uniform float edge_jitter = 0.24;
 uniform float glint = 0.0;
 uniform float fog_scale = 1.0;
 uniform float sway = 0.0;
+uniform vec4 dye : source_color = vec4(1.0); // cloth in its half's colour
 uniform float two_tone = 0.0; // grass and earth in big soft patches
 uniform vec4 tone : source_color = vec4(0.3, 0.27, 0.2, 1.0);
 
@@ -40,7 +41,7 @@ void fragment() {
 	float b = brush(wpos * patch_scale, n);
 	float fine = brush(wpos * patch_scale * 2.1 + vec3(4.1), n);
 	jit = fine;
-	vec3 col = COLOR.rgb * 1.6;
+	vec3 col = COLOR.rgb * 1.6 * dye.rgb;
 	if (flake > 0.0) {
 		vec2 uv = abs(n.x) > abs(n.z) ? wpos.zy : wpos.xy;
 		float f = texture(brush_tex, uv * vec2(0.034, 0.042) + vec2(0.37, 0.11)).r + (texture(brush_tex, uv * 0.21).g - 0.5) * 0.09 + (1.0 - COLOR.a) * 0.05;

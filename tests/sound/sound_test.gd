@@ -12,7 +12,7 @@ const Sound := preload("res://ui/sound.gd")
 const List := preload("res://ui/sound_list.gd")
 
 const Ears := preload("res://ui/ears.gd")
-const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda"]
+const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda", "azza", "sella"]
 
 const YARD := Vector3(-62, 0, 0)
 const FAR := YARD + Vector3(0, 0, -9)
@@ -136,6 +136,9 @@ func _run() -> void:
 		if only and not hero in only:
 			continue
 		for role: String in ["you", "enemy", "mate"]:
+			if only.has("you") or only.has("enemy") or only.has("mate"):
+				if not role in only:
+					continue
 			await _scene(hero, role)
 	if not only or "everybody" in only:
 		await _others()
@@ -162,6 +165,8 @@ func _all_have_sounds(only: PackedStringArray) -> void:
 		var asked := {"fall_" + h.key: true}
 		for slot: int in h.used:
 			var a: RefCounted = h.abilities[slot]
+			for name: String in a.other_sounds():
+				asked[name] = true
 			if a.windup > 0:
 				var name := Ears._name(a)
 				asked[name] = true
@@ -173,7 +178,7 @@ func _all_have_sounds(only: PackedStringArray) -> void:
 				for now: int in states:
 					for name: String in a.sounds(was, now):
 						asked[name] = true
-		var lacks := asked.keys().filter(func(name: String) -> bool: return not main.ui.sound.has(name) or main.ui.sound._streams[name].is_empty())
+		var lacks := asked.keys().filter(func(name: String) -> bool: return not (main.ui.sound.has(name) or List.LOOPS.has(name)) or main.ui.sound._streams[name].is_empty())
 		check(lacks.is_empty(), "%s: all %d sounds the abilities ask for exist%s" % [h.key, asked.size(), "" if lacks.is_empty() else "; NOT: %s" % [lacks]])
 
 
@@ -185,7 +190,7 @@ func _strip() -> void:
 	for worn: Dictionary in main.game.shop._worn.values(): # what you came in with, if you happen to be that hero already
 		worn.cards = PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 	for purse in main.game.shop.rules.purses.values():
-		purse.items = PackedByteArray([0, 0, 0, 0])
+		purse.items = PackedByteArray([0, 0, 0, 0, 0, 0])
 		purse.scrap = -1e6
 		for hero in SCENES:
 			purse.sets[hero] = PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
@@ -209,7 +214,7 @@ func _set_up(hero: String, role: String) -> Array:
 	return [doer, target]
 
 
-## Did it sound: once (or `times`), from `who`, `after` ms from the start, give or take.
+## Did it sound: once (or `times`; -n: at least n), from `who`, `after` ms from the start, give or take.
 func _expect(what: String, who: Player, after := -1.0, times := 1, slack := 130.0) -> void:
 	var got := heard.filter(func(h: Dictionary) -> bool: return h.sound == what and (h.who == who.slot or h.who < 0))
 	var text := "%s: %d time(s)" % [what, got.size()]
@@ -328,14 +333,14 @@ func _ines(p: Player, t: Player, role: String) -> void:
 	await _ticks(5)
 	from = Time.get_ticks_msec()
 	await _hold(p, Command.FIRE)
-	await _ticks(50)
+	await _ticks(62)
 	_expect("ines_shot", p, 20)
 	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
 	for i in 4:
 		aims[p.id] = YARD + Vector3(-1.5 + i, 0.0, -9.0)
 		await _ticks(4)
 		await _hold(p, Command.FIRE)
-		await _ticks(48)
+		await _ticks(62)
 	_expect("ines_miss", p, -1, 4)
 	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
 	_start("recall")
@@ -347,7 +352,7 @@ func _ines(p: Player, t: Player, role: String) -> void:
 	aims[p.id] = YARD + Vector3(1, 0.0, -10.0)
 	await _ticks(4)
 	await _hold(p, Command.FIRE)
-	await _ticks(40)
+	await _ticks(62)
 	_start("reel")
 	await _hold(p, Command.ABILITY_2)
 	await _ticks(70)
@@ -358,7 +363,7 @@ func _ines(p: Player, t: Player, role: String) -> void:
 		aims[p.id] = YARD + Vector3(-1.5 + i, 0.0, -9.0)
 		await _ticks(4)
 		await _hold(p, Command.FIRE)
-		await _ticks(48)
+		await _ticks(62)
 	_start("everything at once")
 	p.kit.charge = p.hero.charge
 	await _hold(p, Command.ULTIMATE)
@@ -588,6 +593,17 @@ func _reva(p: Player, t: Player, role: String) -> void:
 	await _hold(p, Command.ALT)
 	await _ticks(40)
 	_expect("reva_dash", p, 20)
+	_never("reva_bump")
+	await _set_up("reva", role)
+	var face := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(YARD + Vector3(0, 1, 0), YARD + Vector3(-40, 1, 0), 1))
+	var stop := Vector3(face.position.x, YARD.y, YARD.z)
+	_put(p, "reva", stop + Vector3(0.8, 0, 0), stop + Vector3(-3, 1.4, 0))
+	aims[p.id] = stop + Vector3(-3, 1.4, 0)
+	await _ticks(10)
+	_start("dash into a wall right before him")
+	await _hold(p, Command.ALT)
+	await _ticks(40)
+	_expect("reva_bump", p, 40)
 	await _set_up("reva", role)
 	_start("rush")
 	await _hold(p, Command.ABILITY_1 if p.hero.abilities[Kit.ONE] else Command.ABILITY_2)
@@ -689,10 +705,285 @@ func _moda(p: Player, t: Player, role: String) -> void:
 	_expect("fall_moda", p)
 
 
+func _azza(p: Player, t: Player, role: String) -> void:
+	_put(t, "", YARD + Vector3(0, 0, -6), YARD + Vector3(0, 1, 30))
+	aims[p.id] = t.center()
+	await _ticks(5)
+	_start("a fireball at somebody")
+	await _hold(p, Command.FIRE)
+	await _ticks(75)
+	_expect("azza_fire_draw", p, 20)
+	_expect("azza_fire", p, 120)
+	_expect("azza_fire_hit", p, 300, 1, 200)
+	_never("azza_fire_burst")
+	if role == "you":
+		_expect("azza_core", p, 1020, 1, 200)
+	else:
+		_never("azza_core")
+	aims[p.id] = YARD + Vector3(0, 0, -5)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	await _ticks(5)
+	_start("a fireball at the ground")
+	await _hold(p, Command.FIRE)
+	await _ticks(50)
+	_expect("azza_fire_burst", p, 280, 1, 200)
+	_never("azza_fire_hit")
+	if role == "enemy":
+		await _ticks(20)
+		aims[p.id] = me.global_position + Vector3(0.9, 1.5, -0.9)
+		await _ticks(5)
+		_start("a fireball past your head")
+		await _hold(p, Command.FIRE)
+		await _ticks(40)
+		_expect("azza_fire_pass", p)
+	await _set_up("azza", role)
+	aims[p.id] = YARD + Vector3(0, 0, -7)
+	_put(t, "", YARD + Vector3(0, 0, -13.5), YARD + Vector3(0, 1, 30))
+	if role == "enemy": # near enough to hear it lie there, and you step in
+		_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+		_put(me, "", YARD + Vector3(0, 0, -13.5), YARD + Vector3(0, 1, 30))
+	await _ticks(10)
+	_start("the cold field")
+	await _hold(p, Command.ALT, 3)
+	await _ticks(60)
+	var steps_in: Player = me if role == "enemy" else t
+	walks[steps_in.id] = Vector3(0, 0, 1)
+	await _ticks(50)
+	walks.erase(steps_in.id)
+	check(_loops("azza_frost_loop"), "azza_frost_loop: heard while it lies there")
+	await _ticks(210)
+	_expect("azza_frost_windup", p, 60)
+	_expect("azza_frost_creep", p, 460, 1, 200)
+	_expect("azza_frost_step", steps_in)
+	_expect("azza_frost_thaw", p, 4560, 1, 250)
+	check(not _loops("azza_frost_loop"), "and not once it has thawed")
+	await _set_up("azza", role)
+	_put(t, "", YARD + Vector3(0, 0, -9), YARD + Vector3(0, 1, 30))
+	aims[p.id] = t.center()
+	await _ticks(10)
+	_start("drain")
+	await _hold(p, Command.ABILITY_1)
+	await _ticks(28)
+	check(_loops("azza_drain_hum"), "azza_drain_hum: heard while the orb flies")
+	await _ticks(38)
+	check(_loops("azza_drain_light"), "azza_drain_light: heard while the life flies home")
+	await _ticks(60)
+	_expect("azza_drain_windup", p, 20)
+	_expect("azza_drain", p, 320)
+	_expect("azza_drain_hit", p, 850, 1, 200)
+	_never("azza_drain_gone")
+	_expect("azza_drain_back", p, 1400, 1, 300)
+	check(not _loops("azza_drain_hum") and not _loops("azza_drain_light"), "and both fall silent")
+	await _set_up("azza", role)
+	aims[p.id] = YARD + Vector3(0, 0, -4)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	await _ticks(10)
+	_start("drain at the ground")
+	await _hold(p, Command.ABILITY_1)
+	await _ticks(60)
+	_expect("azza_drain_gone", p)
+	_never("azza_drain_hit")
+	await _set_up("azza", role)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	aims[p.id] = YARD + Vector3(0, 0, -9)
+	await _ticks(10)
+	_start("Blackfire")
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(110)
+	check(_loops("azza_black_hum"), "azza_black_hum: heard from the orb")
+	await _ticks(90)
+	check(not _loops("azza_black_hum"), "and not once it has burst")
+	check(_loops("azza_flames"), "azza_flames: the ground burns")
+	await _ticks(230)
+	check(not _loops("azza_flames"), "and is out")
+	_expect("azza_black_windup", p, 20)
+	_expect("azza_black", p, 1320)
+	_expect("azza_black_burst", p, 2400, 1, 350)
+	_expect("azza_flames_end", p, 6100, 1, 500)
+	await _set_up("azza", role)
+	_start("Blackfire broken off, a jump, and her fall")
+	await _hold(p, Command.JUMP)
+	await _ticks(50)
+	if role != "mate": # your own crew's feet are not heard from here
+		_expect("azza_cape", p)
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(20)
+	Session.server.damage(p, 10000)
+	await _ticks(90)
+	_expect("azza_black_windup", p)
+	_never("azza_black")
+	_expect("fall_azza", p)
+
+
+func _count(what: String) -> int:
+	return heard.filter(func(h: Dictionary) -> bool: return h.sound == what).size()
+
+
+## The things of this player's that stand there now.
+func _stands(p: Player, slot: int) -> Array:
+	return Session.things.all.filter(func(x: RefCounted) -> bool: return x.owner == p.slot and x.slot == slot and x.health > 0 and x.gone > NetworkTime.tick)
+
+
+func _sella(p: Player, t: Player, role: String) -> void:
+	_put(t, "", YARD + Vector3(0, 0, -6), YARD + Vector3(0, 1, 30))
+	aims[p.id] = t.center()
+	await _ticks(5)
+	_start("a pod at somebody")
+	await _hold(p, Command.FIRE)
+	await _ticks(50)
+	_expect("sella_toss", p, 20)
+	_expect("sella_pod_fly", p, 120, 1 if role == "enemy" else 0)
+	_expect("sella_pod_hit", p, 400, 1, 200)
+	_never("sella_pod_stick")
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	aims[p.id] = YARD + Vector3(0, 0, -6)
+	await _ticks(5)
+	_start("a pod on the ground grows ripe; harvest")
+	await _hold(p, Command.FIRE)
+	await _ticks(215)
+	_expect("sella_pod_stick", p, 400, 1, 200)
+	_expect("sella_pod_ripe", p, 3400, 1, 250)
+	_never("sella_pod_swell")
+	_start("harvest")
+	await _hold(p, Command.ALT)
+	await _ticks(50)
+	_expect("sella_harvest", p, 20)
+	_expect("sella_pod_swell", p, 40, 1, 200)
+	_expect("sella_pod_pop_big", p, 480, 1, 200)
+	_never("sella_pod_pop")
+	_never("sella_pod_wither")
+	await _set_up("sella", role)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	_start("four pods at once, the first one ripe")
+	for i in 4:
+		aims[p.id] = YARD + Vector3(-2 + i, 0, -6)
+		await _ticks(3)
+		await _hold(p, Command.FIRE)
+		await _ticks(42)
+	check(_count("sella_toss") == 4, "each throw is heard (%d)" % _count("sella_toss"))
+	_start("harvest of four")
+	await _hold(p, Command.ALT)
+	await _ticks(50)
+	check(_count("sella_pod_swell") == 2 and _count("sella_pod_pop") == 3 and _count("sella_pod_pop_big") == 1, "a few of them speak for all, the ripe one first: %d swell, %d pop, %d big" % [_count("sella_pod_swell"), _count("sella_pod_pop"), _count("sella_pod_pop_big")])
+	aims[p.id] = YARD + Vector3(0, 0, -5)
+	for i in 2:
+		await _hold(p, Command.FIRE)
+		await _ticks(45)
+	_start("one shot, one that withers, and the bag filled again")
+	var pods := _stands(p, Kit.WEAPON)
+	check(pods.size() == 2, "two pods stand (%d)" % pods.size())
+	if pods.size() == 2:
+		Session.server.hurt_thing(pods[0], 1000, t)
+		pods[1].gone = int(NetworkTime.tick) + 5
+	await _ticks(100)
+	_expect("sella_pod_break", p)
+	_expect("sella_pod_wither", p)
+	_expect("sella_full", p)
+	await _set_up("sella", role)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	for i in 3:
+		aims[p.id] = YARD + Vector3(-1 + i, 0, -6)
+		await _ticks(3)
+		await _hold(p, Command.FIRE)
+		await _ticks(42)
+	await _ticks(180)
+	_start("harvest of three ripe ones")
+	await _hold(p, Command.ALT)
+	await _ticks(60)
+	check(_count("sella_pod_pop_big") == 1 and _count("sella_pod_pop_run") == 2 and _count("sella_pod_pop") == 0, "one big, the next ones short: %d big, %d short, %d small" % [_count("sella_pod_pop_big"), _count("sella_pod_pop_run"), _count("sella_pod_pop")])
+	await _set_up("sella", role)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	p.kit.memory[0] = 6
+	_start("an empty bag")
+	await _ticks(100)
+	_expect("sella_fill", p, 20)
+	_expect("sella_full", p, 1420)
+	aims[p.id] = YARD + Vector3(0, 0, -5)
+	await _ticks(5)
+	_start("mushroom")
+	await _hold(p, Command.ABILITY_1, 3)
+	await _ticks(70)
+	_expect("sella_mushroom_cast", p, 60)
+	_expect("sella_mushroom_grow", p, 420, 1, 200)
+	_expect("sella_mushroom_up", p, 920, 1, 200)
+	var caps := _stands(p, Kit.ONE)
+	check(caps.size() == 1, "it stands")
+	if caps:
+		_start("somebody is thrown off it, it is shot, and breaks")
+		_put(t, "", caps[0].pos, YARD + Vector3(0, 1, 30))
+		await _ticks(30)
+		_expect("sella_bounce", t)
+		_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+		Session.server.hurt_thing(caps[0], 30, t)
+		await _ticks(10)
+		_expect("sella_mushroom_hit", p)
+		Session.server.hurt_thing(caps[0], 1000, t)
+		await _ticks(10)
+		_expect("sella_mushroom_break", p)
+	await _set_up("sella", role)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	aims[p.id] = YARD + Vector3(0, 0, -5)
+	await _ticks(5)
+	await _hold(p, Command.ABILITY_1, 3)
+	await _ticks(60)
+	_start("a mushroom withers")
+	for x: RefCounted in _stands(p, Kit.ONE):
+		x.gone = int(NetworkTime.tick) + 5
+	await _ticks(20)
+	_expect("sella_mushroom_wither", p)
+	_never("sella_mushroom_break")
+	await _set_up("sella", role)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	aims[p.id] = YARD + Vector3(0, 0, -7)
+	await _ticks(5)
+	_start("the seed head, torn")
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(170)
+	check(_loops("sella_seed_hum"), "sella_seed_hum: heard while she floats")
+	_heal(p)
+	Session.server.damage(p, 30)
+	await _ticks(20)
+	_heal(p)
+	Session.server.damage(p, 100)
+	await _ticks(150)
+	_expect("sella_seed_windup", p, 20)
+	_expect("sella_seed_open", p, 1020)
+	_expect("sella_rain_pod", p, -1, 0 if role == "mate" else -1)
+	_expect("sella_rain_pop", p, -1, -3)
+	_expect("sella_seed_hit", p, -1, -1)
+	_expect("sella_seed_tear", p)
+	_expect("sella_seed_land", p)
+	check(not _loops("sella_seed_hum"), "and falls silent")
+	await _set_up("sella", role)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	_start("the seed head, let go")
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(110)
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(160)
+	_expect("sella_seed_down", p)
+	_expect("sella_seed_land", p)
+	_never("sella_seed_tear")
+	await _set_up("sella", role)
+	_start("a wind-up broken off, a jump, and her fall")
+	await _hold(p, Command.JUMP)
+	await _ticks(50)
+	if role != "mate": # your own crew's feet are not heard from here
+		_expect("sella_coat", p)
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(20)
+	Session.server.damage(p, 10000)
+	await _ticks(60)
+	_expect("sella_seed_windup", p)
+	_never("sella_seed_open")
+	_expect("fall_sella", p)
+	check(not _loops("sella_seed_hum"), "no hum")
+
+
 ## Feet, near misses, small blows, the heart, the ready ultimate, the plain gun.
 func _others() -> void:
 	print("== everybody")
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy"]:
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella"]:
 		var who: Array = await _set_up(hero, "enemy")
 		_start("steps, %s" % (hero if hero else "plain"))
 		walks[who[0].id] = Vector3(-1, 0, 0)
@@ -703,7 +994,7 @@ func _others() -> void:
 		print("      ", heard.map(func(h: Dictionary) -> String: return "%s@%d/%d" % [h.sound, h.at, h.who]))
 		var feet := Sound.feet(hero, "stone").trim_suffix("stone")
 		check(heard.any(func(h: Dictionary) -> bool: return h.sound.begins_with(feet) and h.who == who[0].slot), "their steps: %s" % feet)
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy"]: # every floor and landing there is
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella"]: # every floor and landing there is
 		for what: String in ["stone", "wood", "water", "land"]:
 			main.ui.sound.play(Sound.feet(hero, what))
 	var w: Array = await _set_up("", "enemy")

@@ -16,6 +16,10 @@ const MORRA_PALE := Color("d4f1ff")
 const CLOTH := Color("efe9d8")
 const MODA := Color("d6f27a") # pale lime, all of his
 const REVA := preload("res://abilities/reva_blade.gd").COLOR
+const AZZA := preload("res://abilities/azza_ink.gd").EDGE # her black fire's edge, see azza_ink.gd
+const SELLA := Color("f29aa5") # her spores, round, soft and matt
+const SELLA_PALE := Color("f6d3d8")
+const SELLA_BONE := Color("ece7de")
 
 const DUST := Color("7d847b")
 const STONE := Color("938c80")

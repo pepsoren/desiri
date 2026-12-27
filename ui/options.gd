@@ -21,7 +21,7 @@ const ACTIONS := {"move_forward": "Forward", "move_back": "Back", "move_left": "
 		"reload": "Reload", "scoreboard": "Scoreboard", "shop": "Shop", "abilities": "Abilities", "pause": "Menu", "vote_1": "Route 1", "vote_2": "Route 2",
 		"vote_3": "Route 3", "slot_1": "Shop 1", "slot_2": "Shop 2", "slot_3": "Shop 3", "slot_4": "Shop 4", "slot_5": "Shop 5",
 		"slot_6": "Shop 6", "slot_7": "Shop 7", "slot_8": "Shop 8",
-		"choose": "Change pick"}
+		"choose": "Change pick", "practice_panel": "Practice panel"}
 const WORDS := {
 	"low": "Low", "medium": "Medium", "high": "High", "custom": "Custom", "off": "Off", "on": "On", "adaptive": "Adaptive",
 	"windowed": "Window", "borderless": "Borderless", "fullscreen": "Fullscreen", "bilinear": "Off", "headphones": "Headphones", "speakers": "Speakers", "fsr1": "FSR 1", "fsr2": "FSR 2",

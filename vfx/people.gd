@@ -9,7 +9,7 @@ const Husk := preload("res://vfx/husk.gd")
 const Act := preload("res://abilities/kit.gd")
 const Player := preload("res://player/player.gd")
 
-const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA}
+const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA}
 const BLOW := 0.13 # seconds the torn patches of a blow stay on them
 
 var view: Node3D # abilities/things_view.gd
@@ -88,14 +88,14 @@ func _one(p: Player, was: Dictionary, act: int, alive: bool, dt: float) -> void:
 		was.air = false
 		return
 	var lost: int = was.health - p.health
-	if lost > 0:
+	if lost > 0 and not p.has_meta("quiet_loss"): # the practice yard's friends, losing health by themselves
 		was.blow = BLOW
 		was.big = clampf(lost / 70.0, 0.0, 1.0)
 		if not p.is_local:
 			var way := (chest - stage.eye()).normalized()
 			Vfx.play("hit", chest - way * p.hero.body_radius + Vector3(randf_range(-0.12, 0.12), randf_range(-0.25, 0.3), 0), {"side": side, "way": way, "big": clampf(lost / 90.0, 0.1, 1.0)})
 	was.heal -= dt
-	if lost < 0 and was.alive and was.heal <= 0.0 and p.health < p.hero.health + 1:
+	if lost < 0 and was.alive and was.heal <= 0.0 and p.health < p.max_health() + 1:
 		was.heal = 0.16
 		Vfx.play("heal", chest, {"color": healer(p), "own": p.is_local})
 	was.blow = maxf(0.0, was.blow - dt)

@@ -94,7 +94,7 @@ func _files() -> void:
 			"screen": 1, "render_scale": 0.65, "upscaler": "fsr2", "fps_cap": 144, "vsync": "adaptive", "shadows": "off", "effects": "low",
 			"aa": "taa", "view": 87.0, "brightness": 1.2, "show_fps": true, "volume": 0.3, "effects_volume": 0.4, "interface_volume": 0.5, "announcer_volume": 0.6, "ears": "speakers",
 			"device": "Some speakers", "mute_unfocused": false, "hud_size": 1.2, "minimap_size": 0.8, "enemy": 2, "colours": "tritanopia",
-			"damage_numbers": false, "health_bars": false, "shake": 0.2, "reduce_flashes": true, "bots": "hard", "map": "city"}
+			"damage_numbers": false, "health_bars": false, "shake": 0.2, "reduce_flashes": true, "bots": "hard", "map": "city", "tutorial_done": true}
 	for key: String in changed:
 		a.set(key, changed[key])
 	a.set_key("jump", 1, "M:4")

@@ -130,7 +130,7 @@ func _shots() -> void:
 		page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	await _wait(0.5)
 	await _save(screen, "menu")
-	ui._menu.join_button.pressed.emit()
+	ui._menu.friends_button.pressed.emit()
 	await _wait(0.3)
 	await _save(screen, "join")
 	ui.host(8859)

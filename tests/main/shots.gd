@@ -268,7 +268,7 @@ func _run() -> void:
 	if "--quick" in args:
 		get_tree().quit()
 		return
-	main.ui._menu.join_button.pressed.emit()
+	main.ui._menu.friends_button.pressed.emit()
 	await _wait(0.4)
 	await _save("01b_menu_join")
 	main.ui._menu.close_boxes()
@@ -338,6 +338,13 @@ func _run() -> void:
 	main.ui.hud.died(_others(1)[2].id, me.id)
 	await _wait(0.3)
 	await _save("05_haul")
+	Session.server.damage(me, 60, _others(1)[0].id)
+	Session.server.damage(me, 35, _others(1)[1].id)
+	Session.server.damage(me, 1000, _others(1)[2].id)
+	await _wait(0.6)
+	await _save("05b_down")
+	Session.server.respawn(me)
+	await _wait(0.3)
 
 	# chased: they have it, your tunnels open, a steal half done, hurt and shot at
 	for p: Player in _others(1):

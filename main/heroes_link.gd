@@ -32,6 +32,8 @@ static func list() -> Array:
 			_hero("morra", "Morra", "support", Vector3(0.50, 0.5, 1.0), [["Bolt", Kit.WEAPON, "morra-bolt"], ["Stake", Kit.ONE, "morra-stake"], ["Ride", Kit.TWO, "morra-ride"], ["Full cloth", Kit.ULTIMATE, "morra-fullsail"]]),
 			_hero("moda", "Moda", "front", Vector3(0.47, 0.5, 1.0), [["Minigun", Kit.WEAPON, "moda-minigun"], ["Shotgun", Kit.ALT, "moda-shotgun"], ["Shield", Kit.ONE, "moda-shield"], ["Rally", Kit.ULTIMATE, "moda-rally"]]),
 			_hero("reva", "Reva", "flank", Vector3(0.50, 0.5, 1.0), [["Blade", Kit.WEAPON, "reva-blade"], ["Dash", Kit.ALT, "reva-dash"], ["Rush", Kit.ONE, "reva-rush"], ["Unseen", Kit.ULTIMATE, "reva-unseen"]]),
+			_hero("azza", "Azza", "damage", Vector3(0.64, 0.5, 1.0), [["Fireball", Kit.WEAPON, "azza-fireball"], ["Cold field", Kit.ALT, "azza-frost"], ["Drain", Kit.ONE, "azza-drain"], ["Blackfire", Kit.ULTIMATE, "azza-blackfire"]]),
+			_hero("sella", "Sella", "damage", Vector3(0.50, 0.5, 1.0), [["Spore pod", Kit.WEAPON, "sella-pod"], ["Harvest", Kit.ALT, "sella-harvest"], ["Mushroom", Kit.ONE, "sella-mushroom"], ["Seed head", Kit.ULTIMATE, "sella-seed"]]),
 		]
 		for i in extra:
 			var h := _hero("new%d" % i, ["Frajo", "Ysa", "Reva", "Jiva", "Funda", "Anjo", "Sain", "Danja", "Shewta", "Lekchik", "Azna", "Undara", "Lasla", "Karyum", "Chezha"][i % 15], ["front", "damage", "flank", "support"][i % 4], Vector3.ZERO, [])
@@ -71,11 +73,14 @@ static func shown(p: Player, picked: int) -> int:
 
 
 static func max_health(p: Player) -> int:
-	return p.hero.health
+	return p.max_health()
 
 
 ## [rounds left, rounds in full], empty for a weapon that needs none.
 static func ammo(p: Player) -> Array:
+	var first: Ability = p.hero.abilities[Kit.WEAPON]
+	if first and first.has_method("ammo"): # one that throws what it carries, as Sella does
+		return first.ammo(p)
 	return [p.ammo, p.hero.gun.mag] if p.hero.gun and p.hero.gun.mag > 0 else []
 
 
@@ -97,6 +102,11 @@ static func abilities(p: Player) -> Array:
 		if a.passive:
 			continue
 		var s := _entry(table, p.hero.key, slot, a.title)
+		var filled: float = a.filling(p) if a.has_method("filling") else -1.0 # a bag being filled, as a reload
+		if filled >= 0.0:
+			s.merge({"state": "wait", "fill": filled}, true)
+			out.append(s)
+			continue
 		var phase: int = p.kit.phase[slot]
 		var left: int = p.kit.left[slot]
 		s.ultimate = slot == Kit.ULTIMATE

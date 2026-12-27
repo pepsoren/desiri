@@ -1,11 +1,12 @@
 extends RefCounted
 ## Every hero, in the order of their index. Add new ones at the end.
-## Full order once all are in: gunner, sunday, ines, koshen, merjensy, morra, moda, reva.
+## Full order once all are in: gunner, sunday, ines, koshen, merjensy, morra, moda, reva, azza, sella.
 
 const Hero := preload("res://heroes/hero.gd")
 const FILES := [preload("res://heroes/gunner.gd"), preload("res://heroes/sunday.gd"), preload("res://heroes/ines.gd"),
 		preload("res://heroes/koshen.gd"), preload("res://heroes/merjensy.gd"), preload("res://heroes/morra.gd"),
-		preload("res://heroes/moda.gd"), preload("res://heroes/reva.gd")]
+		preload("res://heroes/moda.gd"), preload("res://heroes/reva.gd"),
+		preload("res://heroes/azza.gd"), preload("res://heroes/sella.gd")]
 
 static var _all: Array = []
 

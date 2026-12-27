@@ -348,12 +348,12 @@ func _walk_links() -> void:
 func _walk_lanes() -> void:
 	c.group = "lanes"
 	var left := {
-		"canal north": [[-62, 0, -18.5], [-18, 0, -18.5], [-13, 0, -23], [-6, 0, -20], [0, 0, -20]],
-		"canal south": [[-62, 0, -21.5], [-18, 0, -21.5], [-13, 0, -17], [0, 0, -17]],
+		"canal north": [[-62, 0, -18.5], [-18, 0, -18.5], [-13, 0, -23], [-6.4, 0, -20], [-3, 0, -17.6], [0, 0, -17.6]],
+		"canal south": [[-62, 0, -21.5], [-18, 0, -21.5], [-9, 0, -17], [-7.2, 0, -19.4], [-4.5, 0, -17], [0, 0, -16.4]],
 		"arcade a": [[-62, 0, 1.8], [-8, 0, 1.8], [-6, 0.4, 1.8], [0, 0.4, 1.8]],
 		"arcade b": [[-62, 0, -1.8], [-8, 0, -1.8], [-6, 0.4, -1.8], [0, 0.4, -1.8]],
-		"roof a": [[-62, 0, 17], [-57, 0, 17], [-50, 3, 17], [-29, 3, 17], [-22, 0, 17], [-13, 0, 17], [0, 0, 17]],
-		"roof b": [[-62, 0, 22], [-57, 0, 22], [-50, 3, 22], [-29, 3, 22], [-22, 0, 22], [-13, 0, 22], [-6, 0, 20], [0, 0, 20]],
+		"roof a": [[-62, 0, 17], [-57, 0, 17], [-50, 3, 17], [-29, 3, 17], [-22, 0, 17], [-9, 0, 17], [-7.2, 0, 19.4], [-4.5, 0, 17], [0, 0, 16.4]],
+		"roof b": [[-62, 0, 22], [-57, 0, 22], [-50, 3, 22], [-29, 3, 22], [-22, 0, 22], [-13, 0, 22], [-6.4, 0, 20], [-3, 0, 17.6], [0, 0, 17.6]],
 		"cut north": [[-40, 0, 0], [-40, 0, -19]],
 		"cut south": [[-40, 0, 0], [-40, 0, 7], [-40, 3, 14.6], [-40, 3, 20]],
 		"balcony n": [[-13.1, 0, -3.2], [-13.1, 3, -10.6], [-13.1, 3, -13], [0, 3, -13], [0, 3, -10.2]],
@@ -361,7 +361,8 @@ func _walk_lanes() -> void:
 		"under balcony": [[-17, 0, -11.4], [-13, 0, -11.4], [-4.5, 0, -11.4], [0, 0, -11.4]],
 		"back door": [[-9.1, 0, -18], [-9.1, 0, -13.5], [-8, 0, -8], [0, 0, -8.6]],
 		"street n": [[-17, 0, -19], [-16, 0, -11.4], [-16, 0, 0], [-6, 0.4, 0]],
-		"base": [[-79, 0, 0], [-79, 0, 6], [-73.5, 0, 6], [-62, 0, 0]],
+		"base": [[-79, 0, 0], [-79, 0, 6], [-73.8, 0, 6], [-72.4, 0, 3.4], [-62, 0, 0]],
+		"base outside": [[-79, 0, 0], [-79, 0, 6], [-73.8, 0, 6], [-72.4, 0, 9.4], [-64, 0, 9], [-62, 0, 18]],
 	}
 	var tracks := []
 	for name: String in left:
@@ -442,8 +443,8 @@ func _balcony() -> void:
 			for from: Vector3 in [Vector3(0, MapData.POINT_H, 0), Vector3(-7, 0, 2 * z), Vector3(3, 0.4, -3 * z)]:
 				var eye := _turned(from, right) + Vector3.UP * Tuning.PLAYER_EYE
 				c.that(_sees(eye, head), "%s cannot see balcony %s" % [eye, head])
-			var lane := _turned(Vector3(-3.7, Tuning.PLAYER_EYE, 20.0 * z), right)
-			c.that(_sees(lane, _turned(Vector3(-3.7, 4.5, 12.5 * z), right)), "no shot from the back lane through the window %s" % lane)
+			var lane := _turned(Vector3(-5.1, Tuning.PLAYER_EYE, 20.4 * z), right) # beside the tower, or the mill
+			c.that(_sees(lane, _turned(Vector3(-4.0, 4.5, 12.5 * z), right)), "no shot from the back lane through the window %s" % lane)
 			c.that(not _sees(lane, _turned(Vector3(-13, 4.2, 12.5 * z), right)), "the back wall is solid elsewhere")
 
 

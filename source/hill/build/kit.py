@@ -1,5 +1,5 @@
 """Soft simple shapes into buckets of triangles. Game axes: x along the map, y up, z across (= the plan's y). Colours are linear."""
-import numpy as np, json, struct, shapely, shapely.geometry as G, shapely.affinity as A
+import sys, os, numpy as np, json, struct, shapely, shapely.geometry as G, shapely.affinity as A
 from shapely import constrained_delaunay_triangles as cdt
 V3 = lambda *a: np.array(a, float)
 OFF = 9.2                                                     # plan height - OFF = game height
@@ -7,18 +7,39 @@ unit = lambda a: a / max(np.linalg.norm(a), 1e-9)
 def lin(h):
     c = np.array([int(h[i:i+2], 16) for i in (0, 2, 4)]) / 255; return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 def rng(*k): return np.random.default_rng([abs(int(round(float(v) * 100))) if not isinstance(v, str) else sum(map(ord, v)) for v in k])
+def _who():
+    """the script line outside this file that asked for a shape: for looking up who made a bad face (SRC=1)"""
+    f = sys._getframe(2)
+    while f.f_back and f.f_code.co_filename == __file__: f = f.f_back
+    g = f
+    while g.f_back and g.f_code.co_name in ('bm', 'post', 'box_body', 'round_body', 'stone', 'back', 'base_floor', '<listcomp>', '<lambda>', 'panel', 'rope', 'sheet'): g = g.f_back
+    return f'{g.f_code.co_name}:{g.f_lineno}' + ('' if g is f else '/' + f.f_code.co_name)
+SRC = bool(os.environ.get('SRC'))
 class Bag:
     """Triangles by material; `solid` is what you can touch."""
-    def __init__(s): s.b = {}; s.solid = []; s.lamps = []; s.shade = []; s.on = False
-    def add(s, mat, V, N, C, F, fine=True):
-        if mat not in ('leaf', 'cloth') and len(F):           # no face inside out, whatever made it
+    def __init__(s): s.b = {}; s.solid = []; s.lamps = []; s.shade = []; s.on = False; s.src = [[], [], [], []]
+    def add(s, mat, V, N, C, F, fine=True, sure=False):
+        kind = mat
+        if mat in DYED: to, base = DYED[mat]; g = np.broadcast_to(C, np.shape(V)) @ LUM; C = (.5 * g / (BASE_[base] @ LUM))[:, None] * np.ones(3); mat = to
+        mat = SIDE.get(mat, mat)
+        if not sure and kind not in ('leaf', 'cloth') and len(F):           # no face inside out, whatever made it
             V, N, F = np.asarray(V, float), np.asarray(N, float), np.array(F); w = (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * N[F].sum(1)).sum(1) < 0; F[w] = F[w][:, ::-1]
         C = np.broadcast_to(C, V.shape); b = s.b.setdefault((mat, fine), [[], [], [], [], 0]); b[0].append(np.asarray(V, float)); b[1].append(np.asarray(N, float)); b[2].append(C); b[3].append(np.asarray(F) + b[4]); b[4] += len(V)
+        if SRC and len(F): s.src[0].append(np.asarray(V, np.float32)[np.asarray(F)]); s.src[1].append((_who() + ' ' + mat, len(F)))
         if s.on and mat != 'plain': s.shade.append(np.asarray(V, float)[np.asarray(F)].reshape(-1, 3))      # throws a shadow though nobody can touch it
     def hull(s, P):
         from scipy.spatial import ConvexHull
         P = np.asarray(P, float); h = ConvexHull(P, qhull_options='QJ'); T = P[h.simplices]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); f = (n * h.equations[:, :3]).sum(1) < 0; T[f] = T[f][:, ::-1]; s.solid.append(T.reshape(-1, 3))
+        if SRC: s.src[2].append(np.float32(T)); s.src[3].append((_who(), len(T)))
 bag = Bag()
+# ---- what is painted another colour on each half of the map: grey here, map/hill/look.gd (HALVES) dyes it. A name with @w or @e at its end is there in the west or the east only
+SIDE, DYED = {}, {}
+class dyed:
+    """with dyed('leaf', 'crewleaf', 'red'): what is added as leaf goes out as crewleaf, its colour turned to grey, red being 0.5"""
+    def __init__(s, mat, to, base): s.k, s.v = mat, (to, base)
+    def __enter__(s): s.old = DYED.get(s.k); DYED[s.k] = s.v
+    def __exit__(s, *_): DYED.pop(s.k) if s.old is None else DYED.__setitem__(s.k, s.old)
+LUM = np.array([.30, .59, .11]); BASE_ = {}      # filled by walls.py: its colours
 # ---- a box with soft edges: 24 points, face normals, so the edges shade round
 _c = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
 def _box():
@@ -50,8 +71,8 @@ def cbox(mat, c, h, R=None, col=(.2, .2, .2), bevel=.05, rough=0., taper=0., r=N
         for f in range(0, 0): pass
         N = _facen(P)
     if soft: N = N * (1 - soft) + soft * P / np.linalg.norm(P / h, axis=1, keepdims=True).clip(1e-6) / h
-    N /= np.linalg.norm(N, axis=1, keepdims=True); W = P @ R.T + c; bag.add(mat, W, N @ R.T, col, BF if np.linalg.det(R) > 0 else BF[:, ::-1], False)
-    if solid: bag.hull(C @ R.T + c)
+    N /= np.linalg.norm(N, axis=1, keepdims=True); W = P @ R.T + c; bag.add(mat, W, N @ R.T, col, BF if np.linalg.det(R) > 0 else BF[:, ::-1], False, True)
+    if solid: bag.hull(W if b >= .05 else C @ R.T + c)      # a well rounded one is touched as it is drawn
 _FQ = [[i for i in range(24) if i % 3 == a and BC[i][a] == sg] for a in range(3) for sg in (-1, 1)]
 def _facen(P):
     N = np.zeros_like(P)
@@ -100,9 +121,13 @@ def tri2(poly):
         if g.geom_type != 'Polygon' or g.area < 1e-5: continue
         out += [np.array(t.exterior.coords)[:3] for t in cdt(g).geoms]
     return np.array(out).reshape(-1, 3, 2) if out else np.zeros((0, 3, 2))
+def grid(poly, s):
+    """the same cut along the lines of an even grid"""
+    if poly.is_empty: return poly
+    a, b, c, d = poly.bounds; x, y = np.arange(np.floor(a / s), np.ceil(c / s)) * s, np.arange(np.floor(b / s), np.ceil(d / s)) * s; X, Y = (q.ravel() for q in np.meshgrid(x, y)); q = shapely.get_parts(shapely.intersection(shapely.box(X, Y, X + s, Y + s), poly)); return G.MultiPolygon([k for k in q if k.geom_type == 'Polygon' and k.area > 1e-7])
 def sheet(mat, poly, f, n, col, solid=False):
     """a flat cut-out: f maps (k,2) to (k,3), n its normal"""
-    T = tri2(poly); 
+    T = tri2(grid(poly, .6) if mat.startswith('plaster') else poly)
     if not len(T): return
     V = f(T.reshape(-1, 2)); t = V[:3]; F = np.arange(len(V)).reshape(-1, 3); c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) @ n < 0; F[c] = F[c][:, ::-1]; bag.add(mat, V, np.tile(n, (len(V), 1)), col, F)
     if solid: bag.solid.append(V[F].reshape(-1, 3))

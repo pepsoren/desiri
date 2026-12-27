@@ -107,10 +107,15 @@ class Shot:
 				who = t
 		if nearest == INF and not last:
 			return true
-		var stop := a.move_toward(b, minf(nearest, length))
+		ends(server, thrower, a.move_toward(b, minf(nearest, length)), met, who, a, b)
+		return false
+
+	## What it does where it stops, having met `met` (see the top) with `who` the person or thing, or nothing
+	## at the end of its way. `a`->`b` is the piece of its way on which it did.
+	func ends(server: RefCounted, thrower: Node, stop: Vector3, met: String, who: Variant, _a: Vector3, _b: Vector3) -> void:
 		match met:
 			"player":
-				server.damage(who, damage, by)
+				server.damage(who, damage, by, false, true)
 			"bell", "thing", "screen":
 				server.hurt_thing(who, roundi(damage * (1.0 + thrower.kit.mods.card("stonebreaker") / 100.0)), thrower)
 			"ring":
@@ -118,6 +123,5 @@ class Shot:
 		server.acted.emit({ability = news, player = by, tick = born, met = met if met else "nothing",
 				hit = [who.id] if met == "player" else [], at = stop, age = age})
 		server.tell(news + "_end", [owner, born, stop, met])
-		return false
 
 const Lob := preload("res://abilities/lob.gd")

@@ -80,7 +80,7 @@ func _read_player(p: Node, b: PackedByteArray, o: int, tick: int, latest: bool) 
 		p.grounded = flags & Wire.GROUNDED != 0
 		p.reloading_seen = flags & Wire.RELOADING != 0
 	p.protected = flags & Wire.PROTECTED != 0
-	var health := mini(b[o + 11] * p.hero.health_step, p.hero.health)
+	var health := mini(b[o + 11] * p.hero.health_step, p.max_health())
 	var lost: int = p.health - health
 	p.health = health
 	if lost > 0:

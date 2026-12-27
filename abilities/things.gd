@@ -30,6 +30,7 @@ class Thing:
 	var mark := -1 # server only, never sent: for the ability
 	var landed := false # server only: on_lands has been called
 	var track: Track # where it was, for things that move and can be shot: kept by its ability
+	var ride: Array = [] # where on the cart it sits, for one that rides it: kept by its ability
 
 	func stands(tick: int) -> bool:
 		return tick >= lands and tick < gone

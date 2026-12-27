@@ -11,7 +11,7 @@ const Items := preload("res://abilities/items.gd")
 const Cards := preload("res://abilities/cards.gd")
 const Phase := preload("res://abilities/ability.gd").Phase
 
-const BYTES := 5
+const BYTES := Items.SLOTS + 4 # one byte a slot, three of cards, one of the attack speed still owed
 const TICKS := 60
 const LONG_WAIT := 120 # ticks: shorter pauses are part of the ability, not a wait
 const MOST_OFF := 0.25 # of a wait, whatever is added up
@@ -22,8 +22,9 @@ const REEL := 3
 const START_RUN := 120 # ticks Running Start lasts
 const KEEP := 300 # ticks a plan is remembered, for commands that are run again
 
-var items := PackedByteArray([0, 0, 0, 0]) # per category, see items.gd
+var items := Items.none() # one code a slot, see items.gd
 var cards := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0]) # points on each of the hero's cards
+var owed := 0 # hundredths of a tick that attack speed has not yet taken off, part of the predicted state
 
 var _hero := ""
 var _plans: Array = [] # [tick, items, cards], oldest first
@@ -32,6 +33,8 @@ var _card := {} # key -> its number for its points
 var _off := {} # slot -> ticks a card takes off its wait
 var _more := {} # slot -> ticks a card makes it last longer
 var _cut := [0, 0, 0] # server: until when each level of Salt works on this player
+var _chalk := 0 # server: until when Chalk works
+var _matches := 0 # and Matches
 
 
 func set_hero(h: RefCounted) -> void:
@@ -47,7 +50,9 @@ func own(new_items: PackedByteArray, new_cards: PackedByteArray) -> void:
 	if new_items == items and new_cards == cards:
 		return
 	items = new_items.duplicate()
+	items.resize(Items.SLOTS)
 	cards = new_cards.duplicate()
+	owed = 0
 	_work_out()
 
 
@@ -68,6 +73,8 @@ func follow(last: int, tick: int) -> void:
 func forget() -> void:
 	_plans.clear()
 	_cut = [0, 0, 0]
+	_chalk = 0
+	_matches = 0
 
 
 func _work_out() -> void:
@@ -75,10 +82,10 @@ func _work_out() -> void:
 	_card.clear()
 	_off.clear()
 	_more.clear()
-	for category in items.size():
-		var at := Items.item(category, items[category])
+	for has in items:
+		var at := Items.item(has)
 		if at:
-			_item[at.key] = float(at.steps[Items.level_of(items[category]) - 1])
+			_item[at.key] = float(at.steps[Items.level_of(has) - 1])
 	var list := Cards.list(_hero)
 	for i in list.size():
 		if cards[i] > 0:
@@ -151,6 +158,11 @@ func run(kit: RefCounted) -> float:
 	return out + more / 100.0
 
 
+## Share of extra attacks from items.
+func haste() -> float:
+	return _share("oil")
+
+
 func reload(gun: RefCounted) -> int:
 	return roundi(gun.reload_ticks * (1.0 - card("fast_hands") / 100.0))
 
@@ -165,11 +177,16 @@ func loud() -> float:
 	return 1.0 + card("loud") / 100.0
 
 
+## Extra health on top of the hero's own.
+func stew() -> int:
+	return int(_item.get("stew", 0.0))
+
+
 # ---- server only
 
 ## Salt of that strength has got into them. Of several the strongest counts.
 func salted(percent: float, now: int) -> void:
-	var level := Items.ALL[Items.ATTACK][0].steps.find(int(percent)) as int
+	var level := Items.ALL[Items.find("salt")].steps.find(int(percent)) as int
 	if level >= 0:
 		_cut[level] = now + Items.SALT_TICKS
 
@@ -178,18 +195,60 @@ func salted(percent: float, now: int) -> void:
 func cut(now: int) -> float:
 	for level in [2, 1, 0]:
 		if _cut[level] > now:
-			return Items.ALL[Items.ATTACK][0].steps[level] / 100.0
+			return Items.ALL[Items.find("salt")].steps[level] / 100.0
 	return 0.0
 
 
-## Share of any healing from an ability or an item that works on them.
-func healed(now: int) -> float:
-	return (1.0 + _share("bandage")) * (1.0 - cut(now))
+## Share of any healing from an ability or an item that works on them. `from`: the mods of whoever is healing
+## them, if that is somebody else.
+func healed(now: int, from: RefCounted = null) -> float:
+	var more := 1.0 + _share("bandage")
+	if from and from != self:
+		more *= 1.0 + from._share("ladle")
+	return minf(more, 1.0 + Items.HEALED_MOST) * (1.0 - cut(now))
 
 
-## What the hero's cards add to the health of their bell, lamps, kite or shield.
+## A takedown of theirs, for Chalk.
+func took_down(now: int) -> void:
+	_chalk = now + Items.AFTER_TICKS
+
+
+## They have just come out of a tunnel room of their own, for Matches.
+func came_out(now: int) -> void:
+	_matches = now + Items.AFTER_TICKS
+
+
+## Share of damage they do to people, with `weapon` or an ability.
+func hurts(weapon: bool, now: int) -> float:
+	var more := _share("whetstone" if weapon else "fuse")
+	if _chalk > now:
+		more += _share("chalk")
+	if _matches > now:
+		more += _share("matches")
+	return 1.0 + minf(more, Items.DAMAGE_MOST)
+
+
+## Share of damage that reaches them. `low`: they are badly hurt already.
+func taken(weapon: bool, low: bool) -> float:
+	var less := _share("plate" if weapon else "coat")
+	if low:
+		less += _share("tourniquet")
+	return 1.0 - minf(less, Items.ARMOUR_MOST)
+
+
+## Share of the damage they do to people that comes back to them as health.
+func steals(weapon: bool) -> float:
+	return _share("hose" if weapon else "cup")
+
+
+## Health a second from Thermos, at the point or the cart.
+func warmth() -> float:
+	return _item.get("thermos", 0.0)
+
+
+## What the hero's cards add to the health of their bell, lamps, kite, shield or mushroom.
 func sturdy() -> int:
-	return roundi(card("thick_bell") + card("thick_glass") + card("strong_cloth") + card("thick_wall"))
+	return roundi(card("thick_bell") + card("thick_glass") + card("strong_cloth") + card("thick_wall") + card("thick_cap"))
 
 
 ## What an unhurt bell, lamp or kite of that player has, from the plain number.
@@ -198,16 +257,7 @@ static func whole(t: RefCounted, plain: int) -> int:
 	return plain + (owner.kit.mods.sturdy() if owner else 0)
 
 
-func regen() -> float:
-	return 1.0 + _share("rations")
-
-
-## Share of the damage of a burst or an ultimate that reaches them.
-func blast() -> float:
-	return 1.0 - _share("coat")
-
-
-## Share of their damage that lamps, kites, pegs and bells take.
+## Share of the damage that lamps, kites, pegs and bells take.
 func against_things() -> float:
 	return 1.0 + _share("crowbar")
 
@@ -219,19 +269,24 @@ func any() -> bool:
 
 
 func write() -> PackedByteArray:
-	var b := PackedByteArray([items[0] | items[1] << 4, items[2] | items[3] << 4, 0, 0, 0])
+	var b := items.duplicate()
+	b.resize(BYTES)
 	var bits := 0
 	for i in cards.size():
 		bits |= cards[i] << i * 3
-	b[2] = bits & 255
-	b[3] = bits >> 8 & 255
-	b[4] = bits >> 16 & 255
+	var o := Items.SLOTS
+	b[o] = bits & 255
+	b[o + 1] = bits >> 8 & 255
+	b[o + 2] = bits >> 16 & 255
+	b[o + 3] = owed
 	return b
 
 
 func read(b: PackedByteArray, o: int) -> void:
-	var bits := b[o + 2] | b[o + 3] << 8 | b[o + 4] << 16
+	var c := o + Items.SLOTS
+	var bits := b[c] | b[c + 1] << 8 | b[c + 2] << 16
 	var points := PackedByteArray()
 	for i in 8:
 		points.append(bits >> i * 3 & 7)
-	own(PackedByteArray([b[o] & 15, b[o] >> 4, b[o + 1] & 15, b[o + 1] >> 4]), points)
+	own(b.slice(o, c), points)
+	owed = b[c + 3]

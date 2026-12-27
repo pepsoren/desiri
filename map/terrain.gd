@@ -39,6 +39,7 @@ var _lengths: Array[float] = []
 var _doors: Array[Dictionary] = []
 var _barriers: Array[Dictionary] = []
 var _room_doors := [[], []] # home crew -> room -> doors
+var _inside := [] # room -> door -> metres from the middle of its places out through that door
 var _rooms: Array[Dictionary] = [] # crew 0's half: {cells: Vector2i -> floor, box: AABB}
 var _spots := [[], []]
 var _spawns := [PackedVector3Array(), PackedVector3Array()]
@@ -120,6 +121,10 @@ func _take(b: Dictionary) -> void:
 		for c: Vector2i in room.cells:
 			extent = extent.expand(Vector3((c.x + 0.5) * CELL, room.cells[c], (c.y + 0.5) * CELL))
 		_rooms.append({"cells": room.cells, "box": extent.grow(2.5)})
+		var middle := Vector3.ZERO
+		for p: Vector3 in room.spots:
+			middle += p / room.spots.size()
+		_inside.append(room.doors.map(func(d: Dictionary) -> float: return middle.distance_to(d.at) + d.at.distance_to(d.spot)))
 		for home in 2:
 			var doors: Array[Dictionary] = []
 			for d: Dictionary in room.doors:
@@ -257,11 +262,11 @@ func room_for(route: int, s: float) -> int:
 	return best
 
 
-## Metres on foot from a door to the cart's way a little ahead of `s`.
+## Metres on foot from the middle of a room out through one of its doors to the cart's way a little ahead of `s`.
 func door_walk(room: int, door: int, route: int, s: float) -> float:
 	var list: PackedFloat32Array = baked.walks[room][door][route]
 	var at := clampf(minf(s + AHEAD, _lengths[route]) / ROOM_FOR_STEP, 0.0, list.size() - 1.0)
-	return lerpf(list[floori(at)], list[ceili(at)], at - floorf(at))
+	return _inside[room][door] + lerpf(list[floori(at)], list[ceili(at)], at - floorf(at))
 
 
 # ---- the floor cells

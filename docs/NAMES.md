@@ -30,6 +30,8 @@ Few people can read. Children are named after old words found on signs, labels a
 | Merjensy | emergency |
 | Frajo | fragile |
 | Reva | forever |
+| Azza | hazard |
+| Sella | cellar |
 | Jiva | driver |
 | Funda | thunder |
 | Anjo | angel |

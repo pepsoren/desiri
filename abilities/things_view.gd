@@ -19,6 +19,9 @@ const Heroes := preload("res://heroes/list.gd")
 
 const FALL := 12 # ticks the bell is seen coming down
 const FALL_FROM := 9.0 # metres
+const AS_ONE := ["sella_pod_swell", "sella_pod_pop", "sella_pod_pop_big"]
+const APART := [0.0, 0.12, 0.24, 0.37] # seconds
+const SOFTER := [0.0, -1.5, -2.0, -2.5] # dB
 const Vfx := preload("res://vfx/vfx.gd")
 const Ink := preload("res://vfx/ink.gd")
 const Stage := preload("res://vfx/stage.gd")
@@ -33,6 +36,7 @@ var _drawn := {} # thing id -> [Thing, Node3D, {parts}, {sounds played}]
 var stage := Stage.new() # draws every effect, see VFX.md
 var _aim: Stage.Piece # where a bell would land
 var _own: Stage.Piece # the own marker until the server's arrives
+var _many := [] # pops and swells of this frame: {name, at, who}
 var _seen := {} # player slot -> [act, tick], for sounds
 
 
@@ -254,6 +258,45 @@ func _sound(name: String, at: Vector3, db := 0.0, everywhere := false) -> void:
 		ui.sound.play(name, db)
 	else:
 		ui.sound.play_at(name, at, db)
+
+
+## Of somebody's: `who` is a player's slot. What your own does far from you is yours all the same.
+func _heard(name: String, at: Vector3, who: int) -> void:
+	if not ui or not ui.get("sound") or not ui.sound.enabled:
+		return
+	if name in AS_ONE:
+		if _many.is_empty():
+			_as_one.call_deferred()
+		_many.append({name = name, at = at, who = who})
+		return
+	_speak(name, at, who, 0.0)
+
+
+func _speak(name: String, at: Vector3, who: int, db: float) -> void:
+	var sound: Node = ui.sound
+	if Session.local and who == Session.local.slot and at.distance_to(Session.local.global_position) >= 2.5 and sound.has(name):
+		db += 1.0 - sound.RANKS[sound._kind(name)][sound.Threat.REST]
+	sound.heard(name, at, db, false, who)
+
+
+## Six pods that swell or pop at one tick: the biggest and nearest few, one just after the other and each
+## softer. All at once would be a roar, and in step a single pop. The big ones that follow are short, or
+## each would drown the next.
+func _as_one() -> void:
+	var ear: Vector3 = stage.eye()
+	var groups := {}
+	for one: Dictionary in _many:
+		groups.get_or_add([one.who, one.name == "sella_pod_swell"], []).append(one)
+	_many = []
+	for key: Array in groups:
+		var all: Array = groups[key]
+		all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return a.at.distance_to(ear) - (6.0 if a.name == "sella_pod_pop_big" else 0.0) < b.at.distance_to(ear) - (6.0 if b.name == "sella_pod_pop_big" else 0.0))
+		for i in mini(all.size(), 2 if key[1] else 4):
+			if i == 0:
+				_speak(all[i].name, all[i].at, all[i].who, 0.0)
+			else:
+				get_tree().create_timer(APART[i]).timeout.connect(_speak.bind("sella_pod_pop_run" if all[i].name == "sella_pod_pop_big" else all[i].name, all[i].at, all[i].who, SOFTER[i]))
 
 
 func _once(drawn: Array, name: String, t: Things.Thing, when: bool) -> void:

@@ -12,11 +12,12 @@ const SOUNDS := List.SHARED
 const HEADROOM := -3.0 # on everything, so a ten-player fight seldom leans on the limiter
 const WORLD_VOICES := 24
 const PER_PERSON := 2 # more of one sound from one person only turns to mush
+const MORE := {"sella_pod_pop": 4, "sella_pod_pop_big": 4, "sella_pod_pop_run": 4} # but these are told apart, see abilities/things_view.gd
 const FADE := 450.0 # dB a second, for what is cut short
 ## Seconds in which the same sound from the same person is the same sound: guessed here, then confirmed.
 const TWICE := 0.3
 const TWICE_FOR := {"hit": 0.05, "hit_big": 0.05, "hurt": 0.12, "near_miss": 0.15, "ring_hit": 0.07, "bell_hit": 0.07, "ripple": 0.1, "reva_blade_hit": 0.12, "moda_wall_hit": 0.12, "moda_fire_end": 0.1,
-		"ines_miss": 0.1, "claim": 6.0, "beam_on": 1.4, "beam_off": 1.4, "shot": 0.0, "ines_shot": 0.0, "bolt_fire": 0.0}
+		"ines_miss": 0.1, "sella_pod_ripe": 1.0, "sella_pod_swell": 0.0, "sella_pod_pop": 0.0, "sella_pod_pop_big": 0.0, "sella_pod_pop_run": 0.0, "sella_rain_pop": 0.05, "sella_rain_pod": 0.05, "sella_seed_hit": 0.1, "sella_mushroom_hit": 0.1, "claim": 6.0, "beam_on": 1.4, "beam_off": 1.4, "shot": 0.0, "ines_shot": 0.0, "bolt_fire": 0.0}
 ## What a sound out there gains or loses by whose it is: [first in line, next two, the rest, your crew], dB.
 const RANKS := {
 	"hush": [-2.0, -4.0, -9.0, -9.0], "step": [-5.0, -8.0, -14.0, -22.0], "hit": [0.0, -2.0, -9.0, -15.0],
@@ -35,15 +36,17 @@ const ROOM := {
 }
 const TALK := [-5.0, -2.0, -2.0] # the same while the announcer speaks
 const LET_GO := 45.0 # dB a second back up
-const TOLD := ["claim", "seen_through", "staggered", "kill", "ult_ready", "held"] # what you must know about yourself
+const TOLD := ["azza_frost_step", "claim", "seen_through", "staggered", "kill", "ult_ready", "held"] # what you must know about yourself
 const FEEDBACK := ["hit", "hit_big", "kill", "ult_ready", "staggered"] # never pushed back by anything, no room on it
-const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "moda_shotgun", "moda_wall_up", "overload_start", "reva_dash", "reva_unseen_windup"]
-const OWN_ULT := ["toll_windup", "toll", "ines_ult", "ines_ult_go", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on"]
+const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "moda_shotgun", "moda_wall_up", "overload_start", "reva_dash", "reva_bump", "reva_rush", "reva_unseen_windup", "azza_fire_hit", "azza_frost_creep", "azza_drain_hit", "sella_harvest", "sella_mushroom_up", "sella_bounce"]
+const OWN_ULT := ["toll_windup", "toll", "ines_ult", "ines_ult_go", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on", "azza_black_windup", "azza_black", "sella_seed_windup", "sella_seed_open"]
 ## What you do and what is done to you, on top of the same sound from somebody else, dB.
 const YOURS := {"moda_spin_up": -3.0, "moda_spin_down": -3.0, "moda_shotgun": 2.0, "moda_wall_up": 3.0, "moda_rally_roar": 3.0, "moda_rally_on": 3.0, "shot": 1.5, "ines_shot": 2.5, "bolt_fire": 1.5, "ines_reload": -5.0, "reload": -4.0, "empty": -5.0, "hurt": -2.0, "down": 5.0, "ult_ready": 4.0, "staggered": 4.0, "seen_through": 6.5, "hit": 3.0,
 		"swing": 6.0, "swing_hit": 6.0, "claw_swing": 5.0, "claw_hit": 5.0, "bell_throw": 3.0, "bell_land": 4.0, "ring_windup": 1.0, "ring_up": 4.0, "rubble_throw": 3.0, "toll_windup": 3.0, "toll": 3.0, "ines_ult": 3.0, "ines_ult_go": 3.0,
 		"cave_start": 3.0, "cave_drop": 3.0, "every_light_buzz": 3.0, "every_light_on": 3.0, "sail_crack": 3.0, "sail_open": 3.0,
-		"reva_blade_throw": 4.0, "reva_blade_catch": 2.0, "reva_dash": 3.0, "reva_unseen_windup": 1.0, "reva_unseen_end": 2.0}
+		"reva_blade_throw": 6.5, "reva_blade_catch": 2.0, "reva_dash": 3.0, "reva_bump": 4.0, "reva_rush": 2.0, "reva_unseen_windup": 1.0, "reva_unseen_end": 2.0,
+		"azza_fire_draw": 0.0, "azza_fire": 2.5, "azza_drain_windup": 3.0, "azza_drain": 3.0, "azza_drain_back": 3.0, "azza_black_windup": 3.0, "azza_black": 3.0,
+		"sella_toss": 2.0, "sella_harvest": 3.0, "sella_mushroom_cast": 1.0, "sella_bounce": 3.0, "sella_seed_windup": 3.0, "sella_seed_open": 3.0, "sella_seed_down": 2.0, "sella_seed_tear": 3.0, "sella_seed_land": 2.0}
 const HIT_AFTER := 0.035 # seconds behind your shot, or its crack would hide it
 const KILL_AFTER := 0.1 # and behind the hit
 const READY_AFTER := 0.55 # your ultimate does not speak over a kill
@@ -312,7 +315,7 @@ func play_at(sound: String, at: Vector3, db := 0.0, who := -1, kind_name := "", 
 		if who >= 0 and v.get_meta("name") == sound and v.get_meta("who") == who:
 			theirs.append(v)
 	var out: Node # who gives way
-	if theirs.size() >= PER_PERSON + int(List.GUNS.has(sound)):
+	if theirs.size() >= MORE.get(sound, PER_PERSON) + int(List.GUNS.has(sound)):
 		theirs.sort_custom(func(a: Node, b: Node) -> bool: return a.get_meta("at") < b.get_meta("at"))
 		out = theirs[0]
 	else:
@@ -538,7 +541,7 @@ func run(v: Node, on: float, db := 0.0, pitch := 1.0) -> void:
 			v.volume_db = db
 			v.play(randf() * v.stream.get_length() if v.stream and not v.get_meta("name") in List.MODA_GUN else 0.0)
 			var way := _way(_ear().origin, v.global_position, false)
-			spatial.start(v, _ear(), v.global_position, v.get_meta("kind"), way[1], false, -1.0, v.get_meta("kind") == "beam") # what burns you is not pushed back by your own blows
+			spatial.start(v, _ear(), v.global_position, v.get_meta("kind"), way[1], false, -1.0, v.get_meta("kind") in ["beam", "orb"]) # what burns you is not pushed back by your own blows
 		else:
 			Spatial.set_level(v, db)
 	else:

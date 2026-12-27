@@ -15,6 +15,8 @@ const Dump := preload("res://tests/motion/dump.gd")
 var dump: Dump
 
 class Kits extends RefCounted:
+	var hero: RefCounted = null # no kit to ask: figures go by what they are told
+	func pace_shown(_slot := 0) -> float: return 1.0
 	var now := 0
 	var what := 0
 	func act() -> int: return now
@@ -113,6 +115,9 @@ func _abilities(hero: RefCounted) -> void:
 		moves["runfire"] = fire.map(func(q: Array) -> Array: return [q[0], q[1].merged({"move": Vector2(0, 1)})])
 		moves["aimfire"] = [[0.3, {"shown": 3}], [0.7, {"shown": 3, "pitch": 1.3}], [0.7, {"shown": 3, "pitch": -1.3}], [0.4, {"shown": 3}]]
 		moves["steam"] = [[0.4, {"shown": 3}], [1.4, {"shown": 4}], [0.6, {}]]
+	if hero.key == "sella": # hangs under the seed head after her ultimate, and fills her bag
+		moves.ult[-1][1]["floating"] = true
+		moves["fill"] = [[0.3, {}], [1.2, {"filling": true}], [0.6, {}]]
 	if hero.key == "reva": # his hand waits while the blade is away, and takes it back; dashing and Rush
 		moves.weapon = [[0.3, {}], [0.12, {"slot": Kit.WEAPON, "phase": W}], [0.8, {"out": true}], [0.8, {}]]
 		moves.runweapon = moves.weapon.duplicate(true)
@@ -120,6 +125,7 @@ func _abilities(hero: RefCounted) -> void:
 			p[1]["move"] = Vector2(0, 1)
 		var on := Vector2(0, 1)
 		moves["dash"] = [[0.5, {"move": on}], [0.22, {"move": on, "dashing": true}], [0.6, {"move": on}]]
+		moves["bump"] = [[0.5, {"move": on}], [0.10, {"move": on, "dashing": true}], [0.7, {"bumped": true}]]
 		moves["rush"] = [[0.4, {"move": on}], [1.0, {"move": on, "rushing": true}], [0.5, {"move": on}]]
 
 
@@ -146,13 +152,14 @@ func _run() -> void:
 	if wanted.is_empty():
 		wanted = PackedStringArray(moves.keys())
 	var size := Vector2i(int(opts.size.get_slice("x", 0)), int(opts.size.get_slice("x", 1)))
-	if own:
+	if own and opts.size == "240x300":
 		size = Vector2i(480, 270)
 	if single:
 		size = Vector2i(1920, 1080)
 	var world := Node3D.new()
 	var views: Array[SubViewport] = []
 	var cameras: Array[Camera3D] = []
+	var wide := float(opts.get("fov", "75"))
 	var angles: PackedStringArray = ["own"] if own else PackedStringArray(opts.from.split(","))
 	for i in angles.size():
 		var v := SubViewport.new()
@@ -166,7 +173,7 @@ func _run() -> void:
 		else:
 			v.world_3d = views[0].find_world_3d()
 		var c := Camera3D.new()
-		c.fov = 75 if own else 30
+		c.fov = wide if own else 30
 		v.add_child(c)
 		c.current = true
 		views.append(v)
@@ -278,9 +285,11 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 			if how.has("fly"):
 				flat = Basis(Vector3.UP, p.view.rotation.y) * Vector3(how.fly.x, 0, how.fly.z)
 				vy = how.fly.y
-			for state: String in ["out", "dashing", "rushing"]:
+			for state: String in ["out", "dashing", "rushing", "floating", "filling"]:
 				if state in body:
 					body.set(state, how.get(state, false))
+			if how.has("bumped") and f == 0:
+				body.bump()
 			if how.has("racked"):
 				body.racked = how.racked
 			y += vy * DT

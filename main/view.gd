@@ -7,6 +7,7 @@ const CART := preload("res://map/cart.tscn")
 const Actor := preload("res://motion/actor.gd")
 const ThingsView := preload("res://abilities/things_view.gd")
 const DoorCount := preload("res://map/door_count.gd")
+const MenuStage := preload("res://main/menu_stage.gd")
 
 const MAP_RED := Color("e83a30")
 const Vfx := preload("res://vfx/vfx.gd")
@@ -16,7 +17,7 @@ var ui: CanvasLayer
 
 var cart: Node3D
 var _camera := Camera3D.new()
-var _around := 0.0
+var _stage: MenuStage # what is seen behind the pages outside a match
 var _mark := {} # the marked tunnel door of this life: {life, room, door}
 var _enemy := MAP_RED
 var _viewer := [] # how the tunnel doors are coloured: [crew, whether its own are shut to it]
@@ -39,6 +40,7 @@ func _ready() -> void:
 	_camera.fov = 70
 	add_child(_camera)
 	_camera.current = true
+	_open_stage.call_deferred()
 	if ui:
 		ui.recolored.connect(func(enemy: Color) -> void:
 			_enemy = MAP_RED if enemy == Look.RED else enemy # the usual red keeps its own shades
@@ -48,14 +50,36 @@ func _ready() -> void:
 		_viewer = []
 		count.clear()
 		game.map.set_enemy_color(_enemy)
-		_park())
+		_park()
+		if _stage:
+			_close_stage()
+			_open_stage())
 	Session.player_added.connect(func(p: Player) -> void:
 		p.shot.connect(_on_shot.bind(p))
 		if p.is_local: # the facing can arrive after the position: read it again
 			p.respawned.connect(func() -> void: _mark = {}))
 	Session.left.connect(func(_why: String) -> void:
 		_park()
+		_open_stage()
 		_camera.make_current())
+
+
+func _open_stage() -> void:
+	if _stage or Session.local:
+		return
+	for i in 2: # its people look for the ground, which is not there at once
+		await get_tree().physics_frame
+	if _stage or Session.local:
+		return
+	_stage = MenuStage.new(_camera)
+	add_child(_stage)
+	_stage.open(MapData.key)
+
+
+func _close_stage() -> void:
+	if _stage:
+		_stage.queue_free()
+		_stage = null
 
 
 func _park() -> void:
@@ -98,10 +122,11 @@ func _process(dt: float) -> void:
 	Actor.won = game.state.get("match_winner", -1) # how they stand once it is over
 	if ui:
 		ui.hud.cart_at = cart.position
-	if not Session.local:
-		_around += dt * 0.07
-		_camera.position = Vector3(sin(_around) * 30.0, 15.0, cos(_around) * 22.0)
-		_camera.look_at(Vector3(0, 0, 0))
+	if Session.local:
+		_close_stage()
+	elif _stage:
+		_stage.step(dt)
+		_stage.people(not game.lobby.on)
 
 
 ## The cart at the moment this machine's own player is drawn at, so it is where they touch it and shoot at it.

@@ -11,6 +11,12 @@ var hot := false: ## The word that is the best one to press just now.
 	set(yes):
 		hot = yes
 		queue_redraw()
+var held := false: ## The word whose box is open.
+	set(yes):
+		held = yes
+		_move()
+		queue_redraw()
+var _slid := 0.0 # a word steps out of its line under the mouse
 var centre := 0.0 ## Amber: where the word's middle sits across the button, 0..1. 0: the optical middle.
 
 
@@ -23,6 +29,16 @@ func _init(text_word := "", cap := 56.0, style := "word") -> void:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	for s: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
 		s.connect(queue_redraw)
+		s.connect(_move)
+
+
+func _move() -> void:
+	if kind != "word" or not is_inside_tree():
+		return
+	var to := 1.0 if (is_hovered() or held) and not disabled else 0.0
+	create_tween().tween_method(func(t: float) -> void:
+		_slid = t
+		queue_redraw(), _slid, to, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 
 func set_word(to: String) -> void:
@@ -47,4 +63,4 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2.ZERO, size), Look.AMBER if lit else Look.BONE)
 			Look.caps(self, Vector2(size.x / 2.0, size.y / 2.0 + tall * 0.36), word, roundi(tall), Look.TEAL, 0)
 		_:
-			Look.wall(self, Vector2(0, (size.y - tall) / 2.0), word, tall, Look.AMBER if lit or hot else Look.BONE, -1)
+			Look.wall(self, Vector2(_slid * tall * 0.28, (size.y - tall) / 2.0), word, tall, Look.AMBER if lit or hot or held else Look.BONE, -1)

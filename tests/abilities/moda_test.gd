@@ -504,15 +504,24 @@ func _push() -> void:
 	# never through a wall
 	fresh()
 	var space := get_world_3d().direct_space_state
-	var hit := Ground.ray(space, yard + Vector3(0, 1, 0), yard + Vector3(0, 1, 40))
-	var face: Vector3 = hit.position
-	m = moda(0, Vector3(yard.x, 0, face.z - 5.5))
-	e = someone(1, Vector3(yard.x, 0, face.z - 1.2))
+	var face := Vector3.ZERO
+	for i in 24: # a piece of the yard's wall with nothing standing at its foot
+		var x := yard.x + 0.5 * (i / 2 + 1) * (1 if i % 2 else -1)
+		var ends := [] # how far south it is open, low and high, a body wide
+		for aside: float in [-0.6, 0.0, 0.6]:
+			for up: float in [0.3, 1.0]:
+				var hit := Ground.ray(space, Vector3(x + aside, up, 18), Vector3(x + aside, up, 40))
+				ends.append(hit.position.z if hit else INF)
+		if ends.max() < 30.0 and ends.min() > 25.4:
+			face = Vector3(x, 1, ends[0])
+			break
+	m = moda(0, Vector3(face.x, 0, face.z - 5.5))
+	e = someone(1, Vector3(face.x, 0, face.z - 1.2))
 	run(3)
 	aims[m.id] = e.center()
 	tap(m, Command.ALT)
 	run(50)
-	check(e.health < 200 and e.global_position.z < face.z - 0.3 and e.global_position.z > face.z - 1.2, "a wall stops the push (%.2f m from it)" % (face.z - e.global_position.z))
+	check(e.health < 200 and e.global_position.z < face.z - 0.3 and e.global_position.z > face.z - 1.2, "a wall stops the push (%.2f m from it, x %.1f)" % [face.z - e.global_position.z, face.x])
 	# nor somebody who cannot be harmed
 	fresh()
 	m = moda(0, yard)
@@ -1101,7 +1110,7 @@ func _cards() -> void:
 	var own := func(m: Player, key: String, points: int) -> void:
 		var p := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 		p[keys_of.find(key)] = points
-		m.kit.mods.own(PackedByteArray([0, 0, 0, 0]), p)
+		m.kit.mods.own(PackedByteArray([0, 0, 0, 0, 0, 0]), p)
 	own.call(m, "cold_barrels", 4)
 	check(Minigun.full(m.kit) == 360, "Cold Barrels: overheats 1 s later at four points")
 	own.call(m, "quick_vent", 4)

@@ -11,7 +11,7 @@ const KOSHEN := 3
 
 
 func _init() -> void:
-	parts = ["level", "sight", "aim", "claws", "lines", "stands", "wait", "leave"]
+	parts = ["level", "sight", "aim", "claws", "lines", "stands", "wait", "leave", "load"]
 
 
 func _level() -> void:
@@ -108,6 +108,25 @@ func _claws() -> void:
 		run(1)
 		took += 1
 	check(took < 300, "Koshen gets round the cart to whoever is behind it, %.1f s" % (took / 60.0))
+
+
+## The fault this began with: on top of the cart they pushed against its load for eight seconds, on the way to the other side.
+func _load() -> void:
+	var worst := 0
+	for spot: Vector3 in [Vector3(0.07, 1.25, -2.4), Vector3(0, 1.25, 2.4), Vector3(-1.7, 1.25, 1.2), Vector3(0.6, 2.2, 0.5)]:
+		for to: Vector3 in [Vector3(1.98, 0, 3.0), Vector3(-1.98, 0, -3.0), Vector3(3, 0, 0), Vector3(-3, 0, 0.5)]:
+			fresh()
+			put(0, 0.0) # as it stands on the point: the middle of it, under the load, is a place on their way
+			var c := pose()
+			var bot := _bot(0, c * spot, c * to)
+			bot[0].place(c * spot, 0)
+			bot[0].safe_until = 0
+			var took := 0
+			while took < 400 and (took < 10 or (c.affine_inverse() * bot[0].global_position).y > 0.4):
+				run(1)
+				took += 1
+			worst = maxi(worst, took)
+	check(worst < 100, "off the ledge and the load of the cart in %.1f s at most" % (worst / 60.0))
 
 
 ## Recall is called through somebody: they step off the line.

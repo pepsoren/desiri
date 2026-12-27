@@ -135,7 +135,7 @@ func _numbers() -> void:
 	keys[s.id] = Command.FIRE
 	var at: Array = []
 	var had := 6
-	for i in 300:
+	for i in 380:
 		run(1)
 		if s.ammo < had:
 			at.append(tick)
@@ -143,13 +143,13 @@ func _numbers() -> void:
 		heal(e)
 		if s.ammo == 0:
 			break
-	check(at.size() == 6 and at[1] - at[0] == 48, "one shot every 0.8 s (%s)" % [at.map(func(t: int) -> int: return t - at[0])])
+	check(at.size() == 6 and at[1] - at[0] == 60, "one shot every 1.0 s (%s)" % [at.map(func(t: int) -> int: return t - at[0])])
 	run(2)
 	var from := tick
 	while s.ammo == 0 and tick < from + 400:
 		run(1)
 	var took: int = tick - at[5]
-	check(took >= 108 and took <= 108 + 48, "then 1.8 s of reloading (%.2f s after the sixth)" % (took / 60.0))
+	check(took >= 108 and took <= 108 + 60, "then 1.8 s of reloading (%.2f s after the sixth)" % (took / 60.0))
 	keys[s.id] = 0
 	heal(e)
 	shoot(s, e.center())
@@ -271,7 +271,7 @@ func _hang() -> void:
 	run(3)
 	var spots: Array = []
 	for i in 7:
-		var at := YARD + Vector3(-6 + i, 0, -7)
+		var at := YARD + Vector3(-3 + i, 0, -7)
 		spots.append(at)
 		shoot(s, at)
 	check(hanging(s).size() == 6 and marks(s).size() == 7, "at most 6 hang")

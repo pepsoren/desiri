@@ -430,7 +430,7 @@ func _toll() -> void:
 	check(close.kit.status[0] > 80 and close.kit.status[1] > 80, "and 0.2 s later enemies in reach are slowed and silenced")
 	check(walled.kit.status[0] > 80, "through walls (%.1f m)" % walled.global_position.distance_to(s.global_position))
 	check(far.kit.status[0] == 0 and friend.kit.status[0] == 0 and s.kit.status[0] == 0, "not at 15.6 m, nor their own crew")
-	aims[close.id] = close.eye() + Vector3(-10, 0, 0)
+	aims[close.id] = close.eye() + Vector3(10, 0, 0) # the long way of the street
 	keys[close.id] = Command.FORWARD
 	run(25)
 	check(near(Vector2(close.velocity.x, close.velocity.z).length(), 2.8, 0.05), "slowed by 60%%: %.2f m/s" % close.velocity.length())
@@ -592,7 +592,7 @@ func _place() -> void:
 			tried += 1
 			shut += int(Ground.closed(at))
 	check(shut == tried, "never at a base door, a tunnel or a place where people appear (%d of %d)" % [shut, tried])
-	var s := someone(0, Vector3(-70, 0, -6), SUNDAY, Vector3(-75.5, 0, -6))
+	var s := someone(0, Vector3(-72.4, 0, -3.4), SUNDAY, Vector3(-75.5, 0, -6)) # round the screen before it
 	run(3)
 	tap(s, Command.ABILITY_2)
 	check(Session.things.all.is_empty() and s.kit.phase[Kit.TWO] == Phase.READY, "aimed at a base door nothing is thrown and nothing is lost")

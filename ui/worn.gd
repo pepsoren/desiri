@@ -1,5 +1,5 @@
 extends RefCounted
-## What somebody owns, small: four doorways with the items in them, for the HUD, the scoreboard and the
+## What somebody owns, small: six doorways with the items in them, for the HUD, the scoreboard and the
 ## shop. And the scrap, with the key of the shop while it is open to you.
 
 const Look := preload("res://ui/look.gd")
@@ -16,22 +16,25 @@ static func key(on: CanvasItem, at: Vector2, name: String, size := 36.0, ground 
 	return wide
 
 
-## Four items in a row from `at`, each `size` wide, the levels as marks underneath. Empty places only
-## if `empty`.
+## One slot, `size` wide from `at`: the item with its levels as marks underneath, or the empty place if `empty`.
+static func slot(on: CanvasItem, at: Vector2, owned: int, size: float, ink := Look.BONE, ground := Look.PANEL, empty := true) -> void:
+	var box := Rect2(at, Vector2(size, size))
+	if owned == 0:
+		if empty:
+			on.draw_rect(box, Color(ground, ground.a * 0.55))
+		return
+	on.draw_rect(box, ground)
+	Look.icon(on, Items.item(owned).icon, box.get_center(), size * 0.76, ink)
+	var each := (size - 4.0) / 3.0
+	for i in Items.LEVELS:
+		on.draw_rect(Rect2(box.position.x + i * (each + 2), box.end.y + 3, each, maxf(4.0, size * 0.12)),
+				ink if i < Items.level_of(owned) else Color(ink, 0.22))
+
+
+## The six slots in a row from `at`.
 static func row(on: CanvasItem, at: Vector2, items: PackedByteArray, size: float, gap: float, ink := Look.BONE, ground := Look.PANEL, empty := true) -> void:
-	for category in items.size():
-		var box := Rect2(at + Vector2(category * (size + gap), 0), Vector2(size, size))
-		var owned := items[category]
-		if owned == 0:
-			if empty:
-				on.draw_rect(box, Color(ground, ground.a * 0.55))
-			continue
-		on.draw_rect(box, ground)
-		Look.icon(on, Items.item(category, owned).icon, box.get_center(), size * 0.76, ink)
-		var each := (size - 4.0) / 3.0
-		for i in Items.LEVELS:
-			on.draw_rect(Rect2(box.position.x + i * (each + 2), box.end.y + 3, each, maxf(3.0, size * 0.1)),
-					ink if i < Items.level_of(owned) else Color(ink, 0.22))
+	for i in items.size():
+		slot(on, at + Vector2(i * (size + gap), 0), items[i], size, ink, ground, empty)
 
 
 ## Beside the health: what you own, and what you have to spend.
@@ -40,7 +43,7 @@ static func hud(on: Control, game: Node, me: Player) -> void:
 	if mine.is_empty():
 		return
 	var at := Vector2(640, on.size.y - 90)
-	row(on, at, mine[1], 44, 8, Look.BONE, Look.PANEL)
+	row(on, at, mine[1], 44, 6, Look.BONE, Look.PANEL)
 	Look.icon(on, "scrap", at + Vector2(14, -27), 28, Look.BONE)
 	var wide := Look.num(on, at + Vector2(36, -16), str(mine[0]), 32, Look.BONE, -1)
 	if game.shop.open():

@@ -14,6 +14,7 @@ const TICKS := 60
 var slot := 0 # set by Hero
 var title := "" # its name. The key is the player's, see player/binds.gd
 var windup := 0 # ticks
+var sound_at_once := false # no wind-up, and its sound is heard as it begins (else sounds() says when)
 var active := 0 # ticks at most; over() can end it sooner
 var recover := 0 # ticks before anything else can start
 var wait := 0 # ticks from the end until it is ready again, also after it was cut off
@@ -32,9 +33,22 @@ var still_windup := false # the player stands still while it winds up
 var still_active := false # and while it is active
 var ends_on_death := false # an ACTIVE phase that dying ends
 var every_command := false # on_command() is called for it
+var early := 0 # ticks a short press waits for it, when it comes just before it is ready; see player/keyboard.gd
 var refusal := "NO ROOM" # said when can_start() refused, "" for nothing. See why_not()
 var sound := "" # what others hear as it winds up or, without a wind-up, begins: "" for the slot's usual, "none" if it makes its own
 var sound_everywhere := false # and whether all hear it wherever they are
+
+# Its shots that take time to arrive, see flight.gd
+var shot_radius := 0.0 # metres they are wide beyond a line, against people and things
+var shot_held := false # judged no further than their shooter's own commands have come, so that they can still end them
+var shot_left := "bolt_fire" # the sound and the flash as one leaves
+var shot_met := "bolt_hit" # what is drawn where a screen stops one, "" for nothing
+var shot_met_sound := "bolt_hit" # and what is heard there, "" for nothing
+var shot_bursts := false # one that meets nothing bursts at the end of its way all the same
+var shot_from_drawn := false # it is drawn leaving the very place its hero's body calls muzzle(), wherever that is
+var shot_met_body := "" # what is heard there instead when it was somebody's body, "" for the same
+var shot_passes := "" # and as one goes close by your head
+var shot_hum := "" # the loop heard where it is, for as long as it flies: ui/sound_list.gd LOOPS
 
 # If it puts a Thing in the world
 var thing_solid := false # a standing wall nobody and no shot passes
@@ -128,6 +142,12 @@ func touch(_thing: RefCounted, _p: Node, _c: RefCounted, _last: int) -> void:
 	pass
 
 
+## Player `p` has moved on their own feet: true if a Thing of this threw them up now. Part of step(), so the
+## same rules as touch() apply.
+func bounces(_thing: RefCounted, _p: Node, _c: RefCounted) -> bool:
+	return false
+
+
 ## Player `p` has just walked from `from` onto where it now stands: the place a Thing of this takes them
 ## to, below ground, or Vector3.INF. Runs as part of step(), so the same rules as touch() apply.
 func takes(_thing: RefCounted, _p: Node, _c: RefCounted, _from: Vector3, _was_grounded: bool) -> Vector3:
@@ -192,6 +212,11 @@ func thing_sounds(_thing: RefCounted, _tick: float) -> Array:
 	return []
 
 
+## What goes on sounding while its Thing is there: [loop, metres round its middle it fills, where that is], or [].
+func thing_loop(_thing: RefCounted, _tick: float) -> Array:
+	return []
+
+
 ## A bot is near a Thing of this: may change its move and command, knowing only what a player would.
 func bot_react(_p: Node, _c: RefCounted, _brain: RefCounted, _thing: RefCounted, move: Vector3) -> Vector3:
 	return move
@@ -221,6 +246,11 @@ func looking(kit: RefCounted) -> bool:
 
 ## Server: this player has just been hurt.
 func on_hurt(_kit: RefCounted) -> void:
+	pass
+
+
+## The same, with how much of it got through.
+func on_damaged(_server: RefCounted, _p: Node, _amount: float) -> void:
 	pass
 
 
@@ -280,6 +310,19 @@ func why_not(_p: Node) -> String:
 ## Where a drawn shot leaves from, in the shot's own axes from where its true line starts.
 func shot_muzzle(_own: bool) -> Vector3:
 	return Vector3.ZERO
+
+
+## Server: one of them has ended at `at`, on `victim`, on what `met` names ("bell", "thing", "screen",
+## "ring", "cart", "wall", "cut" for ended early, "" for its full reach). `thing` is the bell, screen or thing
+## met, or whose ring it was. `off` leads away from what it met. True if this saw to who is hurt.
+func shot_ends(_server: RefCounted, _shot: RefCounted, _at: Vector3, _off: Vector3, _victim: Node, _met: String, _thing: Object) -> bool:
+	return false
+
+
+## Every sound it asks for beyond `sound` and sounds(): what its shots, its things and ui/ears.gd say of
+## it. For tests/sound/sound_test.gd, which lists what has not been made.
+func other_sounds() -> PackedStringArray:
+	return []
 
 
 ## What draws one of them. -z is the way it flies.

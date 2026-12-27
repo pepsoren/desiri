@@ -1,6 +1,6 @@
 extends Node
 ## Frame times of a real, hosted bot match drawn at full size, seen by a player who is a bot too.
-##   tools/window_m.sh 90 <log> res://tests/main/perf.tscn -- [--seconds=60] [--hero=ines] [--off=shadows,msaa,bodies,hud,fx]
+##   tools/window_m.sh 90 <log> res://tests/main/perf.tscn -- [--seconds=60] [--map=hill] [--hero=ines] [--off=shadows,msaa,bodies,hud,fx]
 ## Prints the times, the slowest frames with what happened just before them, and one line RESULT {json}.
 
 const MAIN := preload("res://main/main.tscn")
@@ -20,9 +20,12 @@ var _last := 0
 
 func _ready() -> void:
 	var hero := "ines"
+	var where := "city"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seconds="):
 			seconds = float(a.get_slice("=", 1))
+		elif a.begins_with("--map="):
+			where = a.get_slice("=", 1)
 		elif a.begins_with("--hero="):
 			hero = a.get_slice("=", 1)
 		elif a.begins_with("--off="):
@@ -39,7 +42,7 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	AudioServer.set_bus_mute(0, true)
 	main = MAIN.instantiate()
-	main.options = {"map": "city", "scripted": "1", "name": "You", "hero": hero, "test": "1", "skip-vote": "1"}
+	main.options = {"map": where, "scripted": "1", "name": "You", "hero": hero, "test": "1", "skip-vote": "1"}
 	screen.add_child(main)
 	await get_tree().create_timer(1.0).timeout
 	main.ui.play(port)

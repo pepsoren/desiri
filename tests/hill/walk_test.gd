@@ -76,7 +76,7 @@ func _routes() -> void:
 
 func _tunnels() -> void:
 	if not ground.baked.rooms.all(func(r: Dictionary) -> bool: return r.dug):
-		print("  the rooms are not dug in these files")
+		check(false, "every door of the tunnel rooms can be walked through: the bake found one shut")
 		return
 	for home in 2:
 		var crew := 1 - home
@@ -125,6 +125,21 @@ func _from(at: Vector3, line: PackedVector3Array, out: Vector3) -> PackedVector3
 	return way
 
 
+## The wall in the crew's yard stands between where one comes back and the doors: one goes round the end that is nearer.
+func _round_yard_wall(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var turned := from.x > 0.0
+	var a := Vector2(-from.x, -from.z) if turned else Vector2(from.x, from.z)
+	var b := Vector2(-to.x, -to.z) if turned else Vector2(to.x, to.z)
+	var out := PackedVector3Array()
+	if Geometry2D.segment_intersects_segment(a, b, Vector2(-71.3, 21.4), Vector2(-71.3, 32.1)) == null:
+		return out
+	var ends := [[Vector2(-72.4, 21.6), Vector2(-71.3, 21.2), Vector2(-70.2, 21.6)], [Vector2(-72.2, 32.1), Vector2(-71.3, 32.5), Vector2(-70.4, 32.1)]]
+	var length := func(e: Array) -> float: return a.distance_to(e[0]) + b.distance_to(e[2])
+	for q: Vector2 in ends[0] if length.call(ends[0]) < length.call(ends[1]) else ends[1]:
+		out.append(Vector3(-q.x, from.y, -q.y) if turned else Vector3(q.x, from.y, q.y))
+	return out
+
+
 func _gates() -> void:
 	for crew in 2:
 		for shut: bool in [true, false]:
@@ -137,7 +152,7 @@ func _gates() -> void:
 					var p := someone(crew, spot)
 					run(5)
 					tried += 1
-					walk(p, PackedVector3Array([d.pose * Vector3(0, 0, 1.5), d.pose * Vector3(0, 0, -2.5)]))
+					walk(p, _round_yard_wall(spot, d.pose * Vector3(0, 0, 1.5)) + PackedVector3Array([d.pose * Vector3(0, 0, 1.5), d.pose * Vector3(0, 0, -2.5)]))
 					out += int(MapData.base_of(p.global_position) != crew)
 					Session._drop(p.id)
 			check(out == (0 if shut else tried), "crew %d with its base doors %s: %d of %d get out" % [crew, "shut" if shut else "open", out, tried])

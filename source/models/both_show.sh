@@ -1,0 +1,1 @@
+cd "$(dirname "$0")"; bash coral_show.sh "$@"; bash side_show.sh; S=/tmp/desiri; c="-crop 330x330+235+345 +repage -resize 700x"; magick \( out/sella-face.png $c \) \( out/sella-side.png $c \) \( out/sella-face34.png $c \) \( out/sella-face34b.png $c \) +append -resize 2400x $S/a.png; echo done

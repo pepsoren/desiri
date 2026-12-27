@@ -14,6 +14,7 @@ const Flight := preload("res://abilities/flight.gd")
 const Healing := preload("res://abilities/healing.gd")
 const Veil := preload("res://net/veil.gd")
 const Deeds := preload("res://abilities/deeds.gd")
+const Items := preload("res://abilities/items.gd")
 
 const MAX_REWIND := 18 # ticks, 300 ms: nobody shoots further into the past than this
 const REWIND_SLACK := 9 # ticks allowed beyond the measured round trip: drawing delay, jitter, waiting here
@@ -28,6 +29,8 @@ signal judged(info: Dictionary)
 signal acted(info: Dictionary) ## The same for abilities: {ability, player, tick, ...}
 signal healed(info: Dictionary) ## Healing that did something: {healer, target, amount}
 signal harmed(by: int, victim: int, amount: float) ## Damage that took health away
+
+const PAIN_LASTS := 600 # ticks: who hurt you longer ago had no part in it
 
 var respawn_ticks := int(T.RESPAWN_TIME * Gun.TICKS)
 var auto_respawn := true ## Off: call respawn() yourself.
@@ -63,6 +66,11 @@ class Seat:
 	var hp := float(T.HEALTH)
 	var hurt_at := -100000
 	var hurt_by := 0 # by someone of the other crew, 0 nobody
+	var pains := {} # by whom -> [health they took lately, tick]: what the one who fell is shown
+	var most := 0 # their full health when last looked: Stew changes it
+	var inside := false # in a room of their own crew's
+	var area_tick := -1 # the last tick they reached someone with a blast or a volley, and who that was
+	var area_victim := 0
 	var respawn_at := -1
 	var landed_at := -100000 # tick of the last time they came down on their feet
 
@@ -230,6 +238,11 @@ func session() -> Node:
 	return _session
 
 
+## The last command of `p`'s that has been run.
+func commands_of(p: Node) -> int:
+	return _seats[p.id].last
+
+
 ## Tick at which this player last came down on their feet.
 func landed_at(p: Node) -> int:
 	return _seats[p.id].landed_at
@@ -279,7 +292,7 @@ func _judge(p: Node, c: Command, muzzle: Vector3) -> void:
 	judged.emit({shooter = p.id, tick = c.tick, asked = c.view, used = shot.seen, victim = victim.id if victim else 0, from = muzzle, to = shot.to,
 			stopped = shot.met, thing = shot.thing.id if shot.met == "thing" else -1})
 	if victim:
-		damage(victim, Gun.damage_at(shot.d, p.hero.gun), p.id)
+		damage(victim, Gun.damage_at(shot.d, p.hero.gun), p.id, false, true)
 	elif shot.met in ["bell", "thing", "screen"]:
 		hurt_thing(shot.thing, Gun.damage_at(shot.d, p.hero.gun), p)
 	elif shot.met == "ring":
@@ -327,11 +340,13 @@ func show_shot(p: Node, from: Vector3, to: Vector3) -> void:
 func _rewind_limit(p: Node) -> float:
 	if p.id <= 1:
 		return MAX_REWIND
-	var link: ENetPacketPeer = _session.enet.get_peer(p.id) if _session.enet else null
-	if not link:
-		return REWIND_SLACK
-	var rtt := link.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME) * Gun.TICKS / 1000.0
-	return minf(MAX_REWIND, ceilf(rtt) + REWIND_SLACK)
+	return minf(MAX_REWIND, ceilf(round_trip(p)) + REWIND_SLACK)
+
+
+## Ticks there and back to whoever plays them, as measured. 0 for bots and whoever sits at the server.
+func round_trip(p: Node) -> float:
+	var link: ENetPacketPeer = _session.enet.get_peer(p.id) if _session.enet and p.id > 1 else null
+	return link.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME) * Gun.TICKS / 1000.0 if link else 0.0
 
 
 # ---- health
@@ -363,30 +378,45 @@ func _say_hit(to: int, victim: int, amount: int) -> void:
 		_session.hit(victim, amount)
 
 
-## `area`: a burst or an ultimate, not a shot or a blow.
-func damage(p: Node, amount: int, by := 0, area := false) -> void:
+## `area`: reaches several at once. `weapon`: the weapon did it (its shot, swing, blade or orb), not an
+## ability. Returns how much health it took, 0 if none.
+func damage(p: Node, amount: int, by := 0, area := false, weapon := false) -> float:
 	var s: Seat = _seats[p.id]
 	# nobody is hurt in their own open tunnel room, wherever the shooter's screen had them
 	if not p.alive or _safe(p, s):
-		return
-	var share: float = p.kit.mods.blast() if area else 1.0
+		return 0.0
+	var who: Node = _session.players.get(by)
+	var foe: Node = who if who and who.crew != p.crew else null
+	var most: int = p.max_health()
+	var share: float = p.kit.mods.taken(weapon, s.hp <= most * Items.LOW)
 	var sheltered := 1.0
 	for t in _session.things.all:
 		if t.stands(_now):
 			sheltered = minf(sheltered, t.ability.shelters(t, p, _now))
 	var dealt := amount * share * sheltered
+	if foe:
+		dealt *= foe.kit.mods.hurts(weapon, _now)
+		if amount < most and dealt >= most:
+			dealt = most - 1.0 # no item makes one hit of what was two
 	var told := roundi(dealt)
 	var soaked := 0.0 # by health on top of full, which is lost first
 	for t in _session.things.all:
 		if t.stands(_now):
 			soaked += t.ability.soaks(self, t, p, dealt - soaked)
-	harmed.emit(by, p.id, minf(dealt, s.hp + soaked))
+	var taken := maxf(0.0, minf(dealt, s.hp + soaked))
+	harmed.emit(by, p.id, taken)
+	if foe:
+		_drink(foe, p, clampf(dealt - soaked, 0.0, s.hp), area, weapon)
 	s.hp -= dealt - soaked
 	s.hurt_at = _now
 	if dealt > 0.0:
 		p.kit.hurt()
+		for slot: int in p.hero.used:
+			p.hero.abilities[slot].on_damaged(self, p, dealt)
 	if _session.players.has(by) and _session.players[by].crew != p.crew:
 		s.hurt_by = by
+		var pain: Array = s.pains.get(by, [0.0, 0])
+		s.pains[by] = [taken + (pain[0] if _now - pain[1] <= PAIN_LASTS else 0.0), _now]
 	_say_hit(by, p.id, told)
 	if _session.players.has(by) and by != p.id:
 		_session.players[by].kit.deed(minf(dealt, dealt + s.hp) * _session.players[by].hero.charge_per_damage)
@@ -395,6 +425,22 @@ func damage(p: Node, amount: int, by := 0, area := false) -> void:
 	p.hurt.emit(told)
 	if s.hp <= 0:
 		_kill(p, by)
+	return taken
+
+
+## Life steal: `real` health has just been taken off `from`. It gives no scrap and shields give none back.
+func _drink(by: Node, from: Node, real: float, area: bool, weapon: bool) -> void:
+	var share: float = by.kit.mods.steals(weapon)
+	if share <= 0.0 or real <= 0.0:
+		return
+	if area:
+		var s: Seat = _seats[by.id]
+		if s.area_tick != _now:
+			s.area_tick = _now
+			s.area_victim = from.id
+		elif s.area_victim != from.id:
+			share *= Items.AREA_SHARE
+	heal(by, real * share * by.kit.mods.healed(_now))
 
 
 func _kill(p: Node, by: int) -> void:
@@ -416,7 +462,17 @@ func _kill(p: Node, by: int) -> void:
 	deeds.fell(self, p, by)
 	_session.died.rpc(p.id, by)
 	if auto_respawn:
-		tell("down", [s.respawn_at], [p.id]) # their countdown, on the second
+		tell("down", [s.respawn_at] + _pains(s), [p.id]) # their countdown, on the second
+
+
+## [id, health taken, id, ...] of those who brought someone down, the most first.
+func _pains(s: Seat) -> Array:
+	var who: Array = s.pains.keys().filter(func(id: int) -> bool: return _now - s.pains[id][1] <= PAIN_LASTS and roundi(s.pains[id][0]) > 0)
+	who.sort_custom(func(a: int, b: int) -> bool: return s.pains[a][0] > s.pains[b][0])
+	var out := []
+	for id: int in who.slice(0, 3):
+		out.append_array([id, roundi(s.pains[id][0])])
+	return out
 
 
 ## Off the map: gone, whatever protected them. Nobody's doing, unless someone had just hurt them.
@@ -430,12 +486,23 @@ func _mind_the_edge(p: Node, s: Seat) -> void:
 ## Gives back health, in fractions too. Returns how much of it did something.
 func heal(p: Node, amount: float) -> float:
 	var s: Seat = _seats[p.id]
-	if not p.alive or s.hp >= p.hero.health:
+	if not p.alive or s.hp >= p.max_health():
 		return 0.0
 	var was := s.hp
-	s.hp = minf(p.hero.health, s.hp + amount)
+	s.hp = minf(p.max_health(), s.hp + amount)
 	p.health = ceili(s.hp)
 	return s.hp - was
+
+
+## Health that goes by itself, down to `floor` and no further: nobody's doing, and nothing answers it.
+## For the practice yard's friends (main/practice.gd), so that there is somebody to heal.
+func bleed(p: Node, amount: float, floor: float) -> void:
+	var s: Seat = _seats[p.id]
+	if not p.alive or s.hp <= floor:
+		return
+	s.hp = maxf(floor, s.hp - amount)
+	s.hurt_at = _now # or it would come back by itself
+	p.health = ceili(s.hp)
 
 
 ## Sends a shot that takes time to arrive to everyone but its shooter, who drew it already.
@@ -465,8 +532,9 @@ func refit(p: Node) -> void:
 	_session.things.clear(p.slot, _now)
 	flights.drop(p.slot)
 	flying = flying.filter(func(f: RefCounted) -> bool: return f.owner != p.slot)
-	_seats[p.id].hp = p.hero.health
-	p.health = p.hero.health
+	_seats[p.id].most = p.max_health()
+	_seats[p.id].hp = p.max_health()
+	p.health = p.max_health()
 
 
 func respawn(p: Node) -> void:
@@ -480,9 +548,11 @@ func _place(p: Node) -> void:
 	var where: Transform3D = _session.spawn_point.call(p)
 	p.place(where.origin, where.basis.get_euler().y)
 	p.alive = true
-	s.hp = p.hero.health
+	s.most = p.max_health()
+	s.hp = s.most
 	s.hurt_by = 0
-	p.health = p.hero.health
+	s.pains.clear()
+	p.health = s.most
 	s.respawn_at = -1
 	p.from_room = MapData.in_own_room(p.crew, where.origin)
 	p.safe_until = 0 if p.from_room else maxi(s.last, _now) + int(T.SPAWN_PROTECTION * Gun.TICKS)
@@ -496,13 +566,27 @@ func _safe(p: Node, s: Seat) -> bool:
 
 func _care(p: Node, s: Seat) -> void:
 	p.protected = p.alive and _safe(p, s)
+	_refill(p, s)
+	var inside: bool = p.alive and MapData.in_own_room(p.crew, p.global_position)
+	if s.inside and not inside and p.alive:
+		p.kit.mods.came_out(_now)
+	s.inside = inside
 	if not p.alive:
 		if auto_respawn and _now >= s.respawn_at:
 			respawn(p)
-	elif s.hp < p.hero.health and _now - s.hurt_at >= T.REGEN_DELAY * Gun.TICKS \
-			and (p.protected or not MapData.in_own_room(p.crew, p.global_position)): # no healing in a room that is shut
-		s.hp = minf(p.hero.health, s.hp + T.REGEN_PER_SECOND * p.kit.mods.regen() / Gun.TICKS)
+	elif s.hp < s.most and _now - s.hurt_at >= T.REGEN_DELAY * Gun.TICKS \
+			and (p.protected or not inside): # no healing in a room that is shut
+		s.hp = minf(s.most, s.hp + T.REGEN_PER_SECOND / float(Gun.TICKS))
 		p.health = ceili(s.hp)
+
+
+## Health follows full health when that changes, up and down, so that buying and selling never heals.
+func _refill(p: Node, s: Seat) -> void:
+	var most: int = p.max_health()
+	if most != s.most and s.most > 0 and p.alive:
+		s.hp = clampf(s.hp + most - s.most, 1.0, most)
+		p.health = ceili(s.hp)
+	s.most = most
 
 
 # ---- truth out

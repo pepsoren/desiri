@@ -46,6 +46,7 @@ var gate: Gate ## Server: looks at every packet first, see gate.gd. Null on clie
 var waiting := false ## Server: a lobby is open, and nobody is put in the game yet. See main/lobby.gd.
 var wishes := {} ## Server: id -> the crew they chose in the lobby.
 var refusal := "" ## Client: why the server would not have this machine, or is going.
+var room := MAX_PLAYERS ## How many can be in the game at once. Only the practice yard has more, see alone().
 ## Server: func(player) -> Transform3D, where to put a player that joins or respawns.
 var spawn_point := func(p: Player) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(p.slot % 5 * 1.5, 0.05, 0))
 ## For tests and spectator bots: used instead of the keyboard, see Player.brain.
@@ -82,6 +83,9 @@ func _ready() -> void:
 			arrived.emit(id)
 			if not waiting:
 				add_player(id))
+	multiplayer.peer_connected.connect(func(id: int) -> void:
+		if server and enet: # ENet throws unreliable packets away for a while after a hitch. Never: they are small, and all wanted
+			enet.get_peer(id).throttle_configure(5000, 32, 0)) # goes for both ends
 	multiplayer.peer_disconnected.connect(func(id: int) -> void:
 		if server:
 			wishes.erase(id)
@@ -117,6 +121,16 @@ func host(port := DEFAULT_PORT, bind := "*") -> Error:
 	if err == OK:
 		add_player(1)
 	return err
+
+
+## A server nobody can reach: no socket is opened and nothing listens. For the practice yard, where one
+## person stands among dummies, so there is room for more than a match has.
+func alone() -> void:
+	leave()
+	room = 32
+	server = ServerSide.new(self)
+	NetworkTime.start()
+	add_player(1)
 
 
 ## Joining takes a moment: player_added fires for everyone, then `local` is set. left() if it fails.
@@ -157,6 +171,7 @@ func _close(reason: String) -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	enet = null
 	gate = null
+	room = MAX_PLAYERS
 	left.emit(reason)
 
 
@@ -228,7 +243,7 @@ func _netfox_command(sender: int, idx: int, data: PackedByteArray) -> void:
 # ---- players (server)
 
 func add_player(id: int) -> Player:
-	if players.has(id) or players.size() >= MAX_PLAYERS:
+	if players.has(id) or players.size() >= room:
 		return null
 	var crews := [0, 0]
 	for p: Player in players.values():
@@ -254,7 +269,7 @@ func remove_player(id: int) -> void:
 
 
 func _add(id: int, crew: int) -> Player:
-	if players.size() >= MAX_PLAYERS:
+	if players.size() >= room:
 		return null
 	var slot := _next_slot # not reused soon, so late packets never move the wrong player
 	_next_slot = (_next_slot + 1) % 256

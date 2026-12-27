@@ -6,6 +6,7 @@ extends "res://abilities/ability.gd"
 ## saw them on that command.
 
 const Kit := preload("res://abilities/kit.gd")
+const Items := preload("res://abilities/items.gd")
 const Gun := preload("res://player/gun.gd")
 const Aim := preload("res://abilities/aim.gd")
 const Shape := preload("res://abilities/shape.gd")
@@ -22,6 +23,7 @@ const DASHING := 4
 const RUSHING := 8
 const HIDDEN := 16 # unseen
 const FLICKER := 32 # unseen, but showing for a moment
+const BUMPED := 64 # his last dash ended against something
 
 # Kit.memory words. Positions are kept in Wire.POS_STEP, moved up by HALF to fit 16 bits
 const STATE := 0 # IN, AWAY or BACK
@@ -46,7 +48,7 @@ const LOST := 600 # commands after which it is in his hand whatever happened
 var reach := 15.0
 var speed := 26.0 # metres a second on the way out
 var back_speed := 30.0
-var damage := 45
+var damage := 50
 
 var _moved := {} # server: player -> what the last command's flight was
 var _struck := {} # server: player -> {serial, out: {id}, back: {id}, things: {id}}
@@ -57,6 +59,7 @@ func _init() -> void:
 	weapon = true
 	every_command = true
 	refusal = ""
+	early = 15 # a click as the blade comes home throws it again
 	sound = "reva_blade_throw"
 
 
@@ -135,7 +138,8 @@ func after_move(p: Node, c: RefCounted) -> void:
 	else:
 		var turned: Vector3 = from + forward * (kit.memory[FAR] / 100.0)
 		var home := hand(p)
-		var d: float = back_speed * faster * (age - kit.memory[TURNED]) / 60.0
+		# attack speed brings it home sooner: his pause between throws. The way out, which is dodged, is as ever
+		var d: float = back_speed * faster * (1.0 + Items.RETURN * minf(kit.mods.haste(), Items.HASTE_MOST)) * (age - kit.memory[TURNED]) / 60.0
 		at = turned.move_toward(home, d)
 		if d >= turned.distance_to(home) or age > LOST:
 			moved.caught = true
@@ -240,7 +244,7 @@ func on_command(server: RefCounted, p: Node, c: RefCounted, _eye: Vector3) -> vo
 		if p.kit.memory[Unseen.FRESH] > 0: # his first hit after coming out
 			dealt = roundi(damage * Unseen.FIRST_HIT)
 			p.kit.memory[Unseen.FRESH] = 0
-		server.damage(q, dealt, p.id)
+		server.damage(q, dealt, p.id, false, true)
 		server.acted.emit({ability = "blade", player = p.id, tick = c.tick, used = seen, victim = q.id, back = m.back, damage = dealt, at = b})
 	server.acted.emit({ability = "blade_at", player = p.id, tick = c.tick, at = b, back = m.back, stopped = stopped, caught = m.caught})
 

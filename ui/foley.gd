@@ -5,14 +5,16 @@ extends Node
 const Sound := preload("res://ui/sound.gd")
 const Player := preload("res://player/player.gd")
 const Gun := preload("res://player/gun.gd")
+const Seed := preload("res://abilities/sella_seed.gd")
 
 const SAMPLE := 1.0 / 30.0 # seconds between looks at everyone
 ## Metres between two sounds of someone's feet. One a stride, not one a foot: each hero then has their own
 ## pace (motion/styles.gd: fast), and ten people running are no longer a rattle.
-const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6}
+const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6, "azza": 2.9, "sella": 2.6}
 const STRIDE := 3.2
 const HEARD_WITHIN := 22.0
 const OWN_DB := -22.0 # felt more than heard
+const THROWN := 11.0 # metres a second upwards: no legs do that
 const FRIENDS_WITHIN := 7.0 # metres: your own crew's feet tell you nothing further off
 
 var _foot := {} # player id -> which one is next
@@ -101,12 +103,20 @@ func _footsteps(dt: float) -> void:
 				f.walked = stride * 0.6 # the first step comes soon after setting off
 			f.air = 0.0
 		else:
-			if f.grounded and rise > 2.5:
+			if f.grounded and rise > 2.5 and _lifted(p, rise):
+				if p.hero.key == "sella":
+					_step(p, "coat", at)
+			elif f.grounded and rise > 2.5:
 				_step(p, "jump", at)
 				if rise > 8.2: # kicked up off a wall
 					_step(p, "step_" + _surface(at), at)
 			f.air += dt
 		f.grounded = grounded
+
+
+## Up, but not by their own legs: thrown off a mushroom, or a Sella under her seed head.
+func _lifted(p: Player, rise: float) -> bool:
+	return rise > THROWN or p.hero.key == "sella" and (p.kit.shown() if p.is_local else p.track.shown) & Seed.SHOWN_UP != 0
 
 
 func _surface(at: Vector3) -> String:
@@ -122,7 +132,15 @@ func _surface(at: Vector3) -> String:
 
 
 func _step(p: Player, what: String, at: Vector3) -> void:
-	if what != "jump":
+	if what == "jump" and p.hero.key == "azza": # her cape goes up with her
+		_step(p, "cape", at)
+	elif what == "jump" and p.hero.key == "sella": # her coat goes up with her
+		_step(p, "coat", at)
+	if what == "cape":
+		what = "azza_cape"
+	elif what == "coat":
+		what = "sella_coat"
+	elif what != "jump":
 		what = Sound.feet(p.hero.key, what.trim_prefix("step_"))
 	_foot[p.id] = 1 - int(_foot.get(p.id, 0)) # nobody walks evenly: one foot is the heavier
 	var db: float = (0.0 if _foot[p.id] else -2.0) + randf_range(-1.0, 0.5)

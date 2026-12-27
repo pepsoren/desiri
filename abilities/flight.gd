@@ -31,10 +31,16 @@ class Shot:
 	var age := 0 # server only: ticks already judged
 	var node: Node3D # screens only
 	var drawn := 0.0 # metres already shown
+	var leaves := Vector3.INF # screens only: where the drawn thing it left is, in its own axes, see shot_from_drawn
+	var last := 1 << 30 # the age at which its shooter ended it, see end_at()
 	var done := -1.0 # age at which the screen stopped it
 
 	func at(ticks: float) -> Vector3:
 		return from + direction * minf(speed * ticks * TICK, reach)
+
+
+static func ability_of(s: Shot) -> RefCounted:
+	return preload("res://heroes/list.gd").all()[s.hero].abilities[s.slot]
 
 
 static func straight(from: Vector3, direction: Vector3, speed: float, ticks: float) -> Vector3:
@@ -57,6 +63,22 @@ func clear() -> void:
 func drop(owner: int) -> void:
 	for i in range(all.size() - 1, -1, -1):
 		if all[i].owner == owner:
+			if is_instance_valid(all[i].node):
+				all[i].node.queue_free()
+			all.remove_at(i)
+
+
+## The shooter has ended their shot `age` ticks into it.
+func end_at(owner: int, slot: int, age: int) -> void:
+	for s in all:
+		if s.owner == owner and s.slot == slot:
+			s.last = mini(s.last, maxi(0, age))
+
+
+## Gone from the screen: the server has said where it ended.
+func take(owner: int, slot: int) -> void:
+	for i in range(all.size() - 1, -1, -1):
+		if all[i].owner == owner and all[i].slot == slot:
 			if is_instance_valid(all[i].node):
 				all[i].node.queue_free()
 			all.remove_at(i)
@@ -98,14 +120,32 @@ func advance(server: RefCounted) -> void:
 	var newest: int = server.now() - 1
 	for i in range(all.size() - 1, -1, -1):
 		var s := all[i]
+		var ability := ability_of(s)
+		var own := 1 << 30 # how far into it its shooter's own commands have come
+		if ability.shot_held:
+			var shooter: Node = server.session().by_slot(s.owner)
+			own = server.commands_of(shooter) - s.born if shooter else own
 		var ended := false
-		while not ended and s.seen + s.age + 1 <= newest:
+		while not ended and s.age < mini(s.last, own) and s.seen + s.age + 1 <= newest:
 			var a := s.at(s.age)
 			s.age += 1
 			var b := s.at(s.age)
 			ended = _judge(server, s, a, b) or s.speed * s.age * TICK >= s.reach
+		if not ended and s.age >= s.last: # ended by its shooter, where it has got to
+			_cut(server, s)
+			ended = true
 		if ended:
 			all.remove_at(i)
+
+
+func _cut(server: RefCounted, s: Shot) -> void:
+	var shooter: Node = server.session().by_slot(s.owner)
+	if not shooter:
+		return
+	var at := s.at(s.age)
+	ability_of(s).shot_ends(server, s, at, Vector3.ZERO, null, "cut", null)
+	server.acted.emit({ability = "bolt_end", player = shooter.id, tick = s.born, age = s.age, used = s.seen + s.age,
+			victim = 0, stopped = "cut", at = at})
 
 
 ## One tick of flight from a to b. True if it stopped there.
@@ -122,29 +162,42 @@ func _judge(server: RefCounted, s: Shot, a: Vector3, b: Vector3) -> bool:
 	var seen := s.seen + s.age
 	var shield := Aim.stop(session, shooter, a, end, s.born + s.age, seen, s.picture + s.age)
 	var nearest: float = shield[0]
+	var wide: float = ability_of(s).shot_radius
+	if wide > 0.0: # a wide one also touches what it only brushes
+		for t in session.things.targets(s.crew, s.born + s.age):
+			var shape: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, s.born + s.age, seen))
+			if shape.is_empty():
+				continue
+			var d := Shape.cylinder(a, end, shape.centre, shape.radius + wide, shape.height + wide * 2.0)
+			if d >= 0.0 and d < nearest:
+				nearest = d
+				shield = [d, "thing", t]
 	var victim: Node = null
 	for q: Node in session.players.values():
 		if q.crew == s.crew or not q.alive or not q.track.sample(seen):
 			continue
 		if not q.track.alive or q.track.life != q.life:
 			continue
-		var d := Gun.body_hit(a, end, q.track.pos, q.hero.body_radius, q.hero.body_height)
+		var d := Gun.body_hit(a, end, q.track.pos - Vector3(0, wide, 0), q.hero.body_radius + wide, q.hero.body_height + wide * 2.0)
 		if d >= 0.0 and d < nearest:
 			nearest = d
 			victim = q
-	if victim:
+	if victim or nearest < INF:
 		end = a + s.direction * nearest
-		server.damage(victim, s.damage, shooter.id)
-	elif nearest < INF:
-		end = a + s.direction * nearest
-		if shield[1] in ["bell", "thing", "screen"]:
-			server.hurt_thing(shield[2], s.damage, shooter)
-		elif shield[1] == "ring":
-			shield[2].kit.earn(s.damage * shield[2].hero.charge_per_stopped)
 	elif not wall and s.speed * s.age * TICK < s.reach:
 		return false
+	var met: String = "" if victim else (shield[1] if nearest < INF else ("wall" if wall else ""))
+	var thing: Object = shield[2] if met in ["bell", "thing", "screen", "ring"] else null # for a ring, whose it is
+	var off: Vector3 = wall.normal if met == "wall" and wall.normal != Vector3.ZERO else -s.direction
+	if not ability_of(s).shot_ends(server, s, end, off, victim, met, thing):
+		if victim:
+			server.damage(victim, s.damage, shooter.id, false, true)
+		elif met == "ring":
+			thing.kit.earn(s.damage * thing.hero.charge_per_stopped)
+		elif thing:
+			server.hurt_thing(thing, s.damage, shooter)
 	server.acted.emit({ability = "bolt_end", player = shooter.id, tick = s.born, age = s.age, used = seen,
-			victim = victim.id if victim else 0, stopped = "" if victim else (shield[1] if nearest < INF else ("wall" if wall else "")), at = end})
+			victim = victim.id if victim else 0, stopped = met, at = end})
 	return true
 
 
@@ -203,33 +256,38 @@ func draw(view: Node3D, own: float, others: float) -> void:
 				s.node.queue_free()
 			all.remove_at(i)
 			continue
-		var far := minf(s.speed * age * TICK, s.reach)
+		var ability := ability_of(s)
+		var far := minf(s.speed * minf(age, s.last) * TICK, s.reach)
 		if not is_instance_valid(s.node):
-			var abilities: Array = preload("res://heroes/list.gd").all()[s.hero].abilities
-			s.node = abilities[s.slot].shot_node(Look.BLUE if Session.local and Session.local.crew == s.crew else Look.foe) if abilities[s.slot] else null
+			s.node = ability.shot_node(Look.BLUE if Session.local and Session.local.crew == s.crew else Look.foe) if ability else null
 			if not s.node:
 				all.remove_at(i)
 				continue
 			view.add_child(s.node)
-			view.call("_sound", "bolt_fire", s.from)
-			_left(s, mine)
+			view.call("_sound", ability.shot_left, s.from)
 			s.node.global_position = s.from
 			s.node.global_basis = Basis.looking_at(s.direction, Vector3.RIGHT if absf(s.direction.y) > 0.99 else Vector3.UP)
+			_left(s, mine)
 		var a := s.from + s.direction * s.drawn
 		var b := s.from + s.direction * far
 		var stop := _visibly_stopped(s, a, b, own, others)
 		s.drawn = far
 		s.node.global_position = b if stop == Vector3.INF else stop
 		if stop == Vector3.INF: # out of the thrower, not out of the eye
-			var ability = preload("res://heroes/list.gd").all()[s.hero].abilities[s.slot]
-			s.node.global_position += s.node.global_basis * (ability.shot_muzzle(mine) as Vector3) * maxf(0.0, 1.0 - far / 9.0)
+			s.node.global_position += s.node.global_basis * (s.leaves if s.leaves != Vector3.INF else ability.shot_muzzle(mine) as Vector3) * maxf(0.0, 1.0 - far / 9.0)
 		if stop != Vector3.INF:
 			s.done = age
 			s.node.set_meta("stopped", true)
 			var side: Color = Look.BLUE if Session.local and Session.local.crew == s.crew else Look.foe
 			view.call("stopped", a, stop, s.direction, side)
-			Vfx.play("bolt_hit", stop, {"way": s.direction, "side": side, "charge": s.node.get("charge")})
-		elif far >= s.reach:
+			if ability.shot_met:
+				Vfx.play(ability.shot_met, stop, {"way": s.direction, "side": side, "charge": s.node.get("charge"), "own": mine})
+			if ability.shot_met_sound:
+				view.call("_sound", ability.shot_met_sound, stop)
+		elif far >= s.reach or age >= s.last:
+			if far >= s.reach and ability.shot_bursts: # in the air
+				Vfx.play(ability.shot_met, b, {"way": s.direction, "side": Look.BLUE if Session.local and Session.local.crew == s.crew else Look.foe, "own": mine})
+				view.call("_sound", ability.shot_met_sound, b) # ui/ears_world.gd says the same for heroes' own
 			s.node.queue_free()
 			all.remove_at(i)
 
@@ -243,7 +301,10 @@ func _left(s: Shot, mine: bool) -> void:
 	var body: Variant = look.get("_body") if look else null
 	var charge: float = body.charge if body is Node and "charge" in body else 0.0
 	s.node.set("charge", charge)
-	Vfx.play("bolt_fire", Vfx.stage.muzzle(p, s.from, s.from + s.direction), {"way": s.direction, "own": mine, "charge": charge})
+	var at: Vector3 = Vfx.stage.muzzle(p, s.from, s.from + s.direction)
+	if ability_of(s).shot_from_drawn and at.distance_to(s.from) < 2.5: # out of the very thing it is seen to leave
+		s.leaves = s.node.global_basis.inverse() * (at - s.from)
+	Vfx.play(ability_of(s).shot_left, at, {"way": s.direction, "own": mine, "charge": charge})
 
 
 ## Where between a and b the screen shows something in the way, INF if nothing.
@@ -263,6 +324,7 @@ func _visibly_stopped(s: Shot, a: Vector3, b: Vector3, own: float, others: float
 		var d := Shape.cross_bell(a, b, t.pos, t.ability.thing_radius, t.ability.thing_height)
 		if d >= 0.0 and d < nearest:
 			nearest = d
+	var wide: float = ability_of(s).shot_radius
 	var screen: float = Session.things.screen(s.crew, a, b, int(own), own)[0]
 	if screen < nearest:
 		nearest = screen
@@ -270,7 +332,7 @@ func _visibly_stopped(s: Shot, a: Vector3, b: Vector3, own: float, others: float
 		if t.ability.thing_target and t.crew != s.crew and t.health > 0 and t.stands(int(own)):
 			var shape: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, int(own) + 1, others))
 			if not shape.is_empty():
-				var d := Shape.cylinder(a, b, shape.centre, shape.radius, shape.height)
+				var d := Shape.cylinder(a, b, shape.centre, shape.radius + wide, shape.height + wide * 2.0)
 				if d >= 0.0 and d < nearest:
 					nearest = d
 	for q: Node in Session.players.values():
@@ -281,7 +343,7 @@ func _visibly_stopped(s: Shot, a: Vector3, b: Vector3, own: float, others: float
 			var d := Shape.enter_ball(a, b, feet + Vector3(0, 1.0, 0), q.hero.shield)
 			if d >= 0.0 and d < nearest and not Aim.lets_by(Session, s.crew, a, b, feet + Vector3(0, 1.0, 0), q.hero.shield, int(own), others):
 				nearest = d
-		var d := Gun.body_hit(a, b, feet, q.hero.body_radius, q.hero.body_height)
+		var d := Gun.body_hit(a, b, feet - Vector3(0, wide, 0), q.hero.body_radius + wide, q.hero.body_height + wide * 2.0)
 		if d >= 0.0 and d < nearest and not (mine and q.is_local):
 			nearest = d
 	return a + s.direction * nearest if nearest < INF else Vector3.INF

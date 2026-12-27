@@ -13,9 +13,12 @@ C = dict(
  koshen=dict(hips=.78, spine=.88, chest=1.10, neck=1.36, head=1.40, hy=.18, SH=(.350, .040, 1.335), EL=(.560, -.050, 1.090), WR=(.706, .180, .820), D=(.035, .100, -.150), S=(-.60, .78, .05), k=.9, HIP=(.165, .0, .66), KN=(.190, .03, .40), AN=(.190, -.03, .13), TOE=(.23, .17, .03), split=((.80, .96), (1.0, 1.24)), leg=((.55, .74), (.32, .48), (.11, .19)), drop=12, fdrop=6),
  merjensy=dict(hips=1.15, spine=1.27, chest=1.36, neck=1.86, head=1.92, hy=.08, SH=(.2542, .0598, 1.729), EL=(.4972, .015, 1.3047), WR=(.7084, .1402, .9215), D=(.0636, .084, -.2206), S=(-.30, .95, 0), k=.86, HIP=(.1888, -.0037, 1.1439), KN=(.1869, .028, .6355), AN=(.185, -.0224, .1084), TOE=(.19, .20, .02), split=((1.2, 1.3), (1.3, 1.36)), leg=((1.2, 1.3), (.6, .66), (.08, .13)), drop=22, fdrop=8),
  reva=dict(hips=.97, spine=1.07, chest=1.22, neck=1.555, head=1.615, hy=.01, SH=(.208, -.012, 1.475), EL=(.392, -.035, 1.222), WR=(.505, .060, .985), D=(.244, .214, -.946), S=(-.35, .92, 0), k=.74, HIP=(.090, .0, .90), KN=(.128, .012, .52), AN=(.146, -.020, .11), TOE=(.185, .13, .02), split=((1.0, 1.12), (1.16, 1.34)), leg=((.76, .92), (.45, .59), (.07, .13)), drop=18, fdrop=6),
+ azza=dict(hips=.98, spine=1.07, chest=1.24, neck=1.575, head=1.665, hy=.006, SH=(.166, -.012, 1.470), EL=(.335, -.035, 1.232), WR=(.440, .058, 1.012), D=(.1978, .2134, -.9567), S=(-.35, .92, 0), k=.64, HIP=(.086, 0, .90), KN=(.106, .010, .50), AN=(.116, -.018, .11), TOE=(.128, .11, .02), split=((1.0, 1.10), (1.16, 1.32)), leg=((.78, .94), (.45, .56), (.10, .15)), drop=22, fdrop=9),
+ sella=dict(hips=.51, spine=.58, chest=.68, neck=.835, head=.915, hy=.004, SH=(.108, -.006, .792), EL=(.200, -.016, .640), WR=(.272, .040, .508), D=(.388, .273, -.868), S=(-.35, .92, 0), k=.385, HIP=(.066, 0, .48), KN=(.074, .006, .275), AN=(.083, -.012, .075), TOE=(.092, .08, .012), split=((.53, .63), (.66, .77)), leg=((.36, .47), (.23, .31), (.055, .10)), drop=26, fdrop=10),
  moda=dict(hips=.86, spine=.98, chest=1.22, neck=1.70, head=1.78, hy=.05, SH=(.440, -.035, 1.60), EL=(.680, -.025, 1.285), WR=(.940, .075, 1.045), D=(.60, .10, -.79), S=(-.36, 1, -.15), k=1.0, HIP=(.215, .0, .82), KN=(.245, .02, .485), AN=(.285, -.02, .15), TOE=(.31, .20, .03), split=((.86, 1.06), (1.10, 1.36)), leg=((.66, .84), (.40, .50), (.10, .16)), drop=22, fdrop=8,
   right=((.55, 0, 1.56), (.80, -.03, 1.20), (.952, .284, .811), (.28, .58, -.72), (-.2, .8, .55)))).get(K)
-EXTRA = {'reva': {'cloth1': ((.120, .134, 1.075), (.150, .176, .86), 'hips'), 'cloth2': ((.150, .176, .86), (.172, .155, .58), 'cloth1')}, 'moda': {'barrels': ((1.10, .60, .43), (1.127, .656, .36), 'forearmR')}, 'ines': {'tail1': ((0, -.13, 1.755), (0, -.150, 1.62), 'head'), 'tail2': ((0, -.150, 1.62), (0, -.166, 1.48), 'tail1')}, 'koshen': {'sign': ((0, -.24, 1.10), (0, -.33, 1.50), 'chest')}, 'morra': {}, 'merjensy': {}}.get(K, {})
+CAPE_ = [(0, -.125, 1.50), (0, -.255, 1.10), (0, -.345, .66), (0, -.395, .20)]
+EXTRA = {'azza': {'cape1': (CAPE_[0], CAPE_[1], 'chest'), 'cape2': (CAPE_[1], CAPE_[2], 'cape1'), 'cape3': (CAPE_[2], CAPE_[3], 'cape2'), 'plait': ((.086, .158, 1.42), (.084, .150, 1.02), 'chest')}, 'reva': {'cloth1': ((.120, .134, 1.075), (.150, .176, .86), 'hips'), 'cloth2': ((.150, .176, .86), (.172, .155, .58), 'cloth1')}, 'moda': {'barrels': ((1.10, .60, .43), (1.127, .656, .36), 'forearmR')}, 'ines': {'tail1': ((0, -.13, 1.755), (0, -.150, 1.62), 'head'), 'tail2': ((0, -.150, 1.62), (0, -.166, 1.48), 'tail1')}, 'koshen': {'sign': ((0, -.24, 1.10), (0, -.33, 1.50), 'chest')}, 'morra': {}, 'merjensy': {}}.get(K, {})
 if K == 'morra':
     for s, m in (('R', 1), ('L', -1)): EXTRA.update({f'cloth1{s}': ((m * .12, -.21, 1.26), (m * .19, -.27, 1.03), 'chest'), f'cloth2{s}': ((m * .19, -.27, 1.03), (m * .30, -.37, .76), f'cloth1{s}'), f'cloth3{s}': ((m * .30, -.37, .76), (m * .40, -.58, .40), f'cloth2{s}')})
 if K == 'merjensy':
@@ -32,6 +35,8 @@ if C:
         B['shoulder' + s] = (f((SH.x * .35, SH.y, SH.z + .04)), f(SH), 'chest'); B['upperarm' + s] = (f(SH), f(EL), 'shoulder' + s); B['forearm' + s] = (f(EL), f(WR), 'upperarm' + s); B['hand' + s] = (f(WR), f(hq(.13)), 'forearm' + s)
         B['fingers' + s] = (f(hq(.13)), f(hq(.215)), 'hand' + s); B['tips' + s] = (f(hq(.215)), f(hq(.31)), 'fingers' + s); B['thumb' + s] = (f(hq(.075, .10, -.026)), f(hq(.20, .14, -.056)), 'hand' + s)
         B['thigh' + s] = (f(C['HIP']), f(C['KN']), 'hips'); B['shin' + s] = (f(C['KN']), f(C['AN']), 'thigh' + s); B['foot' + s] = (f(C['AN']), f(C['TOE']), 'shin' + s)
+        if K == 'azza': B['coatF' + s] = (f((.10, .09, 1.02)), f((.18, .20, .40)), 'hips'); B['coatB' + s] = (f((.10, -.10, 1.02)), f((.18, -.22, .40)), 'hips')
+        if K == 'sella': B['coatF' + s] = (f((.075, .075, .57)), f((.13, .12, .31)), 'hips'); B['coatB' + s] = (f((.075, -.075, .57)), f((.13, -.13, .31)), 'hips')
         if K == 'ines': B['coatF' + s] = (f((.11, .11, 1.02)), f((.24, .13, .25)), 'hips'); B['coatB' + s] = (f((.11, -.08, 1.02)), f((.20, -.24, .40)), 'hips')
     B.update(EXTRA); B['weapon'] = (hd(.10, 0, -.045), hd(.10, 0, -.045) + V((0, .1, 0)), 'handR')
     arm = bpy.data.armatures.new('Rig'); rig = bpy.data.objects.new('Rig', arm); bpy.context.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
@@ -67,6 +72,19 @@ def hosew(P):       # from the drum over to the gun: how far along the bend of i
     for a, b in zip(q, q[1:]): d.append(d[-1] + np.linalg.norm(b - a))
     T = np.linspace(0, d[-1], 60); C_ = np.stack([np.interp(T, d, q[:, i]) for i in range(3)], 1); t = T[np.argmin(np.linalg.norm(P[:, None] - C_[None], axis=2), 1)] / d[-1]
     W = zero(P); a, b = ss(.05, .62, t), ss(.45, 1, t); W[:, I['chest']] = 1 - a; W[:, I['upperarmR']] = a * (1 - b); W[:, I['forearmR']] = a * b; return W
+def azskirt(P):
+    W = zero(P); x, y, z = P.T; fl = 1 - ss(.78, 1.01, z); r = ss(-.07, .07, x); q = ss(-.09, .09, y); W[:, I['hips']] = 1 - fl
+    for n, w in (('coatFR', r * q), ('coatFL', (1 - r) * q), ('coatBR', r * (1 - q)), ('coatBL', (1 - r) * (1 - q))): W[:, I[n]] = fl * w
+    return W
+def secoat(P):
+    W = trunk(P); x, y, z = P.T; fl = 1 - ss(.40, .56, z); r = ss(-.05, .05, x); q = ss(-.07, .07, y); W = W * (1 - fl)[:, None]
+    for n, w in (('coatFR', r * q), ('coatFL', (1 - r) * q), ('coatBR', r * (1 - q)), ('coatBL', (1 - r) * (1 - q))): W[:, I[n]] += fl * w
+    return W
+def seneck(P): W = zero(P); n = ss(.80, .86, P[:, 2]); h = ss(.88, .935, P[:, 2] + .25 * np.clip(P[:, 1], 0, .2)); W[:, I['head']] = h; W[:, I['neck']] = n * (1 - h); W[:, I['chest']] = (1 - n) * (1 - h); return W
+def azcape(P): W = zero(P); z = P[:, 2]; a, b, c = 1 - ss(1.28, 1.52, z), 1 - ss(.94, 1.24, z), 1 - ss(.50, .82, z); W[:, I['chest']] = 1 - a; W[:, I['cape1']] = a * (1 - b); W[:, I['cape2']] = a * b * (1 - c); W[:, I['cape3']] = a * b * c; return W
+def azplait(P): W = zero(P); z = P[:, 2]; a, b = 1 - ss(1.58, 1.72, z), 1 - ss(1.22, 1.46, z); W[:, I['head']] = 1 - a; W[:, I['chest']] = a * (1 - b); W[:, I['plait']] = a * b; return W
+def azunder(P): W = trunk(P); n = ss(1.58, 1.66, P[:, 2])[:, None]; N = zero(P); N[:, I['neck']] = 1; return W * (1 - n) + N * n
+def azpaul(s): return lambda P: rigid('upperarm' + s)(P) * .55 + rigid('chest')(P) * .45
 def tailw(P): W = zero(P); z = P[:, 2]; b = 1 - ss(1.56, 1.67, z); a = 1 - ss(1.72, 1.77, z); W[:, I['head']] = 1 - a; W[:, I['tail1']] = a * (1 - b); W[:, I['tail2']] = a * b; return W
 def legw(P):
     W = zero(P); x, y, z = P.T; r = ss(-.04, .04, x); (a, b), (c_, d), (e, f) = C['leg']; up = ss(a, b, z); kn = ss(c_, d, z); an = ss(e, f, z); W[:, I['hips']] = up
@@ -94,6 +112,8 @@ def who(part, n):
         if part == 'legs' and base.startswith(('Foot', 'Toe')): return rigid('foot' + s)
         return {'body': moleskin if base in ('Skin',) or base.startswith('Ring') else rigid('head'), 'wear': moleskin, 'harness': moleskin, 'arms': armw(s, .13), 'legs': legw, 'sign': rigid('sign')}[part]
     if K == 'reva': return {'head': rigid('head'), 'body': rigid('chest') if base == 'Cowl' else trunk, 'strip': stripw, 'hands': armw(s, .07), 'legs': legw}[part]
+    if K == 'sella': return {'head': seneck if base == 'Head' else rigid('head'), 'coat': rigid('chest') if base == 'Neckskin' else secoat, 'hood': rigid('chest'), 'arms': rigid('upperarm' + s) if base.startswith(('SleeveCoral', 'Shred')) else armw(s, .05), 'legs': legw}[part]
+    if K == 'azza': return {'body': azunder if base == 'Under' else rigid('hips') if base in ('Belt', 'Core', 'CoreHot') else trunk, 'scarf': rigid('chest'), 'pauls': azpaul(s), 'hands': armw(s, .10), 'legs': rigid(('shin' if base[:4] in ('Grea', 'Shin', 'Knee') else 'foot') + s) if base != 'Trousers' else legw, 'skirt': azskirt, 'cape': azcape, 'head': rigid('head'), 'plait': azplait}[part]
     if K == 'moda':
         if part == 'body': return trunk
         if part == 'lid': return rigid('spine')
@@ -185,6 +205,11 @@ def hold2(grip, along_, up, fore=.398):
     d = (a * .93 - u * .20 - x * .22).normalized(); w = g - d * .078 + x * .030 - u * .028 - a * .012; reach('R', w, x * .55 - u + V((0, -.45, 0)), d, u * .95 + a * .25)
     d2 = (a * .55 + x * .62 + u * .30).normalized(); w2 = g + a * fore - d2 * .070 - u * .030 - x * .004; reach('L', w2, -x * .8 - u * .9, d2, a * .8 - x * .5)
     R = Matrix((x, a, u)).transposed(); L = rig.data.bones['weapon'].matrix_local.to_3x3(); PB['weapon'].matrix = Matrix.Translation(g) @ (R @ L).to_4x4(); upd()
+def staff(grip, along_, fwd, pole):
+    """the staff in the right fist: grip point, the way its head points, the way the fingers go round it"""
+    a = V(along_).normalized(); d = V(fwd); d = (d - a * d.dot(a)).normalized(); x = d.cross(a); g = V(grip); reach('R', g - d * .062 + x * .030, V(pole), d, a)
+    R = Matrix((x, d, a)).transposed(); L = rig.data.bones['weapon'].matrix_local.to_3x3(); PB['weapon'].matrix = Matrix.Translation(g) @ (R @ L).to_4x4(); upd()
+def capes(P, lean, w): P['cape1'] = (-lean * .5 + w * .4, w * .3, 0); P['cape2'] = (-lean * .6 + w * .7, w * .4, 0); P['cape3'] = (-lean * .4 + w, w * .3, 0)
 clips = {}
 def clip(name, keys):
     rig.animation_data_create(); a = bpy.data.actions.new(name); a.use_fake_user = True; rig.animation_data.action = a
@@ -204,11 +229,14 @@ def stand(b):
         if K == 'ines': P['chest'] = (-2 + b, 0, -8); P['head'] = (3, 0, 8); curl(P, 'R', 56, 60, 30); curl(P, 'L', 58, 62, 34)
         if K == 'koshen':
             for s, m in (('R', 1), ('L', -1)): P['forearm' + s] = (18 + b, 4 * m, 6 * m); P['head'] = (-2 + b, 0, 0)
+        if K == 'sella': P['head'] = (4, 5, 6 + b); curl(P, 'R', 22, 26, 8); curl(P, 'L', 26, 30, 8)
+        if K == 'azza': capes(P, 0, 1.2 * b); curl(P, 'R', 64, 70, 30); curl(P, 'L', 16, 20, 6); P['head'] = (3, 0, 6)
         turn(P, (0, 0, -.005 * b))
+        if K == 'azza': staff((.405, .235, 1.225 - .003 * b), (.03, .02, 1), (-.25, 1, 0), (.8, -.6, -.4))
         if K == 'ines': hold((.165, .270, 1.055 - .003 * b), (-.52, .10, .85), (.84, .12, .5), .30, (.9, -.5, -.35), (-.9, -.1, -.75))
     return f
 clip('idle', [(0, stand(0)), (15, stand(.8)), (30, stand(1.6)), (45, stand(.8)), (60, stand(0))])
-A = dict(ines=(36, 66, -8), morra=(38, 70, -10), koshen=(30, 48, -6), merjensy=(27, 52, -7), reva=(42, 78, -14), moda=(24, 40, -5))[K]
+A = dict(ines=(36, 66, -8), morra=(38, 70, -10), koshen=(30, 48, -6), merjensy=(27, 52, -7), reva=(42, 78, -14), azza=(34, 60, -7), sella=(44, 74, -9), moda=(24, 40, -5))[K]
 def stride(p):
     def f():
         s, c = math.sin(p), math.cos(p); P = hang(); amp, bend, lean = A
@@ -218,7 +246,11 @@ def stride(p):
         P['hips'] = (0, 0, 8 * s); P['spine'] = (lean, 0, -5 * s); P['chest'] = (lean, 2 * c, -8 * s); P['head'] = (-lean * 1.4, 0, 6 * s); lamps(P, 2 * p, 7, 14 if K == 'morra' else 9)
         if K == 'koshen': P['upperarmR'] = (-24 * s + 10, 8, 0); P['upperarmL'] = (24 * s + 10, -8, 0); curl(P, 'R', 14, 0, 4); curl(P, 'L', 14, 0, 4)
         if K == 'ines': P['chest'] = (lean, 1.5 * c, -10 - 4 * s); curl(P, 'R', 56, 60, 30); curl(P, 'L', 58, 62, 34)
+        if K in ('azza', 'sella'):
+            for side, m in (('R', 1), ('L', -1)): t = s * m; P['coatF' + side] = (max(0, amp * t + 7) * .8 + 4, -3 * m, 0); P['coatB' + side] = (min(0, amp * t - 6) * .7 - 12, -3 * m, 0)
+            if K == 'azza': capes(P, 34, 4 * math.sin(2 * p)); P['plait'] = (-14 + 4 * math.sin(2 * p), 0, 0); curl(P, 'R', 64, 70, 30)
         dz = -.040 + .034 * abs(c); turn(P, (0, 0, dz))
+        if K == 'azza': staff((.40 + .01 * s, .22 + .03 * s, 1.16 + dz), (.10, .42, .90), (-.25, 1, -.3), (.8, -.7, -.3))
         if K == 'ines': hold((.165 + .015 * s, .290, 1.07 + dz + .012 * c), (-.58, .14, .80 + .03 * c), (.80, .12, .57), .30, (.9, -.5, -.35), (-.9, -.1, -.75))
     return f
 clip('run', [(i * 1.5 if False else i * 2, stride(2 * math.pi * i / 10)) for i in range(11)])
@@ -228,12 +260,15 @@ def ready():
     if K == 'morra': P.update({'hips': (0, 0, -16), 'spine': (-4, 0, -6), 'chest': (-5, 0, -8), 'neck': (-2, 0, 8), 'head': (3, 0, 22)}); curl(P, 'R', 62, 66, 26); curl(P, 'L', 48, 52, 24); turn(P, (0, 0, z)); hold2((.115, .250, 1.115), (0, 1, 0), (0, 0, 1)); return
     if K == 'koshen': P.update({'hips': (-4, 0, -12), 'spine': (-8, 0, -4), 'chest': (-6, 0, -8), 'neck': (6, 0, 8), 'head': (10, 0, 14), 'thighL': (26, 0, 8), 'shinL': (-34, 0, 0), 'footL': (8, 0, 0)}); curl(P, 'R', -10, 0, -6); curl(P, 'L', -10, 0, -6); turn(P, (0, 0, -.07)); reach('R', (.55, .50, 1.18), (.9, -.4, -.2), (.05, .80, .45), (-.75, -.2, .5)); reach('L', (-.42, .66, .98), (-.9, -.3, -.2), (.10, .95, .10), (.75, -.1, .6)); return
     if K == 'reva': P.update({'hips': (-6, 0, -24), 'spine': (-8, 0, -6), 'chest': (-8, 0, -14), 'neck': (6, 0, 14), 'head': (10, 0, 26), 'thighL': (34, 0, 8), 'shinL': (-44, 0, 0), 'footL': (10, 0, 0), 'thighR': (-14, 0, -10), 'shinR': (-34, 0, 0), 'footR': (34, 0, 0), 'cloth1': (-8, 0, 0), 'cloth2': (-10, 0, 0)}); curl(P, 'R', 62, 66, 26); curl(P, 'L', 18, 22, 6); turn(P, (0, 0, -.09)); reach('R', (.44, .02, 1.16), (.9, -.6, -.2), (.30, .62, -.72), (.42, .60, .70)); reach('L', (-.36, .42, 1.24), (-.9, -.3, -.5), (.35, .80, .30), (.5, -.2, .8)); return
+    if K == 'sella': P.update({'hips': (-4, 0, -20), 'spine': (4, 0, -8), 'chest': (6, 0, -18), 'neck': (0, 0, 16), 'head': (0, -8, 24), 'thighL': (30, 0, 8), 'shinL': (-38, 0, 0), 'footL': (8, 0, 0), 'coatFL': (22, 4, 0), 'coatBR': (-12, 0, 0)}); curl(P, 'R', 8, 12, 2); curl(P, 'L', 8, 12, 0); turn(P, (0, 0, -.035)); reach('R', (.32, -.04, .98), (.9, -.7, -.2), (.10, -.30, .95), (-.9, .1, .1)); reach('L', (-.22, .24, .74), (-.9, -.3, -.5), (.10, .9, .25), (.5, -.1, .8)); return
+    if K == 'azza': P.update({'hips': (0, 0, -24), 'spine': (-4, 0, -6), 'chest': (-4, 0, -14), 'neck': (0, 0, 16), 'head': (4, 0, 26)}); capes(P, 14, 3); P['coatFL'] = (20, 4, 0); P['coatBR'] = (-14, 0, 0); curl(P, 'R', 64, 70, 30); curl(P, 'L', 6, 16, -4); turn(P, (0, 0, -.045)); staff((.30, .52, 1.34), (-.10, .86, .50), (-.75, .30, -.5), (.9, -.4, -.6)); reach('L', (-.44, .14, 1.10), (-.9, -.6, -.2), (-.35, .75, .10), (.6, .2, .75)); return
     if K == 'moda': P.update({'hips': (0, 0, -10), 'spine': (-3, 0, -3), 'chest': (-2, 0, -4), 'neck': (0, 0, 6), 'head': (2, 0, 10)}); curl(P, 'L', 30, 34, 12); turn(P, (0, 0, -.05)); reach('R', (.66, .52, 1.12), (.6, -.6, -.8), (0, 1, .02), (-.1, -.02, 1)); reach('L', (-.72, .42, 1.12), (-.9, -.5, -.3), (.2, .85, -.4), (.6, .3, .6)); return
     P.update({'hips': (0, 0, -10), 'spine': (-3, 0, -4), 'chest': (-4, 0, -8), 'head': (7, 0, 20)}); curl(P, 'R', 12, 14, 6); curl(P, 'L', 26, 30, 10); turn(P, (0, 0, -.05)); reach('R', (.34, .74, 1.62), (.8, -.2, -.8), (-.10, 1, .25), (-.6, 0, .8)); reach('L', (-.48, .40, 1.20), (-.8, -.5, -.3), (.1, .8, -.5), (.6, .3, .6))
 clip('ready', [(0, ready)])
 def splash():
     P = hang()
     if K == 'reva': P.update({'hips': (-10, 0, -10), 'spine': (-10, 0, -4), 'chest': (-8, 6, -10), 'neck': (8, 0, 8), 'head': (14, 4, 14), 'thighL': (48, 0, 10), 'shinL': (-66, 0, 0), 'footL': (18, 0, 0), 'thighR': (-22, 0, -14), 'shinR': (-30, 0, 0), 'footR': (38, 0, 0), 'cloth1': (-30, 20, 0), 'cloth2': (-30, 20, 0)}); curl(P, 'R', 62, 66, 26); curl(P, 'L', 10, 26, -4); turn(P, (0, .10, -.20)); reach('R', (.60, .30, 1.42), (.6, -.7, -.5), (.72, .30, .62), (-.58, .25, .78)); reach('L', (-.30, .74, 1.12), (-.9, -.3, -.4), (.10, .90, .35), (.90, 0, .2))
+    elif K == 'sella': P.update({'hips': (-2, 0, -5), 'spine': (-3, 0, 0), 'chest': (-4, 0, -4), 'neck': (-3, 3, 0), 'head': (-9, 9, 4), 'thighR': (3, 0, -3), 'thighL': (-6, 0, 4), 'shinL': (-14, 0, 0), 'footL': (-22, 0, 0), 'coatFL': (4, 0, 0)}); curl(P, 'R', 4, 10, -10); curl(P, 'L', 16, 20, 4); turn(P, (0, .01, 0)); reach('R', (.135, .215, .690), (.9, -.3, -.8), (-.86, .42, .20), (.35, .92, .10)); reach('L', (-.262, .075, .505), (-.9, -.5, .1), (-.16, .30, -.92), (.4, .9, .1))
     else: P.update({'hips': (-3, 0, -12), 'spine': (-5, 0, -4), 'chest': (-4, 0, -8), 'neck': (2, 0, 8), 'head': (4, 0, 14), 'thighL': (22, 0, 10), 'shinL': (-26, 0, 0), 'footL': (4, 0, 0), 'thighR': (-14, 0, -10), 'shinR': (-10, 0, 0), 'footR': (20, 0, 0)}); curl(P, 'L', 72, 78, 30); turn(P, (0, 0, -.05)); reach('R', (.58, .60, 1.18), (.7, -.6, -.6), (-.12, 1, -.02), (-.1, -.02, 1)); reach('L', (-.80, .30, 1.02), (-.9, -.5, .1), (.25, .55, -.8), (.5, .7, .3))
-if K in ('reva', 'moda'): clip('splash', [(0, splash)])
+if K in ('reva', 'sella', 'moda'): clip('splash', [(0, splash)])
 bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', K + '_rigged.glb'), export_animation_mode='ACTIONS', export_all_influences=False, **opts)

@@ -20,17 +20,27 @@ const ROUND_LOST := 200.0 # so nobody falls out of reach
 
 const PAY := {"damage": DAMAGE, "things": THINGS, "healed": HEALED, "stopped": STOPPED, "kill": KILL, "assist": ASSIST}
 
-## What bots buy, one level of each in turn. "salt" only while the others have someone who heals.
-const WISHES := {
-	"sunday": ["hobnails", "bandage", "pack", "crowbar"],
-	"ines": ["salt", "coat", "pack", "flask"],
-	"koshen": ["flask", "salt", "hobnails", "watch"],
-	"merjensy": ["coat", "battery", "rations", "crowbar"],
-	"morra": ["watch", "coat", "rations", "crowbar"],
-	"moda": ["hobnails", "bandage", "battery", "crowbar"],
-	"reva": ["salt", "coat", "flask", "pack"],
+## What a bot of each hero buys, in order; the same name again is its next level. The same list, read for whoever
+## sits here, is the shop's one suggested buy. "armour" is Tin plate or Thick coat by what the others hurt with;
+## the items in WHEN are passed over while there is nobody for them to work on.
+const BUILDS := {
+	"sunday": ["stew", "hobnails", "armour", "thermos", "whetstone", "stew", "armour", "hose", "tourniquet", "bandage", "whetstone", "stew"],
+	"ines": ["whetstone", "salt", "whetstone", "armour", "oil", "chalk", "whetstone", "pack", "oil", "armour", "hose", "salt"],
+	"koshen": ["hose", "whetstone", "stew", "hobnails", "salt", "hose", "armour", "chalk", "whetstone", "stew", "matches", "hose"],
+	"merjensy": ["ladle", "stew", "armour", "battery", "ladle", "thermos", "crowbar", "armour", "watch", "stew", "ladle", "battery"],
+	"morra": ["ladle", "watch", "armour", "stew", "ladle", "thermos", "watch", "battery", "armour", "ladle", "crowbar", "stew"],
+	"moda": ["stew", "armour", "whetstone", "hobnails", "hose", "stew", "oil", "thermos", "armour", "bandage", "whetstone", "tourniquet"],
+	"reva": ["whetstone", "salt", "hose", "armour", "whetstone", "oil", "chalk", "pack", "hose", "armour", "tourniquet", "whetstone"],
+	"azza": ["fuse", "salt", "cup", "stew", "fuse", "watch", "armour", "battery", "cup", "fuse", "hobnails", "stew"],
+	"sella": ["fuse", "oil", "stew", "salt", "fuse", "cup", "armour", "watch", "whetstone", "fuse", "hobnails", "cup"],
 }
-const INSTEAD_OF_SALT := "crowbar"
+# who the others have to have for an item to be worth a bot's scrap
+const WHEN := {
+	"salt": ["merjensy", "morra"],
+	"crowbar": ["merjensy", "moda", "morra", "sella", "sunday"],
+	"hobnails": ["sunday", "koshen", "azza"],
+}
+const BY_ABILITY := ["azza", "sella", "koshen"] # much of their damage is not their weapon's
 
 
 class Purse:
@@ -38,8 +48,9 @@ class Purse:
 	var bot := false
 	var scrap := 0.0
 	var earned := 0.0 # in this match, without the start
-	var items := PackedByteArray([0, 0, 0, 0])
-	var bought: Array = [] # this visit: [category, what was owned before, what it cost]
+	var items := Items.none()
+	var fresh: Array[int] = [0, 0, 0, 0, 0, 0] # per slot: paid on this visit for what is in it, comes back whole
+	var done: Array = [] # this visit, for undo: [slot, code before, fresh before, what it did to the scrap]
 	var sets := {} # hero key -> points, only those that differ from the ready-made one
 
 
@@ -70,8 +81,9 @@ func new_match() -> void:
 	for purse: Purse in purses.values():
 		purse.scrap = START
 		purse.earned = 0.0
-		purse.items = PackedByteArray([0, 0, 0, 0])
-		purse.bought.clear()
+		purse.items = Items.none()
+		purse.fresh.fill(0)
+		purse.done.clear()
 	revision += 1
 
 
@@ -95,77 +107,147 @@ func pay_crew(crew: int, amount: float) -> void:
 			give(id, amount)
 
 
-# ---- buying. Whether they may buy at all right now is the caller's to know.
+# ---- buying and selling. Whether they may at all right now is the caller's to know.
 
-## What the next level of this costs them, 0 if they cannot have it: another of its kind is owned, or it is full.
-func next_price(id: int, category: int, kind: int) -> int:
+## The slot the next level of item `index` would go into, -1 if they cannot have it: full, or no slot free.
+static func slot_for(owned: PackedByteArray, index: int) -> int:
+	if index < 0 or index >= Items.ALL.size():
+		return -1
+	var slot := Items.slot_of(owned, index)
+	if slot >= 0:
+		return slot if Items.level_of(owned[slot]) < Items.LEVELS else -1
+	return owned.find(0)
+
+
+## What the next level of this costs, 0 if it cannot be had.
+static func price_after(owned: PackedByteArray, index: int) -> int:
+	var slot := slot_for(owned, index)
+	return Items.price(index, Items.level_of(owned[slot]) + 1) if slot >= 0 else 0
+
+
+func next_price(id: int, index: int) -> int:
 	var purse: Purse = purses.get(id)
-	if not purse or category < 0 or category >= Items.ALL.size() or kind < 0 or kind >= Items.ALL[category].size():
-		return 0
-	return price_after(purse.items, category, kind)
+	return price_after(purse.items, index) if purse else 0
 
 
-static func price_after(owned: PackedByteArray, category: int, kind: int) -> int:
-	var has := owned[category]
-	if has > 0 and Items.kind_of(has) != kind or Items.level_of(has) >= Items.LEVELS:
-		return 0
-	return Items.price(category, kind, Items.level_of(has) + 1)
-
-
-func buy(id: int, category: int, kind: int) -> bool:
-	var price := next_price(id, category, kind)
+func buy(id: int, index: int) -> bool:
+	var price := next_price(id, index)
 	if price <= 0 or purses[id].scrap < price:
 		return false
 	var purse: Purse = purses[id]
-	purse.bought.append([category, purse.items[category], price])
-	purse.items[category] = Items.code(kind, Items.level_of(purse.items[category]) + 1)
+	var slot := slot_for(purse.items, index)
+	purse.done.append([slot, purse.items[slot], purse.fresh[slot], -price])
+	purse.items[slot] = Items.code(index, Items.level_of(purse.items[slot]) + 1)
+	purse.fresh[slot] += price
 	purse.scrap -= price
 	revision += 1
 	return true
 
 
-## Gives back the last thing bought in this visit, for all it cost.
-func undo(id: int) -> bool:
+## What selling what is in `slot` would give: all of it for what was bought on this visit, else three quarters.
+static func refund_of(owned: int, fresh: int) -> int:
+	var paid := Items.worth(owned)
+	return mini(fresh, paid) + int((paid - mini(fresh, paid)) * Items.SELL)
+
+
+func refund(id: int, slot: int) -> int:
 	var purse: Purse = purses.get(id)
-	if not purse or purse.bought.is_empty():
+	if not purse or slot < 0 or slot >= Items.SLOTS or purse.items[slot] == 0:
+		return 0
+	return refund_of(purse.items[slot], purse.fresh[slot])
+
+
+func sell(id: int, slot: int) -> bool:
+	var back := refund(id, slot)
+	if back <= 0:
 		return false
-	var last: Array = purse.bought.pop_back()
-	purse.items[last[0]] = last[1]
-	purse.scrap += last[2]
+	var purse: Purse = purses[id]
+	purse.done.append([slot, purse.items[slot], purse.fresh[slot], back])
+	purse.items[slot] = 0
+	purse.fresh[slot] = 0
+	purse.scrap += back
 	revision += 1
 	return true
 
 
-## They have left the shop: what they bought is theirs.
+## Takes back the last thing done on this visit, buying or selling, exactly.
+func undo(id: int) -> bool:
+	var purse: Purse = purses.get(id)
+	if not purse or purse.done.is_empty():
+		return false
+	var last: Array = purse.done.pop_back()
+	purse.items[last[0]] = last[1]
+	purse.fresh[last[0]] = last[2]
+	purse.scrap -= last[3]
+	revision += 1
+	return true
+
+
+## They have left the shop: what they did there stands.
 func leave(id: int) -> void:
 	var purse: Purse = purses.get(id)
-	if purse and purse.bought:
-		purse.bought.clear()
+	if purse and purse.done:
+		purse.done.clear()
+		purse.fresh.fill(0)
 		revision += 1
 
 
-## A bot buys what it can afford of what it wants, and saves up for the next thing.
-func bot_buys(id: int, hero: String, foes_heal: bool) -> void:
-	while true:
-		var want := wish(id, hero, foes_heal)
-		if want.is_empty() or not buy(id, want[0], want[1]):
-			return
+# ---- what to buy next
+
+## Whether this item has anyone to work on among the others, and suits them.
+static func suits(key: String, foes: Array) -> bool:
+	if not WHEN.has(key):
+		return true
+	return foes.is_empty() or foes.any(func(hero: String) -> bool: return hero in WHEN[key])
 
 
-## The next thing a bot wants: [category, kind], [] once it has everything.
-func wish(id: int, hero: String, foes_heal: bool) -> Array:
+## Which of the two armours answers these others.
+static func armour(foes: Array) -> String:
+	var by_ability := foes.filter(func(hero: String) -> bool: return hero in BY_ABILITY).size()
+	return "coat" if by_ability * 2 > foes.size() else "plate"
+
+
+## The item a player of `hero` who owns `owned` should buy next against `foes` (hero keys), -1 if the list is done.
+static func advice(owned: PackedByteArray, hero: String, foes: Array) -> int:
+	var seen := {}
+	for name: String in BUILDS.get(hero, []):
+		var key := name
+		if name == "armour":
+			key = armour(foes)
+			for other: String in ["plate", "coat"]: # whichever they already went for they go on with
+				if Items.slot_of(owned, Items.find(other)) >= 0:
+					key = other
+		elif not suits(name, foes):
+			continue
+		var index := Items.find(key)
+		seen[key] = seen.get(key, 0) + 1
+		var slot := Items.slot_of(owned, index)
+		var level := Items.level_of(owned[slot]) if slot >= 0 else 0
+		if level < seen[key] and slot_for(owned, index) >= 0:
+			return index
+	return -1
+
+
+func wish(id: int, hero: String, foes: Array) -> int:
 	var purse: Purse = purses.get(id)
-	if not purse or not WISHES.has(hero):
-		return []
-	for level in range(1, Items.LEVELS + 1):
-		for key: String in WISHES[hero]:
-			var at := Items.find(INSTEAD_OF_SALT if key == "salt" and not foes_heal else key)
-			var has := purse.items[at[0]]
-			if has > 0: # whatever it once chose here it goes on with
-				at[1] = Items.kind_of(has)
-			if Items.level_of(has) < level:
-				return at
-	return []
+	return advice(purse.items, hero, foes) if purse else -1
+
+
+## A bot buys what it can afford of what it wants and saves up for the rest. `settled`: play is on and the others'
+## heroes are known, so what no longer works on anybody may be sold to make room.
+func bot_buys(id: int, hero: String, foes: Array, settled := false) -> void:
+	var purse: Purse = purses.get(id)
+	if not purse:
+		return
+	if settled and not foes.is_empty() and purse.items.find(0) < 0:
+		for slot in Items.SLOTS:
+			if not suits(Items.item(purse.items[slot]).key, foes):
+				sell(id, slot)
+				break
+	while true:
+		var want := wish(id, hero, foes)
+		if want < 0 or not buy(id, want):
+			return
 
 
 # ---- cards

@@ -2,9 +2,10 @@
 """Bot matches measured for how they play. No network, no window. Wrap in tools/gate.sh.
 
   python3 tests/bots/watch.py run NAME LEVEL SEED [MATCHES] [PEOPLE] [TRACK]   one process, kept under NAME
+  python3 tests/bots/watch.py pace NAME [NAME ...]                             how the time goes by
   python3 tests/bots/watch.py sum NAME [NAME ...]                              the tables side by side
 LEVEL: easy, normal, hard, or blue:red. A match takes about three minutes;
-BUDGET=55 stops after that many seconds, wherever the match is.
+BUDGET=55 stops after that many seconds, wherever the match is. MAP=hill for the other map.
 """
 import glob, json, os, subprocess, sys
 
@@ -18,6 +19,8 @@ def run(name, level, seed, matches=2, people=0, track=""):
            f"--seed={seed}", f"--matches={matches}", f"--budget={os.environ.get('BUDGET', '380')}", f"--level={level}", f"--people={people}"]
     if os.environ.get("CART"): # every round begins with the cart just taken, by the crews in turn
         cmd.append("--cart=1")
+    if os.environ.get("MAP"):
+        cmd.append("--map=" + os.environ["MAP"])
     if track:
         cmd.append(f"--track={os.path.abspath(track)}")
     text = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
@@ -39,6 +42,57 @@ def add(rs, key):
         for k, v in r["watch"][key].items():
             out[k] = out.get(k, 0) + v
     return out
+
+
+def pace(name):
+    """How the time goes by: what the gameplay audit reads."""
+    rs = [json.load(open(f)) for f in sorted(glob.glob(f"{OUT}/{name}/*.json"))]
+    ps = [r["watch"]["pace"] for r in rs if "pace" in r.get("watch", {})]
+    many = lambda k: sorted(sum((p[k] for p in ps), []))
+    def spread(xs):
+        return f"{xs[len(xs) // 10]:.1f} / {xs[len(xs) // 2]:.1f} / {xs[len(xs) * 9 // 10]:.1f}  ({len(xs)})" if xs else "-"
+    out = {}
+    for k, what in (("ttk", "first hurt to death, s"), ("contact", "out of base to first blow, s"), ("fights", "length of a fight, s"),
+                    ("fight_deaths", "deaths in a fight"), ("lulls", "quiet between fights, s")):
+        out[what + " (10% / half / 90%)"] = spread(many(k))
+    ttk = many("ttk")
+    out["deaths within 1 s of the first hurt"] = f"{sum(t < 1 for t in ttk) / max(1, len(ttk)):.0%}"
+    spent = {k: sum(p["spent"][k] for p in ps) for k in ("fight", "quiet", "dead")}
+    all_s = max(1, sum(spent.values()))
+    out["time fighting / quiet / dead"] = " / ".join(f"{spent[k] / all_s:.0%}" for k in spent)
+    out["time at the point or cart"] = f"{sum(p['objective'] for p in ps) / all_s:.0%}"
+    for k in ("slow", "silence", "held"):
+        out[f"{k}, s a minute alive"] = f"{sum(p['held'].get(k, 0) for p in ps) / max(1, all_s - spent['dead']) * 60:.1f}"
+    fb = [sum(p["first_blood"][i] for p in ps) for i in (0, 1)]
+    out["first kill of the round also captures"] = f"{fb[0] / max(1, fb[1]):.0%} of {fb[1]}"
+    again, n, lens, reasons, matches, back, behind = 0, 0, [], {}, 0, 0, 0
+    for p in ps:
+        last, by = None, {}
+        for r in p["rounds"]:
+            m, win = r[0], r[1]
+            lens.append(r[4]); reasons[r[7]] = reasons.get(r[7], 0) + 1
+            if last and last[0] == m and last[1] >= 0 and win >= 0:
+                n += 1; again += last[1] == win
+            last = (m, win)
+            by.setdefault(m, []).append(r)
+        for m, l in by.items():
+            end = l[-1]
+            if max(end[2], end[3]) < 5: continue
+            matches += 1
+            won = int(end[3] > end[2])
+            if any(r[2 + won] < r[3 - won] for r in l[:-1]): back += 1
+            out.setdefault("whole matches: score, rounds, minutes of play", []).append(f"{end[2]}:{end[3]} {len(l)}r {sum(r[4] for r in l) / 60:.0f}m")
+    out["the round's winner also takes the next"] = f"{again / max(1, n):.0%} of {n}"
+    out["matches won after being behind"] = f"{back} of {matches}"
+    out["length of a round, s"] = spread(sorted(lens))
+    out["rounds end by"] = str(reasons)
+    ults, kills = {}, {}
+    for p in ps:
+        for k, v in p["ult"].items(): ults[k] = ults.get(k, 0) + v
+        for k, v in p["ult_kills"].items(): kills[k] = kills.get(k, 0) + v
+    out["ultimates: used, kills in the 8 s after"] = "  ".join(f"{k} {ults[k]}/{kills.get(k, 0)}" for k in sorted(ults))
+    for k, v in out.items():
+        print(f"{k:58}{v}")
 
 
 def table(name):
@@ -123,6 +177,10 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a and a[0] == "run":
         run(a[1], a[2], int(a[3]), int(a[4]) if len(a) > 4 else 2, int(a[5]) if len(a) > 5 else 0, a[6] if len(a) > 6 else "")
+    elif a and a[0] == "pace":
+        for n in a[1:]:
+            print(f"--- {n}")
+            pace(n)
     elif a and a[0] == "sum":
         ts = [table(n) for n in a[1:]]
         keys = list(dict.fromkeys(k for t in ts for k in t if k != "_"))

@@ -23,6 +23,7 @@ var going := 0.0
 var moved := Transform3D() ## all of the liveliness, from the eyes
 var steps := 0
 
+const FAST := 11.0 # metres a second: more than this the hands do not feel
 const OWN := { # bob: side, up, turn;  lag: of turning, drift: of moving;  rate: swings a second it settles with;  thump of a step
 	# back: how fast a kick swings home;  carry, carry_turn: how it is held at a run
 	"sunday": {"breath": 0.20, "bob": Vector3(0.045, 0.045, 0.06), "lag": 1.35, "drift": 1.5, "rate": 1.9, "thump": 0.60, "dip": 1.15, "back": 3.0, "carry": Vector3(0, -0.02, 0.02), "carry_turn": Vector3.ZERO},
@@ -32,10 +33,13 @@ const OWN := { # bob: side, up, turn;  lag: of turning, drift: of moving;  rate:
 	"moda": {"breath": 0.17, "bob": Vector3(0.030, 0.040, 0.040), "lag": 1.5, "drift": 1.4, "rate": 1.7, "thump": 0.60, "dip": 1.2, "back": 2.8, "carry": Vector3(0, -0.02, 0.0), "carry_turn": Vector3.ZERO},
 	"morra": {"breath": 0.30, "bob": Vector3(0.030, 0.032, 0.075), "lag": 1.1, "drift": 1.3, "rate": 2.8, "thump": 0.18, "dip": 1.0, "back": 3.2, "carry": Vector3(-0.01, -0.02, 0.01), "carry_turn": Vector3(0.05, 0.10, 0.18)},
 	"reva": {"breath": 0.26, "bob": Vector3(0.022, 0.018, 0.045), "lag": 1.0, "drift": 1.1, "rate": 2.9, "thump": 0.14, "dip": 0.95, "back": 3.5, "carry": Vector3(0, -0.012, 0.012), "carry_turn": Vector3.ZERO},
+	"azza": {"breath": 0.17, "bob": Vector3(0.016, 0.014, 0.028), "lag": 1.0, "drift": 1.0, "rate": 1.9, "thump": 0.14, "dip": 0.9, "back": 2.4, "carry": Vector3(0.010, -0.012, 0.010), "carry_turn": Vector3.ZERO},
+	"sella": {"breath": 0.34, "bob": Vector3(0.018, 0.020, 0.050), "lag": 1.1, "drift": 0.8, "rate": 2.6, "thump": 0.20, "dip": 1.1, "back": 3.2, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
 }
 
 var firm := [0.0, 0.0] ## how far each hand is closed round what it holds: see fist() and grip()
 var grips := [Quaternion.IDENTITY, Quaternion.IDENTITY] ## and how it is turned then
+var bound := 0.0 ## 1: the left hand holds what the right one does, and swings with it instead of in turn
 
 var _arms: Array = []
 var _hands := [0, 0]
@@ -188,6 +192,9 @@ func _liven(player: Node, dt: float) -> void:
 	var into: Basis = (player.view as Node3D).global_basis.inverse()
 	var v: Vector3 = into * (player.velocity as Vector3)
 	var flat := Vector3(v.x, 0, v.z)
+	if flat.length() > FAST: # a dash or a pull would carry the hands out of sight
+		flat = flat.normalized() * FAST
+		v = Vector3(flat.x, v.y, flat.z)
 	var full := clampf(flat.length() / 7.0, 0.0, 1.1) if player.grounded else 0.0
 	going = lerpf(going, full, 1.0 - exp(-10.0 * dt))
 	var was := clock
@@ -283,10 +290,10 @@ func _bare(fall: Transform3D) -> void:
 	rig.below(0)
 	for i in 2:
 		# they swing in turn, not as one block
-		var ph := TAU * clock + (0.0 if i == 0 else PI)
+		var ph := TAU * clock + (0.0 if i == 0 else PI * (1.0 - bound))
 		var bob: Vector3 = how.bob
 		var own := Vector3(0, sin(ph) * bob.y * 0.75, cos(ph) * bob.y * 1.5) * going
-		own.y += 0.004 * sin(_time * 1.7 + i * 2.0)
+		own.y += 0.004 * sin(_time * 1.7 + i * 2.0 * (1.0 - bound))
 		var spot := fall * (Transform3D(moved.basis, moved.origin) * (c[Mover.HR + i] + own))
 		var hand: int = _hands[i]
 		var held := rig.bent[hand]

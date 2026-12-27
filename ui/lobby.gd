@@ -238,7 +238,7 @@ func _process(dt: float) -> void:
 # ---- drawing
 
 func _draw() -> void:
-	Menu.ground(self)
+	Menu.ground(self, 0.72)
 	Look.wall(self, Vector2(100, 96), "lobby", 80)
 	if not lobby or not lobby.on or not lobby.people.has(1):
 		return

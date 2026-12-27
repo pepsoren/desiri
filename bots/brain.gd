@@ -898,8 +898,8 @@ func _round_cart(p: Player, now: int, move: Vector3, to := Vector3.INF) -> Vecto
 	var here := back * at
 	var half := Vector2(Tuning.CART_BED.x, Tuning.CART_BED.z) / 2
 	var me := Vector2(here.x, here.z)
-	if absf(me.x) < half.x + 0.3 and absf(me.y) < half.y + 0.3: # on it, or let through: out by the side it wants to go to
-		if move != Vector3.ZERO:
+	if absf(me.x) < half.x + 0.3 and absf(me.y) < half.y + 0.3: # on it, or let through
+		if move != Vector3.ZERO and here.y < 0.6: # on top the load may stand in the way: down by the nearest side, whatever the way
 			return move
 		var out: Vector3 = Session.cart.outside(at, BESIDE_CART, now) - at
 		return Vector3(out.x, 0, out.z).normalized()

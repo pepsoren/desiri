@@ -169,8 +169,10 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	var shooting := slot == Kit.WEAPON and phase == R
 	_shot += dt
 	_spent = maxf(0.0, _spent - dt * 2.2)
-	if shooting and (not _was or t < dt * 1.5):
-		_shot = 0.0
+	# with the trigger held what is told never changes: each next bolt is counted by her pause
+	var again: float = player.kit.pause_of(Kit.WEAPON) / 60.0 if player.get("kit") and player.kit.hero else 0.6
+	if shooting and (not _was or t < dt * 1.5 or _shot >= again):
+		_shot = fmod(_shot, again) if _was and _shot < again * 2.0 else 0.0
 		_spent = 1.0
 		if _own:
 			figure.hands.kick(Vector3(0.05, 0.8, 3.2), Vector3(5.2, -1.2, 2.2))

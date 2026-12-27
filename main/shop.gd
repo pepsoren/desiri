@@ -12,16 +12,17 @@ const Heroes := preload("res://main/heroes_link.gd")
 const SCRAP_EVERY := 30 # ticks between news of scrap alone
 const BOTS_EVERY := 30
 const FILE := "user://cards.json"
-const NOTHING: Array[int] = [0, 0, 0, 0]
-const HEALERS := ["merjensy", "morra"]
 const LATE := 600 # ticks after someone came in within which their own cards still count
+const SLOWEST := 30 # ticks of round trip that are waited for before a purchase counts
 
 signal changed ## `view` is new.
 signal bought ## Whoever sits here owns something else.
 
 var game: Node
 var rules: Rules ## Server only.
-var view := {} ## id -> [scrap (-1 unknown), items, cards, can undo], what this machine may know.
+## id -> [scrap (-1 unknown), items, cards, can undo, what each slot would sell for ([] for others)]: what this
+## machine may know.
+var view := {}
 var sets := {} ## hero key -> points: this machine's own cards.
 var file := FILE ## "" for scripted runs: nothing is read or written.
 
@@ -75,8 +76,8 @@ func step() -> void:
 	for p: Player in Session.players.values():
 		if not may_buy(p, phase):
 			rules.leave(p.id)
-		elif p.id < 0 and game.bot_heroes and (game.now + p.slot) % BOTS_EVERY == 0:
-			rules.bot_buys(p.id, _hero_of(p), _foes_heal(p.crew))
+		elif p.id < 0 and game.bot_heroes and (game.now + p.slot) % BOTS_EVERY == 0 and _chosen(p, phase):
+			rules.bot_buys(p.id, _hero_of(p), _foes(p.crew), phase == RoundRules.Phase.PLAY)
 		_dress(p, phase)
 	_was = phase
 	_publish()
@@ -108,6 +109,9 @@ func _trickle() -> void:
 		var amount := Rules.TRICKLE
 		if p.alive and _at_work(r, p.global_position):
 			amount += Rules.PRESENCE
+			var warmth: float = p.kit.mods.warmth() # Thermos, fight or no fight
+			if warmth > 0.0 and _server:
+				_server.heal(p, warmth / 60.0 * p.kit.mods.healed(game.now))
 		rules.give(p.id, amount / 60.0)
 		if p.kit.stopped > 0.0:
 			if p.hero.charge_per_stopped > 0.0:
@@ -155,8 +159,18 @@ func _hero_of(p: Player) -> String:
 	return p.hero.key
 
 
-func _foes_heal(crew: int) -> bool:
-	return Session.players.values().any(func(q: Player) -> bool: return q.crew != crew and q.hero.key in HEALERS)
+## Whether a bot's hero is settled: what is bought for the one it was only looking at would be wasted.
+func _chosen(p: Player, phase: int) -> bool:
+	return phase != RoundRules.Phase.VOTE or not game.picks.rules or game.picks.rules.picks.get(p.id, {}).get("locked", true)
+
+
+## The hero keys of the other crew, as they play them now.
+func _foes(crew: int) -> Array:
+	var out := []
+	for q: Player in Session.players.values():
+		if q.crew != crew:
+			out.append(q.hero.key)
+	return out
 
 
 ## Tells their kit what they own, on their own machine too, from a command in the near future on.
@@ -170,7 +184,9 @@ func _dress(p: Player, phase: int) -> void:
 	if now == worn.posted or worn.posted.is_empty() and p.kit.mods.items == now[1] and p.kit.mods.cards == now[2]:
 		return
 	worn.posted = now
-	var from: int = game.now + Session.things.notice
+	# far enough ahead that their own machine hears of it before it gets there, and never before the last one
+	var from: int = maxi(game.now + Session.things.notice + mini(SLOWEST, ceili(_server.round_trip(p))), worn.get("from", 0) + 1)
+	worn.from = from
 	p.kit.mods.plan(from, now[1], now[2])
 	if p.id > 1 and p.id in multiplayer.get_peers():
 		_plan.rpc_id(p.id, from, now[1], now[2])
@@ -194,10 +210,14 @@ func _view_for(crew: int, id: int) -> Dictionary:
 	for p: Player in Session.players.values():
 		var purse: Rules.Purse = rules.purses[p.id]
 		if p.crew == crew:
-			out[p.id] = [int(purse.scrap), purse.items.duplicate(), _worn[p.id].cards, p.id == id and not purse.bought.is_empty()]
+			var back := []
+			if p.id == id:
+				for slot in Items.SLOTS:
+					back.append(rules.refund(p.id, slot))
+			out[p.id] = [int(purse.scrap), purse.items.duplicate(), _worn[p.id].cards, p.id == id and not purse.done.is_empty(), back]
 		else:
-			var known: Array = _known.get(p.id, [PackedByteArray(NOTHING), Cards.ready_made("")])
-			out[p.id] = [-1, known[0], known[1], false]
+			var known: Array = _known.get(p.id, [Items.none(), Cards.ready_made("")])
+			out[p.id] = [-1, known[0], known[1], false, []]
 	return out
 
 
@@ -254,12 +274,20 @@ func _plan(from: int, items: PackedByteArray, cards: PackedByteArray) -> void:
 
 # ---- asking
 
-func buy(category: int, kind: int) -> void:
+func buy(index: int) -> void:
 	if rules:
 		if Session.local:
-			_buy_for(Session.local, category, kind)
+			_buy_for(Session.local, index)
 	elif Session.client and Session.local:
-		_buy.rpc_id(1, category, kind)
+		_buy.rpc_id(1, index)
+
+
+func sell(slot: int) -> void:
+	if rules:
+		if Session.local:
+			_sell_for(Session.local, slot)
+	elif Session.client and Session.local:
+		_sell.rpc_id(1, slot)
 
 
 func undo() -> void:
@@ -283,11 +311,16 @@ func choose_cards(hero: String, points: PackedByteArray) -> void:
 		_sets.rpc_id(1, {hero: points})
 
 
-func _buy_for(p: Player, category: int, kind: int) -> void:
-	if may_buy(p, game.rules.phase) and rules.purses.has(p.id):
-		if rules.buy(p.id, category, kind):
-			_dress(p, game.rules.phase)
-			_publish()
+func _buy_for(p: Player, index: int) -> void:
+	if may_buy(p, game.rules.phase) and rules.buy(p.id, index):
+		_dress(p, game.rules.phase)
+		_publish()
+
+
+func _sell_for(p: Player, slot: int) -> void:
+	if may_buy(p, game.rules.phase) and rules.sell(p.id, slot):
+		_dress(p, game.rules.phase)
+		_publish()
 
 
 func _undo_for(p: Player) -> void:
@@ -301,10 +334,17 @@ func _asker() -> Player:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _buy(category: int, kind: int) -> void:
+func _buy(index: int) -> void:
 	var p := _asker() if Session.allow() else null
 	if p:
-		_buy_for(p, category, kind)
+		_buy_for(p, index)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _sell(slot: int) -> void:
+	var p := _asker() if Session.allow() else null
+	if p:
+		_sell_for(p, slot)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -331,7 +371,7 @@ func _sets(theirs: Dictionary) -> void:
 
 # ---- asked by the interface
 
-## [scrap, items, cards, can undo] of anyone this machine knows about, [] otherwise.
+## The view's entry of anyone this machine knows about, [] otherwise.
 func of(id: int) -> Array:
 	return view.get(id, [])
 

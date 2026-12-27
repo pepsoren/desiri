@@ -26,7 +26,7 @@ static func make() -> Hero:
 
 	h.gun = Gun.Spec.new()
 	h.gun.damage = 70
-	h.gun.fire_ticks = Ability.seconds(0.8)
+	h.gun.fire_ticks = Ability.seconds(1.0)
 	h.gun.mag = 6
 	h.gun.reload_ticks = Ability.seconds(1.8)
 	h.gun.spread_deg = 0.0

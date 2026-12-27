@@ -155,7 +155,7 @@ func _attack(name: String) -> void:
 					game._roster.rpc_id(1, {})
 					game.picks._show.rpc_id(1, {})
 					game.shop._show.rpc_id(1, {})
-					game.shop._plan.rpc_id(1, 0, _junk(4), _junk(8)), 1)
+					game.shop._plan.rpc_id(1, 0, _junk(6), _junk(8)), 1)
 			"types":
 				await _for(1.0, func(i: int) -> void:
 					var odd: Variant = [NAN, INF, -1, 1 << 62, "x", {}, [], Vector3(NAN, 0, 0), null, NodePath("/root"), PackedByteArray()][i % 11]
@@ -164,11 +164,13 @@ func _attack(name: String) -> void:
 					game.rpc_id(1, "_hello", odd)
 					game.picks.rpc_id(1, "_ask", odd, odd)
 					game.rpc_id(1, "_vote", odd, odd, odd)
-					game.shop.rpc_id(1, "_buy", odd, odd)
+					game.shop.rpc_id(1, "_buy", odd)
+					game.shop.rpc_id(1, "_sell", odd)
 					game.shop.rpc_id(1, "_sets", odd))
 			"shop": # well formed, but nonsense, and far too often
 				await _for(2.0, func(i: int) -> void:
-					game.shop._buy.rpc_id(1, [0, -1, 9, 1 << 62][i % 4], [-1, 0, 99, 1][i % 4])
+					game.shop._buy.rpc_id(1, [0, -1, 99, 1 << 62][i % 4])
+					game.shop._sell.rpc_id(1, [0, -1, 99, 1 << 62, 5][i % 5])
 					game.shop._undo.rpc_id(1)
 					game.shop._sets.rpc_id(1, [{"ines": _junk(8)}, {"ines": 5}, {5: _junk(8)}, {"nobody": _junk(300)}, {}][i % 5]), 1)
 			"objects":

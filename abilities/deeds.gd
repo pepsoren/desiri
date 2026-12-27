@@ -30,9 +30,6 @@ func hit(server: RefCounted, p: Node, by: Node, dealt: float) -> void:
 	var mods: RefCounted = by.kit.mods
 	if mods.item("salt") > 0.0:
 		p.kit.mods.salted(mods.item("salt"), now)
-	if mods.item("dye") > 0.0:
-		var session: Node = server.session()
-		session.reveals.show(by.crew, p.slot, session.reveals.OUTLINE, roundi(mods.item("dye") * 60.0))
 
 
 func broke(by: Node, amount: int) -> void:
@@ -50,7 +47,7 @@ func fell(server: RefCounted, p: Node, killer: int) -> void:
 			continue
 		earned.emit(id, "kill" if id == killer else "assist", 1.0)
 		var mods: RefCounted = q.kit.mods
-		mend(server, q, mods.item("flask"))
+		mods.took_down(now)
 		if mods.card("blood_scent") > 0.0 and q.kit.phase[Kit.TWO] == Kit.Phase.WAITING:
 			q.kit.left[Kit.TWO] = maxi(1, q.kit.left[Kit.TWO] - mods.card_ticks("blood_scent"))
 

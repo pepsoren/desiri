@@ -7,7 +7,7 @@ def chain(a, b, sag=.5, size=.09, col='chain'):
     a, b = np.asarray(a, float), np.asarray(b, float); t = np.linspace(0, 1, 40)[:, None]; p = a + (b - a) * t - V3(0, 1, 0) * (4 * sag * t * (1 - t)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; n = max(2, int(L[-1] / (size * 1.55))); q = np.stack([np.interp(np.linspace(0, L[-1], n), L, p[:, k]) for k in range(3)], 1)
     for i in range(n - 1): m = (q[i] + q[i+1]) / 2; R = frame(q[i+1] - q[i]) @ axes(0, 0, 90 * (i % 2)); w = [m + R @ V3(np.cos(u) * size * .95, np.sin(u) * size * .55, 0) for u in np.linspace(0, 2 * np.pi, 7)[:-1]]; tube('metal', w, size * .2, C_[col], 4, closed=True, up=R[:, 2])
 def rivets(pts, n, r=.05, col='rust'):
-    for p in pts: R = frame(n) ; lathe('metal', p, [(r, 0), (r * .8, r * .6), (0, r * .8)], C_[col] * 1.2, np.stack([R[:, 1], R[:, 0], -R[:, 2]], 1), 6)
+    for p in pts: R = frame(n) ; lathe('metal', p, [(0, 0), (r, 0), (r * .8, r * .6), (0, r * .8)], C_[col] * 1.2, np.stack([R[:, 1], R[:, 0], -R[:, 2]], 1), 6)
 def crate(x, y, h, s, r, turn=0): c = V3(x, Y(h) + s / 2, y); B = axes(turn); cbox('wood', c, (s/2 - .03,) * 3, B, C_['timber3'], .02); [cbox('wood', c + B @ V3(*[(q if a == i else (s/2 - .05) * e if a == (i + 1) % 3 else 0) * 1. for a in range(3)]), [.035 if a == i else .07 if a == (i + 1) % 3 else s/2 for a in range(3)], B, wood(r), .015, .005, 0, r) for i in (0, 2) for q in (-s/2, s/2) for e in (-1, 1)]; [cbox('wood', c + B @ V3((k - 1) * s / 3, s/2, 0), (s/6 - .01, .03, s/2), B, wood(r), .015, 0) for k in range(3)]; bag.hull([c + B @ (V3(a, b, d) * s / 2) for a in (-1, 1) for b in (-1, 1) for d in (-1, 1)])
 def barrel(x, y, h, r, s=1., lying=None):
     R = np.eye(3) if lying is None else axes(lying, 90); c = V3(x, Y(h) + (0 if lying is None else .36 * s), y) - (0 if lying is None else R @ V3(0, .5 * s, 0)); lathe('wood', c, [(0, 0), (.30, 0), (.37, .25), (.39, .5), (.37, .75), (.30, 1.0), (.27, 1.0), (.27, .93), (0, .93)] * V3(s, s)[None] if False else np.array([(0, 0), (.30, 0), (.37, .25), (.39, .5), (.37, .75), (.30, 1.0), (.27, 1.0), (.27, .93), (0, .93)]) * s, wood(r), R, 12)
@@ -74,13 +74,17 @@ def casts(f):
 def hoop(cx, cy, rad, deg, z0, z1, w, th, r, gap=None, col='bronze', mirror=False):
     """a giant ring of an old star machine, leaning: a trough of bronze with ribs, red joint plates"""
     a0, a1 = gap if gap else (0, 360); n = int((a1 - a0) / 6); a = np.radians(np.linspace(a0, a1, n + 1)); B = rot(deg); c = V3(cx, Y((z0 + z1) / 2), cy); e1 = V3(B[0, 0], 0, B[1, 0]) * rad; e2 = V3(B[0, 1] * rad, (z1 - z0) / 2, B[1, 1] * rad); nn = unit(np.cross(e1, e2)); nn = nn if nn[1] > 0 else -nn; prof = [(-w/2, -th/2), (w/2, -th/2), (w/2, th/2), (w/2 - .13, th/2), (w/2 - .13, th/2 - .16), (-w/2 + .13, th/2 - .16), (-w/2 + .13, th/2), (-w/2, th/2)]
-    pt = lambda t: c + e1 * np.cos(t) + e2 * np.sin(t)
+    pt = lambda t: c + e1 * np.cos(t) + e2 * np.sin(t); lo, up, rim = -th/2, th/2 - .16, w/2 - .13
     for i in range(n):
         p, q = pt(a[i]), pt(a[i+1]); o0, o1 = unit(p - c), unit(q - c); 
+        for u0, u1, v0, v1 in ((-w/2, w/2, lo, up), (-w/2, -rim, up - .02, th/2), (rim, w/2, up - .02, th/2)): bag.hull([m + o * u + nn * v for m, o in ((p, o0), (q, o1)) for u in (u0, u1) for v in (v0, v1)])
         for (u0, v0), (u1, v1) in zip(prof, prof[1:] + prof[:1]):
             V = np.array([p + o0 * u0 + nn * v0, p + o0 * u1 + nn * v1, q + o1 * u1 + nn * v1, q + o1 * u0 + nn * v0]); m = V3(v1 - v0, u0 - u1); N = [unit(o0 * m[0] + nn * m[1])] * 2 + [unit(o1 * m[0] + nn * m[1])] * 2; F = np.array([(0, 1, 2), (0, 2, 3)]); F = F if np.cross(V[1] - V[0], V[2] - V[0]) @ N[0] > 0 else F[:, ::-1]; bag.add('metal', V, np.array(N), C_[col] * (1.25 if abs(abs(u0) - abs(u1)) < .2 and abs(u1 - u0) > .05 and v0 > 0 else .8), F, False)
-        if i % 3 == 0: m = pt((a[i] + a[i+1]) / 2); o = unit(m - c); cbox('metal', m, (w/2 + .04, th/2 + .03, .07), np.stack([o, nn, np.cross(o, nn)], 1), C_['bronze2'], .02)
-        if i % 10 == 4 or (gap and i in (0, n - 1)): m = pt((a[i] + a[i+1]) / 2); o = unit(m - c); R = np.stack([o, nn, np.cross(o, nn)], 1); cbox('metal', m, (w/2 + .09, th/2 + .08, .55), R, C_['rust'], .03); rivets([m + R @ V3(w/2 + .09, y_, z_) for y_ in (-.2, .2) for z_ in (-.4, 0, .4)], o); rivets([m + R @ V3(x_, th/2 + .08, z_) for x_ in (-.35, .35) for z_ in (-.4, .4)], nn)
+        if gap and i in (0, n - 1):                           # shut at its ends
+            m, o, s_ = (p, o0, -1) if i == 0 else (q, o1, 1); t_ = unit(q - p) * s_
+            for u0, u1, v0, v1 in ((-w/2, w/2, lo, up), (-w/2, -rim, up, th/2), (rim, w/2, up, th/2)): bag.add('metal', np.array([m + o * u + nn * v for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]), np.tile(t_, (4, 1)), C_[col] * .8, np.array([(0, 1, 2), (0, 2, 3)]), False)
+        if i % 3 == 0: m = pt((a[i] + a[i+1]) / 2); o = unit(m - c); cbox('metal', m, (w/2 + .04, th/2 + .03, .07), np.stack([o, nn, np.cross(o, nn)], 1), C_['bronze2'], .02, solid=True)
+        if i % 10 == 4 or (gap and i in (0, n - 1)): m = pt((a[i] + a[i+1]) / 2); o = unit(m - c); R = np.stack([o, nn, np.cross(o, nn)], 1); cbox('metal', m, (w/2 + .09, th/2 + .08, .55), R, C_['rust'], .03, solid=True); rivets([m + R @ V3(w/2 + .09, y_, z_) for y_ in (-.2, .2) for z_ in (-.4, 0, .4)], o); rivets([m + R @ V3(x_, th/2 + .08, z_) for x_ in (-.35, .35) for z_ in (-.4, .4)], nn)
     return pt
 def column(x, y, h, H_, rad, r, whole=True):
     z = Y(h); lathe('stone', V3(x, z, y), [(0, 0), (rad * 1.55, 0), (rad * 1.55, .22), (rad * 1.4, .26), (rad * 1.4, .4), (rad * 1.15, .5), (rad, .6)], shade(C_['stone'], r), None, 16); q = .6

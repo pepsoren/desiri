@@ -27,18 +27,26 @@ static func map(map_node: Node3D, map_data: Variant) -> void:
 	if holder:
 		holder.environment = DesiriLook.environment()
 	map_node.set_meta("desiri_water", water)
+	water.set_shader_parameter("cart_on", 0.0) # until cart_moved says where it is
+	map_node.set_meta("desiri_wet", map_data.water_areas())
 
 
 ## Call when the cart moves, for its reflection.
 static func cart_moved(map_node: Node3D, at: Vector3) -> void:
-	(map_node.get_meta("desiri_water") as ShaderMaterial).set_shader_parameter("cart_pos", at + Vector3(0, 1.4, 0))
+	var water: ShaderMaterial = map_node.get_meta("desiri_water")
+	var far := INF # metres from the cart to the nearest water: on dry ground it is no mirror's business
+	for box: AABB in map_node.get_meta("desiri_wet"):
+		var to := Vector2(maxf(maxf(box.position.x - at.x, at.x - box.end.x), 0), maxf(maxf(box.position.z - at.z, at.z - box.end.z), 0))
+		far = minf(far, to.length())
+	water.set_shader_parameter("cart_pos", at + Vector3(0, 1.4, 0))
+	water.set_shader_parameter("cart_on", 1.0 - smoothstep(1.0, 4.0, far))
 
 
 static func _water(map_data: Variant) -> ShaderMaterial:
 	var feet: Array[Rect2] = []
 	for item: Dictionary in map_data.solid_items():
 		var b: AABB = item.box
-		if item.kind != "blocker" and item.kind != "floor" and b.position.y < 0.05 and b.end.y > 0.05:
+		if item.kind != "floor" and b.position.y < 0.05 and b.end.y > 0.05:
 			feet.append(Rect2(b.position.x, b.position.z, b.size.x, b.size.z))
 	var bounds: AABB = map_data.BOUNDS
 	var water := DesiriLook.water(Rect2(bounds.position.x - 4, bounds.position.z - 4, bounds.size.x + 8, bounds.size.z + 8), feet)

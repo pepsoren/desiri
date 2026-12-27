@@ -23,7 +23,7 @@ var HEROES: Array = Built.all().map(func(h: RefCounted) -> String: return h.key)
 
 
 func _init() -> void:
-	parts = ["data", "plain", "waits", "salt", "crowbar", "dye", "hobnails", "coat", "mending", "pack", "battery",
+	parts = ["data", "plain", "waits", "salt", "crowbar", "damage", "armour", "steal", "stew", "mending", "weapons", "hobnails", "pack", "battery",
 			"sunday", "ines", "koshen", "merjensy", "morra", "plan", "again", "pay", "buying", "bots", "flow", "sets", "secret"]
 
 
@@ -35,11 +35,44 @@ func hero(key: String, crew := 0, at := YARD, look := Vector3.INF) -> Player:
 
 ## They own these items, {key: level}, at once.
 func own(p: Player, what: Dictionary) -> void:
-	var items := PackedByteArray([0, 0, 0, 0])
+	p.kit.mods.own(slots(what), p.kit.mods.cards)
+
+
+## Six slots holding {key: level}.
+func slots(what: Dictionary) -> PackedByteArray:
+	var items := Items.none()
+	var at := 0
 	for key: String in what:
-		var at := Items.find(key)
-		items[at[0]] = Items.code(at[1], what[key])
-	p.kit.mods.own(items, p.kit.mods.cards)
+		items[at] = Items.code(Items.find(key), what[key])
+		at += 1
+	return items
+
+
+func item_of(owned: int) -> String:
+	return Items.item(owned).get("key", "")
+
+
+## Holds the trigger against somebody who is made whole every tick: [ticks since, damage] of every hit.
+func swings(key: String, what: Dictionary, away: float, ticks: int) -> Array:
+	fresh()
+	var p := hero(key, 0, YARD + Vector3(0, 0, away))
+	var q := hero("sunday", 1, YARD)
+	own(p, what)
+	run(75 if key == "morra" else 10)
+	var out := []
+	var from := tick
+	var note := func(by: int, who: int, amount: float) -> void:
+		if by == p.id and who == q.id:
+			out.append([tick - from, amount])
+	Session.server.harmed.connect(note)
+	aims[p.id] = YARD + Vector3(0, 1.0, 0)
+	keys[p.id] = Command.FIRE
+	for i in ticks:
+		set_health(q, q.max_health())
+		run(1)
+	keys[p.id] = 0
+	Session.server.harmed.disconnect(note)
+	return out
 
 
 ## They play these cards, {key: points}.
@@ -90,16 +123,18 @@ func pace(p: Player, before := Callable()) -> float:
 func _data() -> void:
 	var keys_seen := {}
 	var ok := true
-	for category in Items.ALL.size():
-		ok = ok and Items.ALL[category].size() >= 2 and Items.ALL[category].size() <= 3
-		for kind: int in Items.ALL[category].size():
-			var it: Dictionary = Items.ALL[category][kind]
-			ok = ok and it.steps.size() == 3 and it.steps[0] < it.steps[1] and it.steps[1] < it.steps[2] and not keys_seen.has(it.key)
-			keys_seen[it.key] = true
-			for level in range(1, 4):
-				var code := Items.code(kind, level)
-				ok = ok and Items.kind_of(code) == kind and Items.level_of(code) == level and Items.price(category, kind, level) == it.price * level and code <= 9
-	check(ok and keys_seen.size() == 11, "11 items in four categories, three levels each, prices once, twice and three times")
+	for index in Items.ALL.size():
+		var it: Dictionary = Items.ALL[index]
+		ok = ok and it.steps.size() == 3 and it.steps[0] < it.steps[1] and it.steps[1] < it.steps[2] and not keys_seen.has(it.key)
+		ok = ok and it.title.split(" ").size() <= 2 and it.text.length() <= 50
+		keys_seen[it.key] = true
+		for level in range(1, 4):
+			var code := Items.code(index, level)
+			ok = ok and Items.index_of(code) == index and Items.level_of(code) == level and Items.price(index, level) == it.price * level and code <= 255
+		ok = ok and Items.worth(Items.code(index, 3)) == it.price * 6 and Items.find(it.key) == index
+	check(ok and keys_seen.size() == 20 and Items.ALL.size() == Items.HEADINGS.size() * Items.SHELF,
+			"20 items, five under each of four headings, three levels each, prices once, twice and three times")
+	check(Items.item(0).is_empty() and Items.item(255).is_empty() and Items.find("dye") < 0, "nothing is nothing, and so is a byte that means no item")
 	ok = true
 	for key: String in HEROES:
 		var names := {}
@@ -116,7 +151,8 @@ func _data() -> void:
 	check(not Cards.legal("ines", PackedByteArray([2, 2, 2, 2, 2, 2, 0, 0])), "six cards are too many")
 	check(not Cards.legal("ines", PackedByteArray([5, 4, 3, 0, 0, 0, 0, 0])), "five points on one card are too many")
 	check(not Cards.legal("ines", PackedByteArray([4, 4])) and not Cards.legal("nobody", PackedByteArray(NONE)), "nor a short list or a hero who is not there")
-	check(Items.number(Items.ALL[0][0], 2) == "30%" and Items.number(Items.ALL[0][2], 2) == "1.5 s", "levels read 30%, 1.5 s")
+	var says := func(key: String) -> String: return Items.number(Items.ALL[Items.find(key)], 2)
+	check(says.call("salt") == "-30%" and says.call("stew") == "+24" and says.call("thermos") == "8/s" and says.call("hose") == "14%", "levels read -30%, +24, 8/s, 14%")
 	check(Cards.says(Cards.list("sunday")[0], 3) == "Ring holds 0.3 s longer", "and a card: " + Cards.says(Cards.list("sunday")[0], 3))
 
 
@@ -126,7 +162,9 @@ func _plain() -> void:
 		fresh()
 		var p := hero(key)
 		var m: Mods = p.kit.mods
-		var same := not m.any() and m.run(p.kit) == 1.0 and m.healed(tick) == 1.0 and m.blast() == 1.0 and m.regen() == 1.0 \
+		var same := not m.any() and m.run(p.kit) == 1.0 and m.healed(tick) == 1.0 and m.hurts(true, tick) == 1.0 and m.hurts(false, tick) == 1.0 \
+				and m.taken(true, true) == 1.0 and m.taken(false, true) == 1.0 and m.steals(true) == 0.0 and m.steals(false) == 0.0 and m.haste() == 0.0 \
+				and m.stew() == 0 and m.warmth() == 0.0 and p.max_health() == p.hero.health and p.kit.rate() == 1.0 \
 				and m.against_things() == 1.0 and m.charge_full(p.hero) == p.hero.charge and m.held_for(77) == 77 and m.sturdy() == 0
 		for slot: int in p.hero.used:
 			var a: Ability = p.hero.abilities[slot]
@@ -160,7 +198,7 @@ func _waits() -> void:
 			for slot: int in p.hero.used:
 				var a: Ability = p.hero.abilities[slot]
 				if a.wait >= 120:
-					var want := roundi(a.wait * (1.0 - [0.03, 0.06, 0.09][level - 1]))
+					var want := roundi(a.wait * (1.0 - [0.04, 0.08, 0.12][level - 1]))
 					var got := waited(p, slot)
 					if got != want:
 						bad.append(["watch", key, slot, level, got, want])
@@ -224,19 +262,216 @@ func _crowbar() -> void:
 		run(1)
 
 
-func _dye() -> void:
+func _damage() -> void:
+	fresh()
+	var p := someone(0, YARD)
+	var q := someone(1, YARD + Vector3(0, 0, -9))
+	run(2)
+	var does := func(weapon: bool, amount := 100) -> float:
+		set_health(q, q.max_health())
+		return Session.server.damage(q, amount, p.id, false, weapon)
 	for level in [1, 2, 3]:
+		own(p, {"whetstone": level})
+		check(near(does.call(true), 100 + 6 * level, 0.01) and near(does.call(false), 100, 0.01), "Whetstone %d: +%d%% with the weapon, nothing with an ability" % [level, 6 * level])
+		own(p, {"fuse": level})
+		check(near(does.call(false), 100 + 6 * level, 0.01) and near(does.call(true), 100, 0.01), "Fuse %d: +%d%% with an ability, nothing with the weapon" % [level, 6 * level])
+	own(p, {"chalk": 3})
+	check(near(does.call(true), 100, 0.01), "Chalk does nothing before a takedown")
+	set_health(q, 200)
+	Session.server.damage(q, 999, p.id)
+	check(not q.alive, "(down)")
+	q.alive = true
+	run(1)
+	check(near(does.call(true), 115, 0.01) and near(does.call(false), 115, 0.01), "after one it hurts 15%% more (%.1f)" % does.call(true))
+	run(362)
+	check(near(does.call(true), 100, 0.01), "and 6 s later no more")
+	own(p, {"matches": 3})
+	p.kit.mods.came_out(tick)
+	check(near(does.call(true), 118, 0.01), "Matches: 18% for 6 s out of a room")
+	run(362)
+	check(near(does.call(true), 100, 0.01), "and then no more")
+	own(p, {"whetstone": 3, "chalk": 3, "matches": 3})
+	p.kit.mods.came_out(tick)
+	p.kit.mods.took_down(tick)
+	check(near(does.call(true), 119, 0.01), "all of them together stop at +19%% (%.1f)" % does.call(true))
+	var s := hero("sella", 1, YARD + Vector3(3, 0, -9))
+	own(p, {"whetstone": 3})
+	run(2)
+	check(near(Session.server.damage(s, 175, p.id, false, true), 179, 0.01) and s.alive, "no item makes one hit of what was two: 175 on 180 health takes 179")
+	set_health(s, 180)
+	Session.server.damage(s, 180, p.id, false, true)
+	check(not s.alive, "and a hit that was one stays one")
+	own(q, {"whetstone": 3})
+	set_health(p, 200)
+	check(near(Session.server.damage(p, 100, p.id, false, true), 100, 0.01), "nobody sharpens what they do to themselves")
+
+
+func _armour() -> void:
+	fresh()
+	var foe := someone(1, YARD + Vector3(0, 0, 9))
+	var p := someone(0, YARD)
+	run(1)
+	var does := func(weapon: bool, at := 200.0) -> float:
+		set_health(p, at)
+		return Session.server.damage(p, 50, foe.id, false, weapon)
+	for level in [1, 2, 3]:
+		own(p, {"plate": level})
+		check(near(does.call(true), 50 * (1.0 - 0.05 * level), 0.01) and near(does.call(false), 50, 0.01), "Tin plate %d: a shot does %.1f of 50, an ability all of it" % [level, does.call(true)])
+		own(p, {"coat": level})
+		check(near(does.call(false), 50 * (1.0 - 0.06 * level), 0.01) and near(does.call(true), 50, 0.01), "Thick coat %d: an ability does %.1f of 50, a shot all of it" % [level, does.call(false)])
+		own(p, {"tourniquet": level})
+		check(near(does.call(true, 69.0), 50, 0.01) and near(does.call(true, 68.0), 50 * (1.0 - 0.1 * level), 0.01) and near(does.call(false, 60.0), 50 * (1.0 - 0.1 * level), 0.01),
+				"Tourniquet %d: %d%% less at and below 68 of 200, not at 69" % [level, 10 * level])
+	own(p, {"plate": 3, "tourniquet": 3})
+	check(near(does.call(true, 40.0), 35, 0.01), "together never more than 30%% off (%.1f of 50)" % does.call(true, 40.0))
+	# what counts as an ability, from the real things
+	fresh()
+	var m := hero("merjensy", 1, YARD + Vector3(0, 0, 6))
+	var q := someone(0, YARD + Vector3(0, 0, 2))
+	own(q, {"coat": 3})
+	aims[m.id] = YARD + Vector3(0, 0, 2.6)
+	tap(m, Command.ABILITY_2)
+	run(40)
+	aims[m.id] = Session.things.all[0].pos + Vector3(0, 0.35, 0)
+	tap(m, Command.ABILITY_1)
+	run(60)
+	check(near(200 - hp(q), 90 * 0.82, 0.01), "an Overload is one (%.1f of 90)" % (200 - hp(q)))
+	fresh()
+	var k := hero("koshen", 1, YARD + Vector3(0, 0, 12))
+	q = someone(0, YARD)
+	own(q, {"coat": 3})
+	full(k)
+	aims[k.id] = YARD
+	tap(k, Command.ULTIMATE)
+	run(125)
+	check(near(200 - hp(q), 100 * 0.82, 0.01), "a Cave-in too (%.1f of 100)" % (200 - hp(q)))
+
+
+func _steal() -> void:
+	fresh()
+	var p := someone(0, YARD)
+	var q := someone(1, YARD + Vector3(0, 0, -9))
+	var r := someone(1, YARD + Vector3(3, 0, -9))
+	run(2)
+	var back := func(weapon: bool, victim: Player, amount: int, area := false) -> float:
+		set_health(p, 50)
+		Session.server.damage(victim, amount, p.id, area, weapon)
+		return hp(p) - 50
+	for level in [1, 2, 3]:
+		var share: float = [0.08, 0.14, 0.2][level - 1]
+		own(p, {"hose": level})
+		set_health(q, 200)
+		check(near(back.call(true, q, 100), 100 * share, 0.01) and near(back.call(false, q, 50), 0, 0.01), "Hose %d: %.0f back from 100 with the weapon, nothing from an ability" % [level, 100 * share])
+		own(p, {"cup": level})
+		set_health(q, 200)
+		check(near(back.call(false, q, 100), 100 * share, 0.01) and near(back.call(true, q, 50), 0, 0.01), "Tin cup %d: the same for abilities only" % level)
+	own(p, {"hose": 3, "cup": 3})
+	set_health(q, 10)
+	check(near(back.call(true, q, 100), 2, 0.01), "only health that was there: 2 from somebody at 10")
+	q.alive = true
+	set_health(q, 200)
+	set_health(r, 200)
+	run(1)
+	set_health(p, 50)
+	Session.server.damage(q, 60, p.id, true, false)
+	var first := hp(p) - 50
+	Session.server.damage(r, 60, p.id, true, false)
+	var second := hp(p) - 50 - first
+	check(near(first, 12, 0.01) and near(second, 4, 0.01), "a blast that reaches two: %.0f from the first, a third of that from the second" % first)
+	run(1)
+	set_health(q, 200)
+	check(near(back.call(false, q, 60, true), 12, 0.01), "and the next blast starts afresh")
+	p.kit.mods.salted(45, tick)
+	set_health(q, 200)
+	check(near(back.call(true, q, 100), 20 * 0.55, 0.01), "Salt cuts it like any healing (%.1f)" % (hp(p) - 50))
+	p.kit.mods.forget()
+	set_health(q, 200)
+	set_health(p, 200)
+	Session.server.damage(q, 100, p.id, false, true)
+	check(hp(p) == 200, "never past full")
+	# not from things, and not from a shield
+	var s := hero("sunday", 1, YARD + Vector3(6, 0, -9))
+	var bell = Session.things.add(s, Kit.TWO, YARD + Vector3(6, 0, -5), tick, tick + 1, tick + 300, 300)
+	run(2)
+	set_health(p, 50)
+	Session.server.hurt_thing(bell, 100, p)
+	check(hp(p) == 50 and bell.health < 300, "nothing from a bell")
+
+
+func _stew() -> void:
+	fresh()
+	var p := someone(0, YARD)
+	run(3)
+	for level in [1, 2, 3]:
+		own(p, {})
+		run(1)
+		set_health(p, 200)
+		own(p, {"stew": level})
+		run(1)
+		check(p.max_health() == 200 + 12 * level and near(hp(p), 200 + 12 * level, 0.01), "Stew %d: %d health, and it comes filled" % [level, p.max_health()])
+	set_health(p, 100)
+	own(p, {})
+	run(1)
+	check(near(hp(p), 64, 0.01), "sold, it takes its 36 with it")
+	own(p, {"stew": 3})
+	run(1)
+	check(near(hp(p), 100, 0.01), "and buying it again gives back what it took, no more")
+	set_health(p, 10)
+	own(p, {})
+	run(1)
+	check(near(hp(p), 1, 0.01) and p.alive, "selling it never kills")
+	own(p, {"stew": 3})
+	Session.server.damage(p, 999)
+	run(1)
+	Session.server.respawn(p)
+	check(near(hp(p), 236, 0.01) and p.health == 236, "back from the dead it is full, Stew and all")
+	Session.server.heal(p, 100)
+	check(near(hp(p), 236, 0.01), "healing stops at full")
+	for key: String in HEROES:
+		var h: RefCounted = Built.all()[Heroes.find(key)]
+		check(ceili((h.health + 36) / float(h.health_step)) <= 255, "%s with Stew still fits the health byte" % key)
+
+
+func _mending() -> void:
+	var gets := func(mine: Dictionary, theirs: Dictionary) -> float:
 		fresh()
-		var p := someone(0, YARD)
-		var q := someone(1, YARD + Vector3(0, 0, -9))
-		own(p, {"dye": level})
-		run(2)
-		Session.server.damage(q, 5, p.id)
-		var ticks := 0
-		while Session.reveals.shows(0, q.slot) and ticks < 300:
+		var m := hero("merjensy", 0)
+		var p := someone(0, YARD + Vector3(1, 0, 0))
+		own(p, mine)
+		own(m, theirs)
+		run(1)
+		set_health(p, 50)
+		for i in 60:
+			Session.server.healing.offer(p, 20.0, m)
 			run(1)
-			ticks += 1
-		check(near(ticks, [60, 90, 120][level - 1], 2) and not Session.reveals.shows(1, p.slot), "Dye %d: their crew is shown who was hit for %.1f s" % [level, ticks / 60.0])
+		return hp(p) - 50
+	for level in [1, 2, 3]:
+		var got: float = gets.call({"bandage": level}, {})
+		check(near(got, 20 * (1.0 + 0.1 * level), 0.05), "Bandage %d: a lamp's 20 a second are %.1f" % [level, got])
+		got = gets.call({}, {"ladle": level})
+		check(near(got, 20 * (1.0 + 0.06 * level), 0.05), "Ladle %d: the healer's 20 a second are %.1f" % [level, got])
+	var both: float = gets.call({"bandage": 3}, {"ladle": 3})
+	check(near(both, 28, 0.05), "the two together stop at +40%% (%.1f of 20)" % both)
+
+
+## Every hero's weapon counts as a weapon, and attack speed quickens every one of them without touching the
+## first blow.
+func _weapons() -> void:
+	var many := {"sunday": 4, "ines": 4, "koshen": 4, "merjensy": 20, "morra": 4, "moda": 16, "reva": 6, "azza": 4, "sella": 4}
+	for key: String in HEROES:
+		var away: float = 12.0 if key == "reva" else 2.5
+		var plain := swings(key, {}, away, 420)
+		var sharp := swings(key, {"whetstone": 3}, away, 200)
+		check(not plain.is_empty() and not sharp.is_empty() and near(sharp[0][1], plain[0][1] * 1.18, 0.01),
+				"%s: the weapon hits for %.1f, with Whetstone for %.1f" % [key, plain[0][1] if plain else -1.0, sharp[0][1] if sharp else -1.0])
+		var quick := swings(key, {"oil": 3}, away, 420)
+		var n: int = many[key]
+		if plain.size() <= n or quick.size() <= n:
+			check(false, "%s: only %d and %d hits" % [key, plain.size(), quick.size()])
+			continue
+		var share: float = float(quick[n][0] - quick[0][0]) / (plain[n][0] - plain[0][0])
+		check(quick[0][0] == plain[0][0] and near(share, 1.0 / 1.21, 0.03),
+				"%s: Oil can 3 leaves the first blow at tick %d and does %d in %.0f%% of the time" % [key, quick[0][0], n, share * 100])
 
 
 func _hobnails() -> void:
@@ -258,80 +493,6 @@ func _hobnails() -> void:
 		check(near(ratio, 1.0 - 0.12 * level, 0.01) and held[0] < held[1], "Hobnails %d: a Toll lasts %d ticks less, a hold of 2.5 s only %.2f s" % [level, held[1] - held[0], 2.5 * ratio])
 
 
-func _coat() -> void:
-	for level in [1, 2, 3]:
-		fresh()
-		var foe := someone(1, YARD + Vector3(0, 0, 9))
-		var p := someone(0, YARD)
-		own(p, {"coat": level})
-		run(1)
-		Session.server.damage(p, 100, foe.id, true)
-		var burst := 200 - hp(p)
-		set_health(p, 200)
-		Session.server.damage(p, 100, foe.id)
-		check(near(burst, 100 - 5 * level, 0.01) and near(200 - hp(p), 100, 0.01), "Thick coat %d: a burst of 100 does %.0f, a shot of 100 does 100" % [level, burst])
-	# what counts as a burst or an ultimate, from the real things
-	fresh()
-	var m := hero("merjensy", 1, YARD + Vector3(0, 0, 6))
-	var q := someone(0, YARD + Vector3(0, 0, 2))
-	own(q, {"coat": 3})
-	aims[m.id] = YARD + Vector3(0, 0, 2.6)
-	tap(m, Command.ABILITY_2)
-	run(40)
-	aims[m.id] = Session.things.all[0].pos + Vector3(0, 0.35, 0)
-	tap(m, Command.ABILITY_1)
-	run(60)
-	check(near(200 - hp(q), 90 * 0.85, 0.01), "an Overload is one (%.1f of 90)" % (200 - hp(q)))
-	fresh()
-	var k := hero("koshen", 1, YARD + Vector3(0, 0, 12))
-	q = someone(0, YARD)
-	own(q, {"coat": 3})
-	full(k)
-	aims[k.id] = YARD
-	tap(k, Command.ULTIMATE)
-	run(125)
-	check(near(200 - hp(q), 100 * 0.85, 0.01), "a Cave-in too (%.1f of 100)" % (200 - hp(q)))
-
-
-func _mending() -> void:
-	for level in [1, 2, 3]:
-		fresh()
-		var m := hero("merjensy", 0)
-		var p := someone(0, YARD + Vector3(1, 0, 0))
-		own(p, {"bandage": level})
-		run(1)
-		set_health(p, 50)
-		for i in 60:
-			Session.server.healing.offer(p, 20.0, m)
-			run(1)
-		check(near(hp(p) - 50, 20 * (1.0 + 0.1 * level), 0.05), "Bandage %d: a lamp's 20 a second are %.1f" % [level, hp(p) - 50])
-	for level in [1, 2, 3]:
-		fresh()
-		var p := someone(0, YARD)
-		var mate := someone(0, YARD + Vector3(2, 0, 0))
-		var late := someone(0, YARD + Vector3(4, 0, 0))
-		var foe := someone(1, YARD + Vector3(0, 0, -9))
-		for q: Player in [p, mate, late]:
-			own(q, {"flask": level})
-			set_health(q, 50)
-		Session.server.damage(foe, 10, late.id)
-		run(365)
-		for q: Player in [p, mate, late]:
-			set_health(q, 50)
-		Session.server.damage(foe, 10, mate.id)
-		Session.server.damage(foe, 300, p.id)
-		check(hp(p) == 50 + 10 * level and hp(mate) == 50 + 10 * level and hp(late) == 50, "Flask %d: %d health for the kill and for a part in it, none for a hit six seconds old" % [level, 10 * level])
-	for level in [1, 2, 3]:
-		fresh()
-		var p := someone(0, YARD)
-		own(p, {"rations": level})
-		run(300)
-		set_health(p, 50)
-		Session.server._seats[p.id].hurt_at = tick - 300
-		run(60)
-		check(near(hp(p) - 50, 30 * (1.0 + 0.15 * level), 0.05), "Rations %d: %.1f health a second out of a fight" % [level, hp(p) - 50])
-
-
 func _pack() -> void:
 	for level in [0, 1, 2, 3]:
 		fresh()
@@ -345,7 +506,7 @@ func _pack() -> void:
 		while not p.grounded:
 			run(1)
 		var far := from.distance_to(p.global_position)
-		check(near(v, 7.0 * (1.0 + 0.015 * level), 0.02) and far < 6.8, "Light pack %d: %.2f m/s, and a jump still carries %.2f m" % [level, v, far])
+		check(near(v, 7.0 * (1.0 + 0.02 * level), 0.02) and far < 6.8, "Light pack %d: %.2f m/s, and a jump still carries %.2f m" % [level, v, far])
 
 
 func _battery() -> void:
@@ -354,7 +515,7 @@ func _battery() -> void:
 		var s := hero("sunday")
 		own(s, {"battery": level})
 		s.kit.charging = true
-		var want := roundi(9000 * (1.0 - [0.04, 0.07, 0.1][level - 1]))
+		var want := roundi(9000 * (1.0 - [0.05, 0.1, 0.15][level - 1]))
 		s.kit.charge = want - 5
 		run(4)
 		var early := s.kit.can_use(Kit.ULTIMATE)
@@ -766,7 +927,7 @@ func _morra() -> void:
 func _plan() -> void:
 	var p := hero("sunday")
 	run(3)
-	var items := PackedByteArray([0, 0, 0, 3])
+	var items := slots({"pack": 3})
 	p.kit.mods.plan(tick + 12, items, PackedByteArray([1, 0, 0, 4, 2, 2, 3, 0]))
 	run(11)
 	var before := p.kit.mods.any()
@@ -775,7 +936,7 @@ func _plan() -> void:
 	var bytes: PackedByteArray = p.kit.save()
 	var q := hero("sunday", 0, YARD + Vector3(3, 0, 0))
 	q.kit.load_state(bytes)
-	check(q.kit.mods.items == items and q.kit.mods.cards == p.kit.mods.cards and q.kit.save() == bytes and q.kit.mods.item("pack") == 4.5, "it travels with the state, and comes out the same")
+	check(q.kit.mods.items == items and q.kit.mods.cards == p.kit.mods.cards and q.kit.save() == bytes and q.kit.mods.item("pack") == 6.0, "it travels with the state, and comes out the same")
 	p.kit.status[Kit.SLOW] = 9
 	p.kit.under = 3
 	p.kit.under_to = YARD
@@ -792,9 +953,9 @@ func _plan() -> void:
 	Session.set_hero(p, Heroes.find("ines"))
 	check(p.kit.mods.items == items and p.kit.mods.cards == PackedByteArray(NONE), "another hero keeps the items, not the last one's cards")
 	p.alive = false
-	p.kit.mods.plan(tick + 1, PackedByteArray([3, 0, 0, 3]), PackedByteArray(NONE))
+	p.kit.mods.plan(tick + 1, PackedByteArray([3, 0, 0, 0, 0, 3]), PackedByteArray(NONE))
 	run(2)
-	check(p.kit.mods.items[0] == 3, "it reaches the dead too")
+	check(p.kit.mods.items[5] == 3, "it reaches the dead too")
 	p.alive = true
 
 
@@ -810,8 +971,8 @@ func _again() -> void:
 			for i in 3:
 				Shots.add_mark(Session.server, p, tick - i, YARD + Vector3(i - 1, 1.4, -2))
 		p.ammo = 3 if key == "ines" else p.ammo
-		var watch := PackedByteArray([0, Items.code(0, 2), 0, Items.code(1, 2)])
-		var pack := PackedByteArray([0, Items.code(0, 2), 0, Items.code(0, 3)])
+		var watch := slots({"watch": 2, "pack": 2})
+		var pack := slots({"watch": 2, "pack": 3, "oil": 3, "stew": 1})
 		p.kit.mods.plan(tick + 40, watch, p.kit.mods.cards)
 		p.kit.mods.plan(tick + 90, pack, p.kit.mods.cards)
 		p.safe_until = 0
@@ -831,6 +992,8 @@ func _again() -> void:
 				c.buttons |= Command.JUMP
 			if i == 100:
 				c.buttons |= Command.RELOAD
+			if i >= 104:
+				c.buttons |= Command.FIRE
 			states.append(p.save())
 			commands.append(c)
 			if i == 80:
@@ -838,6 +1001,7 @@ func _again() -> void:
 				states[-1] = p.save()
 			p.step(c)
 		var end := p.save()
+		var held: PackedByteArray = p.kit.save()
 		var worst := 0.0
 		var same := 0
 		for from in range(0, states.size()):
@@ -850,7 +1014,7 @@ func _again() -> void:
 					p.kit.affect(Kit.SLOW, 60, 50)
 				p.step(commands[i])
 			worst = maxf(worst, (end[0] as Vector3).distance_to(p.global_position))
-			same += int(p.save()[8] == end[8] and p.save()[3] == end[3] and p.save()[5] == end[5])
+			same += int(p.save()[8] == end[8] and p.save()[3] == end[3] and p.save()[5] == end[5] and p.kit.save() == held)
 		check(worst < 0.003 and same == 90 and p.kit.mods.items == pack, "%s, with two things bought on the way, ends the same from any moment (%.2f cm off at worst, %d of 90)" % [key, worst * 100, same])
 
 
@@ -862,7 +1026,9 @@ func _some(key: String) -> Dictionary:
 			"merjensy": {"spare_parts": 4, "long_throw": 3, "quick_overload": 3, "long_watch": 1, "thick_glass": 1},
 			"morra": {"quick_stake": 4, "long_ride": 4, "quick_ride": 2, "strong_cloth": 1, "fast_kite": 1},
 			"moda": {"quick_shell": 4, "quick_wall": 4, "long_wall": 2, "cold_barrels": 1, "quick_vent": 1},
-			"reva": {"quick_dash": 4, "clean_catch": 3, "quick_rush": 3, "long_rush": 1, "fast_blade": 1}}[key]
+			"reva": {"quick_dash": 4, "clean_catch": 3, "quick_rush": 3, "long_rush": 1, "fast_blade": 1},
+			"azza": {"quick_frost": 4, "quick_drain": 4, "long_frost": 2, "wide_frost": 1, "far_fire": 1},
+			"sella": {"quick_harvest": 4, "quick_cap": 4, "quick_fill": 2, "long_float": 1, "far_lob": 1}}[key]
 
 
 # ---- the shop's rules
@@ -882,50 +1048,88 @@ func _pay() -> void:
 	var mean: float = (r.purses[1].earned + r.purses[2].earned) / 2.0
 	check(near(r.purses[3].scrap, Rules.START + mean, 0.01), "who comes in the middle starts with what the others earned on average")
 	r.new_match()
-	check(r.purses.values().all(func(p: Rules.Purse) -> bool: return p.scrap == Rules.START and p.items == PackedByteArray([0, 0, 0, 0])), "a new match starts from nothing")
+	check(r.purses.values().all(func(p: Rules.Purse) -> bool: return p.scrap == Rules.START and p.items == Items.none()), "a new match starts from nothing")
 
 
 func _buying() -> void:
 	var r := Rules.new()
 	r.add(1, 0, false)
 	var p: Rules.Purse = r.purses[1]
+	var salt := Items.find("salt")
+	var stew := Items.find("stew")
 	p.scrap = 1000
-	check(r.next_price(1, 0, 0) == 300 and r.buy(1, 0, 0) and p.scrap == 700, "Salt for 300")
-	check(not r.buy(1, 0, 1) and p.scrap == 700, "no second thing in the same category")
-	check(r.next_price(1, 0, 0) == 600 and r.buy(1, 0, 0) and p.scrap == 100 and Items.level_of(p.items[0]) == 2, "its second level for twice that")
-	check(not r.buy(1, 0, 0) and not r.buy(1, 1, 0) and p.scrap == 100, "nothing without the scrap for it")
+	check(r.next_price(1, salt) == 300 and r.buy(1, salt) and p.scrap == 700, "Salt for 300")
+	check(r.next_price(1, salt) == 600 and r.buy(1, salt) and p.scrap == 100 and Items.level_of(p.items[0]) == 2 and p.items[1] == 0,
+			"its second level for twice that, in the same slot: nothing is owned twice")
+	check(not r.buy(1, salt) and not r.buy(1, stew) and p.scrap == 100, "nothing without the scrap for it")
 	check(r.undo(1) and p.scrap == 700 and Items.level_of(p.items[0]) == 1 and r.undo(1) and p.scrap == 1000 and p.items[0] == 0 and not r.undo(1), "undo gives it all back, step by step")
-	r.buy(1, 3, 1)
+	p.scrap = 1000
+	r.buy(1, stew)
+	check(r.refund(1, 0) == 300 and r.sell(1, 0) and p.scrap == 1000 and p.items[0] == 0, "sold on the same visit it comes back whole")
+	check(r.undo(1) and p.scrap == 700 and item_of(p.items[0]) == "stew", "and the sale can be taken back")
 	r.leave(1)
-	check(not r.undo(1) and p.items[3] == Items.code(1, 1), "but not after leaving the shop")
-	p.scrap = 9999
-	r.buy(1, 3, 1)
-	r.buy(1, 3, 1)
-	check(not r.buy(1, 3, 1) and p.items[3] == Items.code(1, 3) and near(p.scrap, 9999 - 700 - 1050, 0.1), "three levels and no more")
+	check(not r.undo(1) and item_of(p.items[0]) == "stew", "not after leaving the shop")
+	check(r.refund(1, 0) == 225, "after that it sells for three quarters")
+	p.scrap = 5000
+	r.buy(1, stew)
+	check(r.refund(1, 0) == 225 + 600, "three quarters of the old level and all of the new one")
+	check(r.sell(1, 0) and p.scrap == 5000 - 600 + 825, "(sold)")
+	check(r.undo(1) and r.undo(1) and p.scrap == 5000 and Items.level_of(p.items[0]) == 1 and not r.undo(1), "both taken back, to the scrap exactly")
+	r.sell(1, 0)
+	r.buy(1, stew)
+	r.sell(1, 0)
+	check(p.scrap == 5225 and p.items[0] == 0, "sell, buy again, sell: no more than one sale's worth (%d)" % p.scrap)
+	r.leave(1)
+	p.scrap = 99999
+	for key: String in ["salt", "stew", "coat", "plate", "pack", "oil"]:
+		r.buy(1, Items.find(key))
+	check(Array(p.items).count(0) == 0, "six slots, any mix")
+	check(not r.buy(1, Items.find("hose")) and r.next_price(1, Items.find("hose")) == 0, "no seventh thing")
+	check(r.buy(1, salt) and Items.level_of(p.items[0]) == 2, "but what is owned still goes up")
+	check(r.buy(1, salt) and not r.buy(1, salt) and Items.level_of(p.items[0]) == 3, "three levels and no more")
+	var had := p.scrap
+	r.sell(1, 2)
+	check(r.buy(1, Items.find("hose")) and item_of(p.items[2]) == "hose" and p.scrap == had + 300 - 350, "a sold slot takes the next thing")
 	var bad := 0
-	for at: Array in [[-1, 0], [4, 0], [0, 3], [1, 2], [0, -1], [99999, 99999]]:
-		bad += int(r.buy(1, at[0], at[1]))
-	check(bad == 0 and not r.buy(77, 0, 0), "nothing that does not exist, and nobody who does not")
+	for at: int in [-1, 20, 99999, -99999]:
+		bad += int(r.buy(1, at))
+	for slot: int in [-1, 6, 99999, -99999]:
+		bad += int(r.sell(1, slot))
+	check(bad == 0 and not r.buy(77, 0) and not r.sell(77, 0), "nothing that does not exist, and nobody who does not")
 
 
 func _bots() -> void:
+	var foes := ["sunday", "merjensy", "ines", "azza", "koshen"]
 	for key: String in HEROES:
+		var known: bool = Rules.BUILDS.has(key) and Rules.BUILDS[key].all(func(w: String) -> bool: return w == "armour" or Items.find(w) >= 0)
 		var r := Rules.new()
 		r.add(1, 0, true)
 		r.purses[1].scrap = 100000
-		r.bot_buys(1, key, true)
-		var levels := 0
+		r.bot_buys(1, key, foes)
+		var names := {}
 		for has in r.purses[1].items:
-			levels += Items.level_of(has)
-		check(levels == 12 and r.wish(1, key, true).is_empty(), "a bot playing %s ends with a full set" % key)
+			names[item_of(has)] = Items.level_of(has)
+		check(known and r.wish(1, key, foes) < 0 and not names.has("") and names.size() == 6 and names.values().all(func(n: int) -> bool: return n >= 1 and n <= 3),
+				"a bot playing %s knows its build and ends with six different things: %s" % [key, names])
 	var r := Rules.new()
 	r.add(1, 0, true)
-	r.bot_buys(1, "ines", false)
-	check(Items.item(0, r.purses[1].items[0]).key == "crowbar", "no Salt where nobody heals")
-	r.bot_buys(1, "ines", true)
-	r.purses[1].scrap = 5000
-	r.bot_buys(1, "ines", true)
-	check(Items.item(0, r.purses[1].items[0]).key == "crowbar", "and it goes on with what it chose")
+	r.purses[1].scrap = 100000
+	r.bot_buys(1, "ines", ["sunday", "ines"])
+	check(Items.slot_of(r.purses[1].items, Items.find("salt")) < 0, "no Salt where nobody heals")
+	r = Rules.new()
+	r.add(1, 0, true)
+	r.purses[1].scrap = 100000
+	r.bot_buys(1, "ines", ["merjensy", "ines", "moda"])
+	check(Items.slot_of(r.purses[1].items, Items.find("salt")) >= 0, "Salt against a healer")
+	check(Rules.armour(["sunday", "ines", "azza"]) == "plate" and Rules.armour(["sella", "azza", "ines"]) == "coat", "a plate against weapons, a coat against abilities")
+	# full, and the healers are gone: once play is on, the Salt is sold for something that works
+	var p: Rules.Purse = r.purses[1]
+	p.items = slots({"salt": 1, "whetstone": 3, "pack": 3, "oil": 3, "chalk": 3, "plate": 3})
+	p.scrap = 100000
+	r.bot_buys(1, "ines", ["sunday", "ines"], false)
+	check(Items.slot_of(p.items, Items.find("salt")) >= 0, "not while heroes are still being picked")
+	r.bot_buys(1, "ines", ["sunday", "ines"], true)
+	check(Items.slot_of(p.items, Items.find("salt")) < 0 and Items.slot_of(p.items, Items.find("hose")) >= 0, "then it goes, and a Hose takes its slot")
 
 
 ## The node in a running game.
@@ -936,7 +1140,9 @@ func _flow() -> void:
 	var shop: Node = game.shop
 	var purse: Rules.Purse = shop.rules.purses[a.id]
 	check(game.rules.phase == RoundRules.Phase.VOTE and shop.may_buy(a, game.rules.phase) and is_equal_approx(purse.scrap, Rules.START), "the shop is open during the vote, and nobody earns yet")
-	shop._buy_for(a, 3, 0)
+	var pack := Items.find("pack")
+	var salt := Items.find("salt")
+	shop._buy_for(a, pack)
 	var from := tick
 	var on := -1
 	for i in 20:
@@ -947,7 +1153,11 @@ func _flow() -> void:
 	shop._undo_for(a)
 	run(15, true)
 	check(a.kit.mods.item("pack") == 0.0 and purse.scrap == Rules.START, "undone, it is gone again")
-	shop._buy_for(a, 3, 0)
+	shop._buy_for(a, pack)
+	shop._sell_for(a, 0)
+	run(15, true)
+	check(a.kit.mods.item("pack") == 0.0 and purse.scrap == Rules.START, "and sold again during the vote, for all of it")
+	shop._buy_for(a, pack)
 	game.rules.debug_skip_vote()
 	run(3, true)
 	check(game.rules.phase == RoundRules.Phase.PLAY, "(the round is on)")
@@ -971,15 +1181,17 @@ func _flow() -> void:
 	purse.scrap = 5000.0
 	var had := purse.items.duplicate()
 	run(1, true)
-	shop._buy_for(a, 0, 0)
+	shop._buy_for(a, salt)
+	shop._sell_for(a, 0)
 	shop._undo_for(a)
-	check(purse.items == had, "asking from the yard does nothing, not even undo")
+	check(purse.items == had and near(purse.scrap, 5000.0, 0.2), "asking from the yard does nothing: not buy, sell or undo")
 	Session.server.damage(a, 1000, b.id)
 	run(1, true)
-	shop._buy_for(a, 0, 0)
-	check(Items.level_of(purse.items[0]) == 1, "dead one may")
+	shop._buy_for(a, salt)
+	check(Items.level_of(purse.items[1]) == 1, "dead one may")
 	run(20, true)
 	check(a.kit.mods.item("salt") == 15.0, "and has it before coming back")
+	check(a.kit.mods.item("pack") == 2.0, "with what was bought before")
 	run(400, true)
 	a.place(Vector3(3, 0.5, 3), 0)
 	var before := purse.scrap
@@ -989,9 +1201,33 @@ func _flow() -> void:
 	game._tell({"type": "captured", "crew": 0})
 	game._tell({"type": "round_end", "winner": 1, "points": [0, 1], "reason": "time"})
 	check(near(purse.scrap - before, Rules.OBJECTIVE + Rules.ROUND_LOST, 0.01), "a capture and a lost round pay %d" % (Rules.OBJECTIVE + Rules.ROUND_LOST))
+	# Thermos: at the point, fight or no fight
+	a.kit.mods.own(slots({"thermos": 3}), a.kit.mods.cards)
+	purse.items = slots({"thermos": 3})
+	run(15, true)
+	a.place(Vector3(3, 0.5, 3), 0)
+	run(10, true)
+	set_health(a, 100)
+	run(60, true)
+	check(near(hp(a) - 100, 12, 0.6), "Thermos 3: %.1f health in a second on the point, just hurt" % (hp(a) - 100))
+	a.place(YARD, 0)
+	run(10, true)
+	set_health(a, 100)
+	run(60, true)
+	check(near(hp(a), 100, 0.01), "and none anywhere else")
+	# Matches: out of a room
+	if room != Vector3.INF:
+		purse.items = slots({"matches": 2})
+		run(20, true)
+		a.place(room + Vector3(0, 0.02, 0), 0)
+		run(10, true)
+		check(a.kit.mods.hurts(true, tick) == 1.0, "Matches: nothing while inside")
+		a.place(YARD, 0)
+		run(2, true)
+		check(near(a.kit.mods.hurts(true, tick), 1.12, 0.001), "and 12% more on coming out")
 	game._tell({"type": "match_start"})
 	run(15, true)
-	check(purse.items == PackedByteArray([0, 0, 0, 0]) and not a.kit.mods.item("salt"), "a new match takes everything back")
+	check(purse.items == Items.none() and not a.kit.mods.item("salt"), "a new match takes everything back")
 
 
 ## Which cards count, and when they are locked.
@@ -1033,12 +1269,12 @@ func _secret() -> void:
 	var b := someone(1, Vector3(79, 0, 0), SUNDAY)
 	run(3, true)
 	var shop: Node = game.shop
-	shop._buy_for(b, 0, 0)
+	shop._buy_for(b, Items.find("salt"))
 	run(20, true)
 	var v: Dictionary = shop._view_for(0, a.id)
-	check(v[b.id] == [-1, PackedByteArray([0, 0, 0, 0]), PackedByteArray(NONE), false], "during the vote the others' purchase is not in what we are sent")
+	check(v[b.id] == [-1, Items.none(), PackedByteArray(NONE), false, []], "during the vote the others' purchase is not in what we are sent")
 	check(shop._view_for(1, b.id)[b.id][3] and not shop._view_for(1, a.id)[b.id][3], "only they themselves are told that they can undo it")
 	game.rules.debug_skip_vote()
 	run(3, true)
 	v = shop._view_for(0, a.id)
-	check(v[b.id][1][0] == Items.code(0, 1) and v[b.id][0] == -1 and v[a.id][0] >= 0, "in play it is, and still not their scrap")
+	check(v[b.id][1][0] == Items.code(Items.find("salt"), 1) and v[b.id][4].is_empty() and v[a.id][4].size() == 6 and v[b.id][0] == -1 and v[a.id][0] >= 0, "in play it is, and still not their scrap")

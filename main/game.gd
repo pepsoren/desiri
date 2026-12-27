@@ -13,6 +13,7 @@ const Lobby := preload("res://main/lobby.gd")
 const Cart := preload("res://sim/cart.gd")
 const CITY := preload("res://map/map.tscn")
 const TerrainMap := preload("res://map/terrain_map.gd")
+const YardMap := preload("res://map/yard/yard_map.gd")
 
 const STATE_EVERY := 3 # ticks: 20 a second
 const DT := 1.0 / 60.0
@@ -47,6 +48,7 @@ var bot_level := "normal": ## One of bots/level.gd's NAMES. Counts at once, on t
 		if bots:
 			bots.set_level(bot_level)
 var seed_value := -1
+var practice: Node ## main/practice.gd while this machine practises alone, else null.
 var test := {} ## Only with --test: skip_vote, cart [crew, fraction], tp Vector3.
 var now := 0
 
@@ -101,7 +103,7 @@ func start(port: int, with_player: bool, bind := "*") -> Error:
 
 ## Puts a map up in place of the one that is. Everything that stands on it goes.
 func use_map(key: String) -> void:
-	if key == MapData.key or key not in MapData.MAPS:
+	if key == MapData.key or key not in MapData.MAPS and key != MapData.YARD:
 		return
 	var old := map
 	_maps[MapData.key] = old
@@ -126,7 +128,7 @@ func ready_map(key: String) -> Node3D:
 		if key == "city":
 			_maps[key] = CITY.instantiate()
 		else:
-			_maps[key] = TerrainMap.new()
+			_maps[key] = YardMap.new() if key == MapData.YARD else TerrainMap.new()
 			_maps[key].terrain = MapData.ground(key)
 	return _maps[key]
 
@@ -325,7 +327,7 @@ func _spare_bot() -> int:
 
 func tick(tick_number: int) -> void:
 	now = tick_number
-	if not Session.server or not rules:
+	if not Session.server or not rules or practice: # the tutorial's shop has rules, and no match
 		return
 	_fill()
 	if test:
@@ -400,11 +402,12 @@ func _on_rule_event(e: Dictionary) -> void:
 
 ## The cart always wins: a bell that touches it cracks, whether it came down on the cart or stood in its way.
 ## Judged by the rules' cart: the solid one is there Cart.NOTICE ticks later, when the bell has just cracked.
-func _cart_meets_bells() -> void:
+## `by`: whose cart, the practice yard's own where there is no match.
+func _cart_meets_bells(by: RoundRules = rules) -> void:
 	var walls := Session.things.walls(now)
 	if walls.is_empty():
 		return
-	var back := (rules.public_state(0).cart_xform as Transform3D).affine_inverse()
+	var back := (by.public_state(0).cart_xform as Transform3D).affine_inverse()
 	for t in walls:
 		var at: Vector3 = back * t.pos
 		var off := Vector2(maxf(absf(at.x) - Tuning.CART_SIZE.x / 2, 0.0), maxf(absf(at.z) - Tuning.CART_SIZE.z / 2, 0.0))

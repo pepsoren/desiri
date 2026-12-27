@@ -17,6 +17,8 @@ var _jump := false
 var _fire := false
 var _reload := false
 var _taps := 0 # ability keys pressed since the last tick, so a tap shorter than one still counts
+var _early := {} # slot -> ticks a press goes on being asked for, though the key is up
+var _early_sent := {} # slot -> whether it could start when it was last asked for
 var _latched := 0 # ability keys held down by a toggle
 var _shot: Array = [] # the picture at the moment of the click, so a click lands where it was aimed
 var _keys := {} # action -> command bit, for the hero being played
@@ -33,6 +35,7 @@ func _mind_hero() -> void:
 func rebind() -> void:
 	_keys = Binds.buttons(_hero)
 	Binds.apply(_hero)
+	_early.clear()
 	_latched = 0
 
 
@@ -83,12 +86,35 @@ func _press(bit: int) -> void:
 		_taps |= bit
 
 
+## What was pressed a moment too early goes on being asked for, until it begins or its time is up (Ability.early).
+func _waited_for(pressed: int) -> int:
+	var out := 0
+	for slot: int in player.hero.used:
+		var a: RefCounted = player.hero.abilities[slot]
+		if a.early == 0:
+			continue
+		var ready: bool = player.kit.can_use(slot) and a.can_start(player, null)
+		if pressed & Kit.BUTTONS[slot]:
+			_early[slot] = a.early
+		elif _early.get(slot, 0) <= 0:
+			continue
+		elif _early_sent.get(slot, false) and not ready: # asked for while it could start: it has begun
+			_early[slot] = 0
+			continue
+		else:
+			_early[slot] -= 1
+			out |= Kit.BUTTONS[slot]
+		_early_sent[slot] = ready
+	return out
+
+
 func fill(_player: Node, c: Command) -> void:
 	_mind_hero()
 	c.yaw = player.look.x
 	c.pitch = player.look.y
 	if not enabled or not player.alive:
 		_latched = 0
+		_early.clear()
 	if not enabled:
 		_jump = false
 		_fire = false
@@ -114,6 +140,7 @@ func fill(_player: Node, c: Command) -> void:
 				_latched &= ~bit
 			else:
 				c.buttons |= bit
+	c.buttons |= _waited_for(_taps | (Command.FIRE if _fire else 0))
 	_taps = 0
 	if _fire:
 		c.yaw = _shot[0].x

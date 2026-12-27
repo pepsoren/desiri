@@ -176,6 +176,8 @@ def blind():
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if what not in ("lag", "death", "blind", "all"):
+        sys.exit(__doc__)
     if what in ("lag", "all"):
         for w in ["0", "100", "bad"] if len(sys.argv) < 3 else [sys.argv[2]]:
             lag(w)

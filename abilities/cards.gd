@@ -81,6 +81,26 @@ const ALL := {
 		{key = "thin_air", title = "Thin Air", icon = "reva-unseen", text = "Your shimmer shows %s closer", step = 0.25, unit = " m"},
 		{key = "long_unseen", title = "Long Unseen", icon = "reva-unseen", text = "Unseen lasts %s longer", step = 0.5, unit = " s", active = 5},
 	],
+	"azza": [
+		{key = "far_fire", title = "Far Fire", icon = "azza-fireball", text = "Fireball flies %s further", step = 1.0, unit = " m"},
+		{key = "wide_fire", title = "Wide Burst", icon = "azza-fireball", text = "Fireball bursts %s wider", step = 0.15, unit = " m"},
+		{key = "wide_frost", title = "Wide Frost", icon = "azza-frost", text = "Cold field reaches %s further", step = 0.15, unit = " m"},
+		{key = "long_frost", title = "Long Frost", icon = "azza-frost", text = "Cold field holds %s longer", step = 0.2, unit = " s"},
+		{key = "quick_frost", title = "Quick Frost", icon = "azza-frost", text = "Cold field is back %s sooner", step = 0.5, unit = " s", wait = 1},
+		{key = "quick_drain", title = "Quick Drain", icon = "azza-drain", text = "Drain is back %s sooner", step = 0.4, unit = " s", wait = 2},
+		{key = "deep_drain", title = "Deep Drain", icon = "azza-drain", text = "Drain heals %s more", step = 4.0, unit = ""},
+		{key = "long_flames", title = "Long Flames", icon = "azza-blackfire", text = "Black flames burn %s longer", step = 0.25, unit = " s"},
+	],
+	"sella": [
+		{key = "quick_fill", title = "Quick Fill", icon = "sella-pod", text = "The bag fills %s faster", step = 0.1, unit = " s"},
+		{key = "wide_bloom", title = "Wide Bloom", icon = "sella-pod", text = "Pods pop %s wider", step = 0.1, unit = " m"},
+		{key = "far_lob", title = "Long Lob", icon = "sella-pod", text = "Pods fly %s faster", step = 4.0, unit = "%"},
+		{key = "long_life", title = "Deep Roots", icon = "sella-pod", text = "Pods last %s longer", step = 1.0, unit = " s"},
+		{key = "quick_harvest", title = "Quick Harvest", icon = "sella-harvest", text = "Harvest is back %s sooner", step = 0.4, unit = " s", wait = 1},
+		{key = "thick_cap", title = "Thick Cap", icon = "sella-mushroom", text = "The mushroom has %s more health", step = 12.0, unit = ""},
+		{key = "quick_cap", title = "Quick Cap", icon = "sella-mushroom", text = "The mushroom is back %s sooner", step = 0.6, unit = " s", wait = 2},
+		{key = "long_float", title = "Long Float", icon = "sella-seed", text = "Float %s longer", step = 0.25, unit = " s"},
+	],
 }
 
 ## The set everyone starts with, in the order above.
@@ -92,6 +112,8 @@ const READY_MADE := {
 	"morra": [4, 3, 2, 0, 0, 1, 0, 2],
 	"moda": [3, 0, 0, 4, 0, 3, 2, 0],
 	"reva": [3, 0, 3, 2, 2, 0, 0, 2],
+	"azza": [0, 3, 2, 0, 0, 3, 2, 2],
+	"sella": [3, 0, 0, 3, 2, 2, 2, 0],
 }
 
 

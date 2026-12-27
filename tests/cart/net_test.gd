@@ -38,7 +38,7 @@ func _start_server() -> void:
 		if not roles.has(p.id):
 			var order: PackedStringArray = args.order.split(",")
 			roles[p.id] = order[roles.size() % order.size()]
-			printerr("JOINED ", roles[p.id])
+			printerr("JOINED ", roles[p.id], " ", p.id)
 		var pose: Transform3D = Session.cart.at(NetworkTime.tick) if Session.cart.is_here() else MapData.cart_pose(rules._path(0), rules.cart_s)
 		return Transform3D(Basis.IDENTITY, pose * ((PLACES[roles[p.id]] as Vector3) + Vector3((p.slot - 2.5) * 0.6 if roles[p.id] == "wedge" else 0.0, 0, 0)))
 	NetworkTime.on_tick.connect(_drive)

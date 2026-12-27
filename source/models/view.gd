@@ -65,10 +65,15 @@ func _run() -> void:
 		for v: Array in [["a", 150.0, 1.7], ["b", 215.0, 1.4], ["c", 325.0, 1.9], ["d", 40.0, 1.2]]:
 			hold.rotation_degrees.y = v[1]; cam.position = Vector3(0, v[2], tall * 2.35); cam.look_at(Vector3(0, tall * 0.49, 0))
 			await _save("%s-%s" % [key, v[0]])
+	if "turn" in what: # front, side, back, straight on, as on a turnaround sheet
+		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; view.size = Vector2i(900, 1100); cam.fov = 12
+		for v: Array in [["t1", 180.0], ["t2", 90.0], ["t3", 0.0]]:
+			hold.rotation_degrees.y = v[1]; cam.position = Vector3(0, tall * 0.55, tall * 5.6); cam.look_at(Vector3(0, tall * 0.5, 0))
+			await _save("%s-%s" % [key, v[0]])
 	if "face" in what:
 		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74
 		view.size = Vector2i(800, 800); cam.fov = 14
-		for v: Array in [["face", 180.0], ["face34", 145.0]]:
+		for v: Array in [["face", 180.0], ["face34", 145.0], ["side", 92.0], ["face34b", 212.0]]:
 			hold.rotation_degrees.y = v[1]; cam.position = Vector3(0, tall * 0.92, 2.6); cam.look_at(Vector3(0, tall * 0.9, 0))
 			await _save("%s-%s" % [key, v[0]])
 	quit()

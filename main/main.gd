@@ -3,6 +3,8 @@ extends Node3D
 ##   --host              straight into a game with bots
 ##   --lobby             into a lobby, as HOST does
 ##   --online            straight onto the shared server, as PLAY does
+##   --practice          straight into the practice yard, as --hero if given
+##   --tutorial          straight into the tutorial
 ##   --join=ADDRESS      straight into someone's game (address or address:port)
 ##   --server            dedicated server, nobody plays here (use with --headless)
 ##       --front=8821    behind deploy/front, which is told who is on through that port
@@ -77,7 +79,11 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	ui.sound.know_the_map(map.get_world_3d().direct_space_state)
 	game.map_changed.connect(func() -> void: ui.sound.know_the_map(map.get_world_3d().direct_space_state))
-	if options.has("host"):
+	if options.has("tutorial"):
+		ui.tutorial()
+	elif options.has("practice"):
+		ui.yard(str(options.get("hero", "")))
+	elif options.has("host"):
 		ui.play(port)
 	elif options.has("lobby"):
 		ui.host(port)

@@ -25,6 +25,7 @@ var _t := 0.0 # seconds into it, from the start of its wind-up
 var _clock := 0.0
 var _phase := 0
 var _done := true # the ability itself is over
+var _fast := 1.0 # how much faster than plain the pause after a blow is shown
 var _alive := true
 var _fallen := 0.0 # seconds since death
 var _end_t := 0.0
@@ -92,6 +93,11 @@ func _is_alive() -> bool:
 ## the whole move takes with its settling; without one it fades as soon as the ability is over.
 func _follow_act(slot: int, phase: int, t: float, dt: float, ends: Dictionary) -> float:
 	_clock += dt
+	# attack speed: the pause after a blow is shorter, so what is played in it runs that much faster
+	if acting_weapon(slot, phase):
+		_fast = player.kit.pace_shown(slot)
+	elif phase != 0:
+		_fast = 1.0
 	var acting := slot >= 0 and slot < 6 and phase != 0
 	if acting:
 		var a: Ability = player.hero.abilities[slot] if player.get("hero") else null
@@ -103,7 +109,7 @@ func _follow_act(slot: int, phase: int, t: float, dt: float, ends: Dictionary) -
 		if slot != _clip or phase == W and _phase != W or phase == W and _done:
 			_ease(0.10)
 		_clip = slot
-		_t = before + t
+		_t = before + t * _fast
 		_phase = phase
 		_done = false
 	elif _clip >= 0:
@@ -118,7 +124,7 @@ func _follow_act(slot: int, phase: int, t: float, dt: float, ends: Dictionary) -
 		if not _done:
 			_aloft = 0.0
 		_done = true
-		_t += dt
+		_t += dt * _fast
 		if flies.has(_clip) and _is_carried(flies[_clip], dt):
 			return _t
 		if _t > ends.get(_clip, 0.0):
@@ -126,6 +132,11 @@ func _follow_act(slot: int, phase: int, t: float, dt: float, ends: Dictionary) -
 			_clip = -1
 			_phase = 0
 	return _t if _clip >= 0 else -1.0
+
+
+## Whether this is the pause after a blow or a throw of somebody who has a kit to ask.
+func acting_weapon(slot: int, phase: int) -> bool:
+	return phase == R and slot >= 0 and slot < 6 and player.get("kit") != null and player.kit.hero != null
 
 
 ## Still in the air by what they did. Nobody is told so: it shows in how they move.

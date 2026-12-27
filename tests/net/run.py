@@ -49,7 +49,14 @@ def joined(log, count, limit=5.0):
         time.sleep(0.05)
 
 
-def play(name, roles, rtt=0, loss=0, jitter=0, seconds=20, extra=(), server_role="server", SCENE=SCENE):
+def swapped(log, clients):
+    """Clients the server gave another one's role, because a busy PC started them out of order: a digger in a
+    walker's hero does nothing, and the test then blames the game."""
+    given = dict((int(w[2]), w[1]) for w in (l.split() for l in open(log, errors="replace") if l.startswith("JOINED ")) if len(w) == 3)
+    return [(c["role"], given[c["id"]]) for c in clients if c.get("id") in given and given[c["id"]] != c.get("role")]
+
+
+def play(name, roles, rtt=0, loss=0, jitter=0, seconds=20, extra=(), server_role="server", SCENE=SCENE, again=True):
     os.makedirs(LOGS, exist_ok=True)
     gap, warm = 0.3, 5
     life = warm + seconds + len(roles) * gap
@@ -71,6 +78,10 @@ def play(name, roles, rtt=0, loss=0, jitter=0, seconds=20, extra=(), server_role
                     joined(logs[0], i + 1 + (server_role == "host"))
                 time.sleep(gap)
             time.sleep(warm)
+            for log in logs: # a script that does not even load: every minute after this is wasted
+                broken = [l for l in open(log, errors="replace") if "Parse Error" in l or "Compile Error" in l]
+                if broken:
+                    sys.exit(f"  FAIL  {os.path.basename(log)}: {broken[0].strip()}")
             a, t, cpu = proxy.snapshot(), time.time(), cpu_seconds(server.pid)
             time.sleep(seconds * 0.7)
             b, dt, cpu = proxy.snapshot(), time.time() - t, cpu_seconds(server.pid) - cpu
@@ -84,10 +95,19 @@ def play(name, roles, rtt=0, loss=0, jitter=0, seconds=20, extra=(), server_role
         c, e = result(log)
         cs.append(c)
         errors += e
+    wrong = swapped(logs[0], cs)
+    if wrong and again:
+        print(f"  (joined out of order {wrong}: once more)")
+        return play(name, roles, rtt, loss, jitter, seconds, extra, server_role, SCENE, again=False)
+    if wrong:
+        check(False, f"everybody has the role they play {wrong}")
     rate = lambda k: round(sum(b[x][k] - a[x][k] for x in b if x in a) / max(1, len(b)) / dt * 8 / 1000, 1)
     s["kbit"] = {"up": rate("up_bytes"), "down": rate("down_bytes")}
     s["cpu_percent"] = round(100 * cpu / dt, 1)
     s["held_ms"], s["errors"] = proxy.mean_delay_ms(), errors
+    if "--haste" in extra: # the case is only worth something if every machine really had the item
+        had = [s.get("haste", 0), *(c.get("haste", 0) for c in cs)]
+        check(min(had) > 0, f"everybody had attack speed bought, on their own machine too {had}")
     return s, cs
 
 

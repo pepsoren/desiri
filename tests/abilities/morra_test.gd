@@ -1121,25 +1121,14 @@ func _pick() -> void:
 
 # ---- the kite along all three routes of the real map
 
-## The first solid over a point, asked of the map's own collision, with the invisible blockers left out.
+## The first solid over a point, asked of the map's own collision.
 func _ray_up(x: float, z: float, floor: float) -> float:
 	var space := get_world_3d().direct_space_state
 	var from := Vector3(x, floor + 0.15, z)
 	if Above.inside(from):
 		return INF
-	var at := from
-	for i in 6:
-		var query := PhysicsRayQueryParameters3D.create(at, Vector3(x, floor + 20.0, z), 1)
-		var hit := space.intersect_ray(query)
-		if not hit:
-			return INF
-		var p: Vector3 = hit.position
-		var invisible := MapData.solid_items().any(func(item: Dictionary) -> bool:
-			return item.kind == "blocker" and (item.box as AABB).grow(0.02).has_point(p))
-		if not invisible:
-			return p.y - floor
-		at = p + Vector3(0, 0.05, 0)
-	return INF
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, Vector3(x, floor + 20.0, z), 1))
+	return hit.position.y - floor if hit else INF
 
 
 ## What the ceiling table says for the kite where it is: FULL, SMALL or FOLDED.

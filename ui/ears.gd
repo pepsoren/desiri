@@ -16,6 +16,9 @@ const Blade := preload("res://abilities/reva_blade.gd")
 const Minigun := preload("res://abilities/moda_minigun.gd")
 const Rally := preload("res://abilities/moda_rally.gd")
 const Shots := preload("res://abilities/ines_shots.gd")
+const Seed := preload("res://abilities/sella_seed.gd")
+const Fireball := preload("res://abilities/azza_fireball.gd")
+const Drain := preload("res://abilities/azza_drain.gd")
 const World := preload("res://ui/ears_world.gd")
 const Gun := preload("res://player/gun.gd")
 const Shape := preload("res://abilities/shape.gd")
@@ -62,7 +65,10 @@ var _seared := 0.0 # seconds until it bites again
 var _reloads := {} # slot -> whether they were at it
 var _blades := {} # slot of a Reva -> his blade in the air: {voice, on, at, from, back, met}
 var _miniguns := {} # slot of a Moda -> {voices, was, spin, fire, fired, steam}
+var _seeds := {} # slot of a Sella -> the hum of her seed head: {voice, on}
 var _misses := {} # slot of an Ines -> {born: true} of her shots hanging in the air
+var _empty := false # as Azza: the core of your staff has not filled again
+var _lights := {} # Thing -> whether it is still on its way: stolen life flying to an Azza
 var _full := false
 var _held := false
 var _beat := 0.0
@@ -91,6 +97,7 @@ func _ready() -> void:
 
 
 func _on_player(p: Player) -> void:
+	p.hurt.connect(_on_seed_hurt.bind(p))
 	if p.is_local:
 		p.did.connect(_on_did.bind(p))
 		p.hurt.connect(_on_hurt)
@@ -106,7 +113,11 @@ func _process(dt: float) -> void:
 			_hear_ines(p)
 		elif p.hero.key == "moda":
 			_hear_moda(p, dt)
+		elif p.hero.key == "azza" and p.is_local:
+			_hear_core(p)
+	_hear_lights()
 	_hear_blades(dt)
+	_hear_seeds(dt)
 	_drop_miniguns()
 	_hear_beams(dt)
 	_hear_lamps(dt)
@@ -122,6 +133,7 @@ func _quiet() -> void:
 		s.voice.queue_free()
 	_sails.clear()
 	_misses.clear()
+	_lights.clear()
 	_drop_miniguns(true)
 	for b: Dictionary in _beams.values():
 		for v: Node in b.voices.values():
@@ -130,6 +142,9 @@ func _quiet() -> void:
 	for b: Dictionary in _blades.values():
 		b.voice.queue_free()
 	_blades.clear()
+	for s: Dictionary in _seeds.values():
+		s.voice.queue_free()
+	_seeds.clear()
 	for v in _lamps:
 		v.stop()
 	_heart.stop()
@@ -145,7 +160,7 @@ func _on_hurt(damage: int) -> void:
 			_from_them("sear", 0.0)
 	else:
 		var me: Player = Session.local
-		var db := clampf((damage - 35) * 0.12, -3.0, 5.0) + (3.0 if me and me.health < me.hero.health * 0.35 else 0.0) # and worse when it is nearly over
+		var db := clampf((damage - 35) * 0.12, -3.0, 5.0) + (3.0 if me and me.health < me.max_health() * 0.35 else 0.0) # and worse when it is nearly over
 		_from_them("hurt", db)
 
 
@@ -200,6 +215,8 @@ func _listen(p: Player) -> void:
 			if s.sound == "ines_recall": # and from every shot that will come
 				for m: Dictionary in _hanging(p):
 					sound.heard("ines_line", m.at, 0.0, false, p.slot)
+	if a and a.sound_at_once and act & Kit.ACT_SLOT != was & Kit.ACT_SLOT:
+		_say(a.sound, p)
 	if act & Kit.ACT_WHAT == Kit.ACT_UNDER and was & Kit.ACT_WHAT != Kit.ACT_UNDER:
 		_say("hole_in", p)
 	elif was & Kit.ACT_WHAT == Kit.ACT_UNDER and act & Kit.ACT_WHAT != Kit.ACT_UNDER and p.alive:
@@ -374,6 +391,34 @@ func _hear_blades(dt: float) -> void:
 		sound.run(b.voice, b.on, -3.0 if p.is_local else Sound.RANKS.act[sound.threat.rank(slot)], b.pitch)
 
 
+## The seed head over a Sella who floats: it hums from where it is, for as long as it holds her up.
+func _hear_seeds(dt: float) -> void:
+	for p: Player in Session.players.values():
+		var shown: int = p.kit.shown() if p.is_local else p.track.shown
+		if p.hero.key == "sella" and p.alive and shown & (Seed.SHOWN_UP | Seed.SHOWN_DOWN) and not _seeds.has(p.slot):
+			_seeds[p.slot] = {voice = sound.looper(self, "sella_seed_hum", "" if p.is_local else "point"), on = 0.0}
+	for slot: int in _seeds.keys():
+		var s: Dictionary = _seeds[slot]
+		var p: Player = Session.by_slot(slot)
+		var shown: int = (p.kit.shown() if p.is_local else p.track.shown) if p and p.hero.key == "sella" and p.alive else 0
+		var up := shown & (Seed.SHOWN_UP | Seed.SHOWN_DOWN) != 0 and (p.is_local or not Kit.absent(p.track.act))
+		s.on = move_toward(s.on, 1.0 if up else 0.0, dt / (0.5 if up else 0.12))
+		if s.on <= 0.0 and not up:
+			s.voice.queue_free()
+			_seeds.erase(slot)
+			continue
+		if s.voice is AudioStreamPlayer3D and p:
+			s.voice.global_position = p.view.global_position + Vector3(0, 2.0, 0)
+			s.voice.set_meta("mate", p.crew == Session.local.crew)
+		sound.run(s.voice, s.on, -3.0 if p and p.is_local else Sound.RANKS.warn[sound.threat.rank(slot)])
+
+
+## A shot into it: she takes the damage, the seed head is what is heard.
+func _on_seed_hurt(_damage: int, p: Player) -> void:
+	if p.hero.key == "sella" and p.alive and (p.kit.shown() if p.is_local else p.track.shown) & Seed.SHOWN_UP:
+		sound.heard("sella_seed_hit", p.view.global_position + Vector3(0, 2.0, 0), 0.0, false, p.slot)
+
+
 ## The wind-up is over. Others are only told so much: one that lasted nearly its whole time has landed.
 ## For your own, did() says it.
 func _ended(p: Player, s: Dictionary, same: bool) -> void:
@@ -448,6 +493,34 @@ static func _hanging(p: Player) -> Array:
 		return Shots.marks(p, now).filter(func(m: Dictionary) -> bool: return m.hanging)
 	return Shots.live(p, now).filter(func(t: RefCounted) -> bool: return t.extra & Shots.HANGING != 0 and now >= t.lands and now - t.lands < Shots.LIFE) \
 			.map(func(t: RefCounted) -> Dictionary: return {at = t.pos, born = t.lands})
+
+
+## The core of your own staff, full again: you may throw.
+func _hear_core(p: Player) -> void:
+	var empty: bool = Fireball.full(p.kit) < 1.0
+	if _empty and not empty and p.alive:
+		_say("azza_core", p)
+	_empty = empty
+
+
+## Stolen life that has reached the one it flies to. It goes when it arrives, and also when she dies or it
+## meets a bell: only the first is heard, told apart by how far it can have come.
+func _hear_lights() -> void:
+	for t in Session.things.all:
+		if t.ability is Drain and not _lights.has(t):
+			_lights[t] = true
+	for t: RefCounted in _lights.keys():
+		if Session.things.all.has(t) and t.gone > int(NetworkTime.tick):
+			continue
+		var flew: bool = _lights[t]
+		_lights[t] = false # its Thing stays a while after it is gone
+		if not Session.things.all.has(t):
+			_lights.erase(t)
+		if not flew:
+			continue
+		var p: Player = Session.by_slot(t.owner)
+		if p and p.alive and t.pos.distance_to(_mouth(p)) <= (NetworkTime.tick - t.born) * Drain.BACK / 60.0 + 3.0:
+			_say("azza_drain_back", p)
 
 
 ## A miss that stops in the air, and others' reload: close by it is worth knowing.
@@ -588,7 +661,7 @@ func _hear_self(dt: float) -> void:
 	if held and not _held:
 		sound.play("held")
 	_held = held
-	var share: float = float(me.health) / me.hero.health
+	var share: float = float(me.health) / me.max_health()
 	var low: bool = me.alive and share < (LOW + 0.05 if _beat > 0.0 else LOW)
 	if low and _beat <= 0.0:
 		_beat = 1.0 # at once, and from its first beat

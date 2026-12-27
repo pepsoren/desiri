@@ -17,6 +17,7 @@ const SECTIONS := {
 	"sound": ["volume", "effects_volume", "interface_volume", "announcer_volume", "device", "mute_unfocused", "ears"],
 	"interface": ["hud_size", "minimap_size", "enemy", "colours", "damage_numbers", "health_bars", "shake", "reduce_flashes"],
 	"match": ["map", "bots"],
+	"progress": ["tutorial_done"],
 }
 ## [least, most, step]
 const RANGES := {
@@ -94,6 +95,8 @@ var reduce_flashes := false
 # match
 var map: String = MapData.MAPS[0] ## Where a match on this machine is played.
 var bots := "normal"
+# progress
+var tutorial_done := false ## The tutorial has been finished once.
 
 
 func load_file() -> void:
@@ -298,5 +301,5 @@ func clashes(action: String, hero := "") -> Array[String]:
 
 
 static func _together(a: String, b: String) -> bool:
-	var always := ["pause", "scoreboard", "shop", "abilities"]
+	var always := ["pause", "scoreboard", "shop", "abilities", "practice_panel"]
 	return a in always or b in always or a.begins_with("vote_") == b.begins_with("vote_") and a.begins_with("slot_") == b.begins_with("slot_")

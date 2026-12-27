@@ -264,7 +264,7 @@ def cheat():
     check(not s["errors"], f"no script errors {s['errors'][:3]}")
     lamp = got.get("lamp", [])
     gaps = [b - a for a, b in zip(lamp, lamp[1:])]
-    check(len(lamp) >= 10 and min(gaps) >= 30, f"never two throws within 0.5 s: {len(lamp)} throws, closest {min(gaps or [0]) / 60:.2f} s")
+    check(len(lamp) >= 5 and min(gaps) >= 238, f"never two throws within the 4 s they take: {len(lamp)} throws, closest {min(gaps or [0]) / 60:.2f} s")
     me = next(c for c in cs if c["role"] == "faker")
     check(s["most_out"].get(str(me["slot"]), 0) <= 3, f"never more than three standing: {s['most_out']}")
     over = got.get("overload", [])
@@ -274,6 +274,8 @@ def cheat():
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if what not in ("lag", "ten", "cheat", "all"):
+        sys.exit(__doc__)
     if what in ("lag", "all"):
         for w in LAG if len(sys.argv) < 3 else [sys.argv[2]]:
             lag(w)

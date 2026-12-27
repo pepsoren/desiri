@@ -51,6 +51,7 @@ var _from := Vector3.ZERO # who is shooting at me
 var _from_for := 0.0
 var _down_for := 0.0
 var _killer := {}
+var _pains := [] # [hero, health they took] of those who brought me down, the most first
 var _note := ""
 var _note_color := Look.BONE
 var _note_for := 0.0
@@ -84,6 +85,13 @@ func _ready() -> void:
 	heads.show_behind_parent = true
 	add_child(heads)
 	add_child(numbers)
+	Session.told.connect(func(what: String, data: Array) -> void:
+		if what == "down":
+			_pains = []
+			for i in range(1, data.size() - 1, 2):
+				var p: Player = Session.players.get(data[i])
+				if p:
+					_pains.append([Heroes.hero(Heroes.shown(p, game.picks.hero_of(p.id))), data[i + 1]]))
 
 
 func clear() -> void:
@@ -150,8 +158,9 @@ func died(victim: int, killer: int) -> void:
 		if _feed.size() > 5:
 			_feed.pop_front()
 	if victim == me.id:
-		_down_for = Tuning.RESPAWN_TIME
+		_down_for = game.practice.GONE_FOR / 60.0 if game.practice else Tuning.RESPAWN_TIME
 		_killer = k
+		_pains = [] # told in the same moment, see _ready()
 	elif killer == me.id:
 		_kill = 0.3
 
@@ -221,7 +230,7 @@ func _process(dt: float) -> void:
 			break
 	_grey.visible = me != null and not me.alive and not board and _playing()
 	if map:
-		map.visible = not _board_up()
+		map.visible = not _board_up() and not game.practice
 	queue_redraw()
 
 
@@ -293,7 +302,7 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2.ZERO, size), Look.TEAL)
 			Board.stacked(self, game, me, mid)
 		return
-	if board:
+	if board and not game.practice:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(Look.TEAL, 0.72))
 		Board.stacked(self, game, me, mid)
 		return
@@ -310,12 +319,14 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(EARTH, 0.97 if me.kit.under > 4 else 0.5))
 	if me.alive and playing and Session.reveals.seen_me(): # somebody sees us through walls
 		_edges(Color(SEEN, 0.55))
-	if playing and aiming and me.alive and hush <= 0.0:
-		_cart_marker(me, state)
-	_scaled(top)
-	_top(me, state, mid)
-	_scaled(top_right)
-	_kill_feed()
+	if not game.practice or game.practice.shows_match: # no round: no score, clock, goal or feed
+		if playing and aiming and me.alive and hush <= 0.0:
+			_cart_marker(me, state)
+		_scaled(top)
+		_top(me, state, mid)
+		if not game.practice: # dummies going down is no news
+			_scaled(top_right)
+			_kill_feed()
 	_plain()
 	_counter()
 	if me.alive:
@@ -352,10 +363,11 @@ func _draw() -> void:
 func _top(me: Player, state: Dictionary, mid: Vector2) -> void:
 	Look.score(self, Rect2(mid.x - 172, 14, 86, 78), true, state.scores[me.crew])
 	Look.score(self, Rect2(mid.x + 86, 14, 86, 78), false, state.scores[1 - me.crew])
-	draw_rect(Rect2(mid.x - 80, 26, 160, 66), Look.PANEL)
-	var left := ceili(state.time_left)
-	var late: bool = state.phase == RoundRules.Phase.PLAY and left <= 30
-	Look.plain(self, Vector2(mid.x, 76), "%d:%02d" % [left / 60, left % 60], 48, Look.pale(Look.foe) if late else Look.BONE, 0, "black")
+	if not game.practice: # the tutorial's round has no clock
+		draw_rect(Rect2(mid.x - 80, 26, 160, 66), Look.PANEL)
+		var left := ceili(state.time_left)
+		var late: bool = state.phase == RoundRules.Phase.PLAY and left <= 30
+		Look.plain(self, Vector2(mid.x, 76), "%d:%02d" % [left / 60, left % 60], 48, Look.pale(Look.foe) if late else Look.BONE, 0, "black")
 	if state.phase != RoundRules.Phase.PLAY:
 		return
 	if hush <= 0.0:
@@ -611,6 +623,13 @@ func _down(mid: Vector2) -> void:
 		Look.crew_mark(self, _killer.mine, Vector2(x + 12, mid.y + 150), 24, color)
 		x += 36 + Look.text(self, Vector2(x + 36, mid.y + 162), _killer.name, 32, color, -1) + 12
 		Look.icon(self, Heroes.SHOT_ICON, Vector2(x + 24, mid.y + 150), 40, Look.BONE)
+	const EACH := 160.0
+	var left := mid.x - EACH * _pains.size() / 2.0
+	for pain: Array in _pains:
+		if pain[0]:
+			Faces.draw(self, pain[0], Rect2(left + 8, mid.y + 188, 44, 55))
+		Look.num(self, Vector2(left + 62, mid.y + 230), str(pain[1]), 34, Look.pale(Look.RED), -1)
+		left += EACH
 
 
 func _cart_marker(me: Player, state: Dictionary) -> void:

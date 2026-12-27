@@ -79,4 +79,26 @@ const REVA := {
 	"hang": [0.07, 0.40, 0.24, 0.12], "knees": 0.24,
 	"thick": [["hips", 0.12], ["chest", 0.15], ["head", 0.11], ["handR", 0.05], ["handL", 0.05], ["forearmR", 0.05], ["forearmL", 0.05], ["shinR", 0.06], ["shinL", 0.06], ["footR", 0.06], ["footL", 0.06]],
 }
-const ALL := {"sunday": SUNDAY, "ines": INES, "koshen": KOSHEN, "merjensy": MERJENSY, "morra": MORRA, "moda": MODA, "reva": REVA}
+# slow certainty: long level strides, a straight back, nothing hurried; what hangs on her comes after
+const AZZA := {
+	"skirt": true,
+	"slow": 0.95, "fast": 1.95, "reach": 0.92, "wide": 0.115, "narrow": 0.06, "stagger": 0.10, "turned": -0.16, "toes": 0.14, "ball": 0.10,
+	"bob": 0.020, "sway": 0.014, "roll": 0.035, "twist": 0.13, "high": 0.18, "snap": 0.97, "kick": 0.35, "push": 0.70, "meet": 0.22,
+	"low": 0.020, "low_run": 0.075, "lean": 0.13, "shoulder": 0.12, "heave": 0.015, "breath": [0.17, 0.010], "sit": 1.9, "sit_damp": 0.55, "give": 0.026,
+	"tuck_r": Vector3(0.10, 0.24, 0.20), "tuck_l": Vector3(0.10, 0.08, -0.22), "drop": Vector3(0.10, 0.0, 0.10),
+	"arm": 0.26, "arm_out": 0.05, "elbow": 0.22, "look": 8.0, "stiff": 3.6,
+	"hang": [0.07, 0.34, 0.26, 0.14], "knees": 0.10,
+	"thick": [["hips", 0.13], ["chest", 0.16], ["head", 0.12], ["handR", 0.04], ["handL", 0.04], ["forearmR", 0.05], ["forearmL", 0.05], ["shinR", 0.06], ["shinL", 0.06], ["footR", 0.06], ["footL", 0.06]],
+}
+# a child in a coat too big for her: short quick steps that bounce and wobble, arms flapping, the coat swinging
+const SELLA := {
+	"skirt": true,
+	"slow": 1.7, "fast": 3.3, "reach": 0.34, "wide": 0.085, "narrow": 0.05, "stagger": 0.05, "turned": -0.10, "toes": 0.14, "ball": 0.06,
+	"bob": 0.040, "sway": 0.030, "roll": 0.12, "twist": 0.20, "high": 0.13, "snap": 0.97, "kick": 0.75, "push": 0.8, "meet": 0.2,
+	"low": 0.010, "low_run": 0.035, "lean": 0.14, "shoulder": 0.22, "heave": 0.06, "breath": [0.36, 0.006], "sit": 2.4, "sit_damp": 0.36, "give": 0.024,
+	"tuck_r": Vector3(0.07, 0.19, 0.13), "tuck_l": Vector3(0.06, 0.08, -0.14), "drop": Vector3(0.07, 0.0, 0.06),
+	"arm": 0.9, "arm_out": 0.22, "elbow": 0.35, "look": 8.0, "stiff": 1.8,
+	"hang": [0.10, 0.42, 0.30, 0.10], "knees": 0.16,
+	"thick": [["hips", 0.10], ["chest", 0.13], ["head", 0.14], ["handR", 0.03], ["handL", 0.03], ["forearmR", 0.04], ["forearmL", 0.04], ["shinR", 0.04], ["shinL", 0.04], ["footR", 0.04], ["footL", 0.04]],
+}
+const ALL := {"sunday": SUNDAY, "ines": INES, "koshen": KOSHEN, "merjensy": MERJENSY, "morra": MORRA, "moda": MODA, "reva": REVA, "azza": AZZA, "sella": SELLA}

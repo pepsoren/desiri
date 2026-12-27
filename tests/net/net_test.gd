@@ -6,6 +6,7 @@ const Command := preload("res://net/command.gd")
 const Wire := preload("res://net/wire.gd")
 const Gun := preload("res://player/gun.gd")
 const T := preload("res://sim/tuning.gd")
+const Items := preload("res://abilities/items.gd")
 
 # Where each role starts. Shooters face targets along z; the hider has the big wall in front of it.
 const STARTS := {
@@ -61,6 +62,8 @@ func _ready() -> void:
 	Session.player_died.connect(func(victim: int, killer: int) -> void:
 		if measuring:
 			deaths.append([victim, killer]))
+	if args.has("haste"):
+		NetworkTime.before_tick.connect(func(_delta: float, _tick: int) -> void: _hasten())
 	if role in ["server", "host"]:
 		_start_server()
 	else:
@@ -123,7 +126,7 @@ func _start_server() -> void:
 	Session.spawn_point = func(p: Node) -> Transform3D:
 		if not roles.has(p.id):
 			roles[p.id] = order[roles.size() % order.size()]
-			printerr("JOINED ", roles[p.id]) # run.py waits for this before starting the next
+			printerr("JOINED ", roles[p.id], " ", p.id) # run.py waits for this before starting the next
 		var at: Vector3 = STARTS.get(roles[p.id], STARTS.brawler)
 		if roles[p.id] == "brawler":
 			at = Vector3((p.slot % 5) * 4 - 8, 0.05, 20 if p.crew == 0 else 8)
@@ -154,6 +157,24 @@ func _on_judged(i: Dictionary) -> void:
 	shot_ticks.get_or_add(i.shooter, []).append(NetworkTime.tick)
 	rewound[0] += NetworkTime.tick - i.used
 	rewound[1] += 1
+
+
+var _dressed := {} # id -> true once --haste has given them the item
+
+
+## --haste: everybody carries the attack speed item at level 3, so that the faster attacks are what the
+## owner's machine has to guess right. Each machine dresses its own (the shop's word on who owns what, and
+## from which tick, is tests/shop/net.py's to test).
+func _hasten() -> void:
+	for p: Node in (Session.players.values() if Session.server else [Session.local]):
+		if not p:
+			continue
+		if measuring and _dressed.has(p.id): # what the tick before left them with: the least goes to run.py
+			result.haste = minf(result.get("haste", 1.0), p.kit.mods.haste())
+		var worn := Items.none()
+		worn[0] = Items.code(Items.find("oil"), Items.LEVELS)
+		p.kit.mods.own(worn, p.kit.mods.cards)
+		_dressed[p.id] = true # somebody who comes in late has nothing before their first tick
 
 
 func _watch_server() -> void:

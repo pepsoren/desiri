@@ -11,6 +11,11 @@ const ENDS := {Kit.ULTIMATE: 0.75}
 const RELEASE := 0.12 # seconds into a throw at which the blade leaves
 const THROWN := 0.7 # and the whole throw with its settling
 const CAUGHT := 0.45
+const DASH := 0.55 # the dash and pulling up after it, whatever became of it
+const BUMP := 0.5
+const BURST := 0.6 # the start of Rush
+const VEINS := 2.5 # times brighter as Rush sets them going, and
+const VEINS_ON := 1.7 # while it lasts
 const REST := Vector3(0.30, -0.21, -0.60) # the right wrist in his own view, from the eyes
 const LEFT := Vector3(-0.33, -0.27, -0.55)
 # how he holds it up before his eyes: the grip goes up from his fist, the far arm falls away to the right, flat
@@ -44,6 +49,13 @@ var _winding := false
 var _had := false # it was out a frame ago
 var _dash := 0.0
 var _rush := 0.0
+var _dash_t := 9.0 # seconds since each began
+var _bump_t := 9.0
+var _burst_t := 9.0
+var _was_dashing := false
+var _was_rushing := false
+var _glow := 1.0
+var _empty_at := -100 # the tick of the last throw asked of an empty hand
 var _waiting := 0.0
 var _look := 0 # which paint is on: 0 solid, 1 faint, 2 shimmer
 var _faint: ShaderMaterial
@@ -124,6 +136,32 @@ static func _learn() -> void:
 			M.HIP: [[0, 0, 0, 0], [0.3, 0, -0.15, 0], [0.5, 0, -0.17, 0], [0.75, 0, 0, 0]],
 			M.TW: [[0, 0, 0, 0], [0.3, -0.30, 0, 0], [0.5, -0.32, 0, 0], [0.75, 0, 0, 0]],
 			M.HD: [[0, 0, 0, 0], [0.3, -0.34, 0, 0], [0.5, -0.36, 0, 0], [0.75, 0, 0, 0]]}),
+		# one hand far ahead of him, claws open, the other with the blade swept out behind
+		"dash": Keys.table({
+			M.WT: [[0, 0.2, 0.5, 0], [0.04, 1, 1, 0], [0.30, 1, 1, 0], [0.55, 0, 0, 0]],
+			M.HR: [[0, 0.44, -0.50, 0.40], [0.06, 0.58, -0.16, 0.56], [0.22, 0.60, -0.12, 0.54], [0.55, 0.44, -0.50, 0.40]],
+			M.RR: [[0, -1.7, 0, -0.3], [0.06, -1.9, 0.3, -0.9], [0.22, -1.9, 0.3, -1.0], [0.55, -1.7, 0, -0.3]],
+			M.HL: [[0, -0.36, -0.40, -0.10], [0.05, -0.12, 0.06, -0.66], [0.17, -0.16, 0.02, -0.64], [0.32, -0.54, -0.26, -0.06], [0.55, -0.42, -0.50, 0.40]],
+			M.TW: [[0, 0, 0, 0], [0.05, -0.24, 0.42, 0.05], [0.18, -0.24, 0.46, 0.05], [0.34, 0.06, -0.10, 0], [0.55, 0, 0, 0]],
+			M.HT: [[0, 0, 0, 0], [0.05, 0, -0.22, 0], [0.34, 0, 0, 0]]}),
+		# into something: shoulder and hands against it, and thrown back upright
+		"bump": Keys.table({
+			M.WT: [[0, 1, 1, 0], [0.22, 1, 1, 0], [0.5, 0, 0, 0]],
+			M.HR: [[0, 0.40, -0.20, -0.30], [0.06, 0.34, -0.02, -0.30], [0.13, 0.42, -0.06, -0.16], [0.28, 0.56, -0.34, 0.16], [0.5, 0.36, -0.54, -0.08]],
+			M.RR: [[0, 0.3, -0.7, -0.6], [0.06, 0.46, -0.97, -0.61], [0.28, 0.2, -0.3, -0.9], [0.5, 0.26, 0, -0.43]],
+			M.HL: [[0, -0.30, -0.12, -0.46], [0.06, -0.22, 0.04, -0.36], [0.13, -0.26, 0.02, -0.24], [0.28, -0.56, -0.28, 0.10], [0.5, -0.36, -0.54, -0.08]],
+			M.TW: [[0, -0.30, 0, 0], [0.06, -0.10, 0.16, 0], [0.15, 0.34, 0.10, 0], [0.30, 0.16, 0, 0], [0.5, 0, 0, 0]],
+			M.HD: [[0, 0.1, 0, 0], [0.08, -0.34, 0, 0], [0.18, 0.30, 0, 0], [0.5, 0, 0, 0]],
+			M.HIP: [[0, 0, -0.10, -0.08], [0.06, 0, -0.10, -0.02], [0.16, 0, -0.07, 0.16], [0.32, 0, -0.04, 0.05], [0.5, 0, 0, 0]]}),
+		# gathers himself, every vein alight, and bursts out of it
+		"burst": Keys.table({
+			M.WT: [[0, 0.3, 0.3, 0], [0.08, 1, 1, 0], [0.24, 1, 1, 0], [0.6, 0, 0, 0]],
+			M.HR: [[0, 0.36, -0.52, -0.08], [0.13, 0.22, -0.16, -0.28], [0.20, 0.24, -0.14, -0.26], [0.32, 0.60, -0.36, 0.42], [0.6, 0.44, -0.50, 0.52]],
+			M.RR: [[0, 0.26, 0, -0.43], [0.13, 0.5, -1.0, -0.4], [0.32, -1.2, 0, -0.3], [0.6, -1.7, 0, -0.3]],
+			M.HL: [[0, -0.36, -0.52, -0.08], [0.13, -0.14, -0.20, -0.32], [0.20, -0.16, -0.18, -0.30], [0.32, -0.60, -0.36, 0.42], [0.6, -0.42, -0.50, 0.52]],
+			M.TW: [[0, 0, 0, 0], [0.14, -0.42, 0, 0], [0.32, 0.24, 0, 0], [0.6, 0, 0, 0]],
+			M.HD: [[0, 0, 0, 0], [0.14, -0.30, 0, 0], [0.32, 0.30, 0, 0], [0.6, 0, 0, 0]],
+			M.HIP: [[0, 0, 0, 0], [0.14, 0, -0.14, 0.02], [0.32, 0, 0.02, -0.04], [0.6, 0, 0, 0]]}),
 		# lifts the blade, rolls his wrist to look along it
 		"idle": Keys.table({
 			M.WT: [[0, 0, 0, 0], [0.35, 1, 0, 0], [1.8, 1, 0, 0], [2.4, 0, 0, 0]],
@@ -139,6 +177,24 @@ static func _learn() -> void:
 		"catch": Keys.table({
 			M.HR: [[0, 0, 0.05, -0.08], [0.07, -0.03, -0.04, 0.05], [0.2, 0, 0.02, -0.01], [0.45, 0, 0, 0]],
 			M.RR: [[0, 0, 0, 0], [0.08, 0.14, -0.08, 0], [0.3, 0, 0, 0]]}),
+		# thrown forward: the claws snatch at the air ahead, the blade is swept back; then both come up as he brakes
+		"dash": Keys.table({
+			M.HL: [[0, 0, 0, 0], [0.05, 0.13, 0.20, -0.16], [0.12, 0.05, 0.10, -0.02], [0.22, -0.10, -0.02, 0.16], [0.32, 0.05, 0.10, -0.10], [0.55, 0, 0, 0]],
+			M.RL: [[0, 0, 0, 0], [0.05, 0.55, 0.25, 0.2], [0.22, -0.5, 0, 0.35], [0.33, 0.35, 0.1, 0], [0.55, 0, 0, 0]],
+			M.HR: [[0, 0, 0, 0], [0.05, 0.04, -0.04, 0.12], [0.20, 0.10, -0.03, 0.20], [0.32, -0.05, 0.05, -0.08], [0.55, 0, 0, 0]],
+			M.RR: [[0, 0, 0, 0], [0.06, -0.25, -0.35, -0.30], [0.20, -0.35, -0.50, -0.45], [0.33, 0.20, 0.12, 0.10], [0.55, 0, 0, 0]]}),
+		# into something: both hands up against it, and it gives them back
+		"bump": Keys.table({
+			M.HL: [[0, 0.04, 0.10, -0.06], [0.05, 0.17, 0.25, -0.13], [0.11, 0.15, 0.23, 0.10], [0.24, 0.02, -0.05, 0.10], [0.5, 0, 0, 0]],
+			M.RL: [[0, 0.4, 0, 0], [0.05, 1.05, 0.15, 0.1], [0.12, 1.15, 0.2, 0.15], [0.26, 0.1, 0, 0], [0.5, 0, 0, 0]],
+			M.HR: [[0, 0, 0.02, 0], [0.05, -0.14, 0.13, -0.05], [0.11, -0.12, 0.11, 0.14], [0.24, 0.03, -0.07, 0.10], [0.5, 0, 0, 0]],
+			M.RR: [[0, 0, 0, 0], [0.05, 0.10, 0.45, 0.35], [0.12, 0.22, 0.55, 0.45], [0.26, -0.10, -0.08, -0.05], [0.5, 0, 0, 0]]}),
+		# it takes hold of him: both arms come up before his eyes, tighten, and are flung down and back
+		"burst": Keys.table({
+			M.HL: [[0, 0, 0, 0], [0.11, 0.16, 0.19, -0.02], [0.20, 0.17, 0.21, 0.02], [0.30, -0.10, -0.08, 0.14], [0.6, 0, 0, 0]],
+			M.RL: [[0, 0, 0, 0], [0.11, 0.75, 0.5, 0.35], [0.20, 0.9, 0.6, 0.4], [0.30, -0.3, 0, 0], [0.6, 0, 0, 0]],
+			M.HR: [[0, 0, 0, 0], [0.11, -0.06, 0.09, 0.06], [0.20, -0.07, 0.10, 0.08], [0.30, 0.08, -0.07, 0.16], [0.6, 0, 0, 0]],
+			M.RR: [[0, 0, 0, 0], [0.11, 0.22, 0.25, 0.18], [0.20, 0.26, 0.30, 0.22], [0.30, -0.25, -0.15, -0.2], [0.6, 0, 0, 0]]}),
 		Kit.ULTIMATE: Keys.table({
 			M.HR: [[0, 0, 0, 0], [0.22, -0.20, 0.08, 0.08], [0.5, -0.22, 0.10, 0.08], [0.75, 0, 0, 0]],
 			M.HL: [[0, 0, 0, 0], [0.22, 0.20, 0.12, 0.06], [0.5, 0.22, 0.14, 0.06], [0.75, 0, 0, 0]]}),
@@ -175,6 +231,20 @@ func threw() -> void:
 		_throw = RELEASE
 
 
+## The dash has met something.
+func bump() -> void:
+	_bump_t = 0.0
+	if _dash_t > 0.4: # too close for the dash itself to have been seen
+		_dash_t = 0.1
+	if not _own:
+		figure.mover.shove(Vector3(0, -1.2, 1.6), 0.3)
+
+
+## Seconds since the last dash and the last Rush began, for whoever moves the camera.
+func since() -> Vector2:
+	return Vector2(_dash_t, _burst_t)
+
+
 func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	var into := _follow_act(slot, phase, t, dt, ENDS)
 	var winding := slot == Kit.WEAPON and phase == W
@@ -183,6 +253,21 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	_winding = winding
 	_throw += dt
 	_catch += dt
+	_dash_t = 0.0 if dashing and not _was_dashing else _dash_t + dt
+	_burst_t = 0.0 if rushing and not _was_rushing else _burst_t + dt
+	_bump_t += dt
+	_was_dashing = dashing
+	_was_rushing = rushing
+	# the veins light up as Rush takes hold of him, and beat while it lasts
+	var lit := 1.0
+	if rushing:
+		lit = lerpf(VEINS, VEINS_ON + 0.35 * sin(_burst_t * TAU * 2.4), clampf((_burst_t - 0.25) * 3.0, 0.0, 1.0))
+	elif _dash_t < 0.3:
+		lit = 1.7
+	var glow := move_toward(_glow, lit, dt * (22.0 if lit > _glow else 5.0))
+	if glow != _glow:
+		_glow = glow
+		figure.set_glow(glow)
 	if _had and not out and _is_alive():
 		_catch = 0.0
 		if _own:
@@ -213,23 +298,58 @@ func _draw_own(c: PackedVector3Array, into: float, dt: float) -> void:
 		_play(c, _own_moves.catch, _catch)
 	if into >= 0.0 and _own_moves.has(_clip):
 		_play(c, _own_moves[_clip], into)
+	if _burst_t < BURST:
+		_play(c, _own_moves.burst, _burst_t)
+	if _bump_t < BUMP:
+		_play(c, _own_moves.bump, _bump_t)
+	elif _dash_t < DASH:
+		_play(c, _own_moves.dash, _dash_t)
+	# on Rush the arms pump, one after the other
+	var swing := sin(figure.hands.clock * TAU) * _rush * figure.hands.going
+	c[M.HR] += Vector3(0.0, 0.020, -0.055) * swing
+	c[M.HL] += Vector3(0.0, -0.045, 0.110) * swing
+	c[M.RL].x -= 0.35 * swing
+	_ask_empty()
 	# waiting for it, the open hand goes a little to meet it
 	c[M.HR] += REST + Vector3(-0.05, 0.05, -0.06) * _waiting + Vector3(0.01, -0.03, 0.05) * _rush + Vector3(0.0, -0.02, 0.05) * _dash
 	c[M.HL] += LEFT + Vector3(-0.01, -0.03, 0.05) * _rush + Vector3(0.0, -0.02, 0.05) * _dash
 	c[M.RL] += Vector3(-0.25, 0, 0)
 	var holds := not out or _throw < RELEASE
 	figure.hands.firm[0] = 1.0 if holds else 0.0
-	c[M.FI] = Vector3(1.0 if holds else 0.12, 0.45, 0) # the other hand hangs half open, claws out
+	var claws := 0.45 # the other hand hangs half open, claws out
+	if _bump_t < 0.2:
+		claws = 0.0
+	elif _dash_t < 0.10:
+		claws = 0.05
+	elif _burst_t < 0.24:
+		claws = 1.0
+	c[M.FI] = Vector3(1.0 if holds else 0.12, claws, 0)
 	figure.hands.step(player, dt)
+
+
+## Asked to throw while the blade is away, the hand at least closes on nothing.
+func _ask_empty() -> void:
+	var kit: Object = player.kit
+	if not "refused_tick" in kit or kit.refused_slot != Kit.WEAPON or kit.refused_tick <= _empty_at:
+		return
+	if kit.refused_tick > _empty_at + 12: # held down it does so once
+		figure.hands.kick(Vector3(-0.25, 0.35, -0.55), Vector3(0.5, 0.6, 0))
+	_empty_at = kit.refused_tick
 
 
 func _seen(c: PackedVector3Array, into: float, dt: float) -> void:
 	_suffer(dt)
 	var m := figure.mover
 	var holds := not out or _throw < RELEASE
-	var busy := _throw < THROWN or into >= 0.0
+	var busy := _throw < THROWN or into >= 0.0 or _bump_t < BUMP or _burst_t < BURST or _dash_t < DASH
 	if _throw < THROWN:
 		_play(c, _seen_moves.throw, _throw)
+	elif _bump_t < BUMP:
+		_play(c, _seen_moves.bump, _bump_t)
+	elif _dash_t < DASH:
+		_play(c, _seen_moves.dash, _dash_t)
+	elif _burst_t < BURST:
+		_play(c, _seen_moves.burst, _burst_t)
 	elif _catch < CAUGHT:
 		_play(c, _seen_moves.catch, _catch)
 	elif into >= 0.0 and _seen_moves.has(_clip):
@@ -243,6 +363,8 @@ func _seen(c: PackedVector3Array, into: float, dt: float) -> void:
 			_play(c, _seen_moves.idle, idle)
 	# at a run his arms trail, on Rush all the way out behind him, and the blade with them
 	var trail := maxf(0.0 if busy else m.gait.going * 0.8, maxf(_rush, _dash))
+	if _bump_t < BUMP or _burst_t < BURST or _dash_t < DASH:
+		trail *= smoothstep(0.25, 0.5, minf(minf(_bump_t, _burst_t), _dash_t))
 	_hand(c, 0, Vector3(0.44, -0.50, 0.52), trail)
 	_hand(c, 1, Vector3(-0.42, -0.50, 0.52), trail)
 	if not busy:
@@ -250,8 +372,12 @@ func _seen(c: PackedVector3Array, into: float, dt: float) -> void:
 		c[M.RL] = c[M.RL].lerp(Vector3(-1.4, 0, 0.3), trail)
 	for i in 2:
 		m.elbows[i] = BENT[i].lerp(BACK[i], trail)
-	c[M.TW] += Vector3(-0.22, 0, 0) * _rush + Vector3(-0.48, 0, 0) * _dash
-	c[M.HIP] += Vector3(0, -0.05, -0.04) * _rush + Vector3(0, -0.17, -0.12) * _dash
+	c[M.TW] += Vector3(-0.22, 0, 0) * _rush + Vector3(-0.60, 0, 0) * _dash
+	c[M.HIP] += Vector3(0, -0.05, -0.04) * _rush + Vector3(0, -0.20, -0.14) * _dash
+	if _bump_t >= BUMP and _dash_t < DASH and not dashing: # digs in and comes up over his feet
+		var brake := sin(clampf((_dash_t - 0.22) / 0.33, 0.0, 1.0) * PI)
+		c[M.TW].x += 0.30 * brake
+		c[M.HIP] += Vector3(0, -0.09, 0.07) * brake
 	c[M.HD] += Vector3(0.12, 0, 0) * _rush + Vector3(0.26, 0, 0) * _dash # the eyes stay up
 	c[M.FI] = Vector3(1.0 if holds else 0.0, 0.4, 0)
 	m.step(player.head.rotation.x, dt)

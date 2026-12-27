@@ -24,10 +24,16 @@ const SHAFTS: Array[Vector4] = [
 	Vector4(-3, 0.4, -4, 3.4), Vector4(4.5, 0.4, 2, 2.4), Vector4(-36, -4.6, -29, 3.0), Vector4(-52, -5.4, -23, 3.4), Vector4(-62, -6.6, -10, 2.8), Vector4(-26, -2.6, 12, 3.2),
 	Vector4(-41, -5.6, 17, 3.6), Vector4(-57, -8.4, 17, 4.0), Vector4(-32, -9.0, 35, 3.6), Vector4(-47, -8.8, 37, 3.0), Vector4(-76, -8.6, 28, 4.0), Vector4(-17, -1.0, -20, 3.0),
 ]
+## What tells the two halves apart, west and east: the crews' cloths, some of the trees, the roofs. Change the pair here
+## and nowhere else. The models carry grey there, so these colours are nearly twice as bright as what one sees.
+const HALVES := [
+	{"crew": Color("8c3f30"), "crewleaf": Color("9d343f"), "roof": Color("b56f51")},
+	{"crew": Color("cfc7b2"), "crewleaf": Color("f3f0e4"), "roof": Color("71868f")},
+]
 const PAINTS := {
 	"stone": {"moss": 0.7, "edge": 0.3}, "rock": {"moss": 0.7, "edge": 0.25, "patch_scale": 0.06, "patch_amount": 0.2},
 	"soft": {"two_tone": 0.8, "patch_scale": 0.045, "patch_amount": 0.22}, "plaster": {"flake": 1.0}, "roof": {"moss": 0.4},
-	"wood": {"grain": 1.0, "edge": 0.25}, "metal": {"glint": 1.0}, "leaf": {"sway": 0.03, "patch_scale": 0.3, "patch_amount": 0.3}, "cloth": {"sway": 0.02},
+	"wood": {"grain": 1.0, "edge": 0.25}, "metal": {"glint": 1.0}, "leaf": {"sway": 0.03, "patch_scale": 0.3, "patch_amount": 0.3}, "cloth": {"sway": 0.02}, "crew": {"sway": 0.004, "patch_scale": 0.2},
 }
 const FAR := {"fog_scale": 0.92, "patch_scale": 0.016, "patch_amount": 0.10, "blot": 0.10, "moss": 0.0}
 const HIDDEN := ["amber", "frame", "door"] # the plain panels of doors
@@ -37,8 +43,11 @@ static var _made := {}
 
 static func dress(map: Node3D) -> void:
 	Look.setup()
-	for k: String in AIR:
-		Look.set_air(k, AIR[k])
+	var breathe := func() -> void:
+		for k: String in AIR:
+			Look.set_air(k, AIR[k])
+	breathe.call()
+	map.tree_entered.connect(breathe) # it is kept while another map is up, and put back as it was
 	map.tree_exiting.connect(func() -> void: # the city's air again
 		for k: String in Look.FOG:
 			Look.set_air(k, Look.FOG[k])
@@ -62,8 +71,10 @@ static func dress(map: Node3D) -> void:
 	_doors(map)
 
 
-static func paint(kind: String, far := false) -> ShaderMaterial:
-	var key := kind + ("+" if far else "")
+## half: 0 west, 1 east; it matters only to what is in HALVES.
+static func paint(kind: String, far := false, half := 0) -> ShaderMaterial:
+	var own: bool = HALVES[half].has(kind) and not far # the towns in the valley keep their own colours
+	var key := kind + ("+" if far else "") + (str(half) if own else "")
 	if _made.has(key):
 		return _made[key]
 	var m: ShaderMaterial
@@ -73,22 +84,28 @@ static func paint(kind: String, far := false) -> ShaderMaterial:
 		m = Look.make("caster", {})
 	else:
 		m = ShaderMaterial.new()
-		m.shader = LEAF if kind == "leaf" else PLACE
-		var settings: Dictionary = PAINTS.get(kind, {}).duplicate()
+		m.shader = LEAF if kind.ends_with("leaf") else PLACE
+		var settings: Dictionary = PAINTS.get(kind.trim_prefix("crew") if kind == "crewleaf" else kind, {}).duplicate()
 		if far:
 			settings.merge(FAR, true)
+		if own:
+			settings["dye"] = HALVES[half][kind]
 		for k: String in settings:
 			m.set_shader_parameter(k, settings[k])
 	_made[key] = m
 	return m
 
 
-static func _paint_all(root: Node, far := false) -> void:
+static func _paint_all(root: Node, far := false, turn := 0) -> void:
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		var kind: String = mi.mesh.surface_get_material(0).resource_name
-		mi.set_surface_override_material(0, paint(kind, far))
+		var name_: PackedStringArray = mi.mesh.surface_get_material(0).resource_name.split("@")
+		var kind := name_[0]
+		if name_.size() > 1 and name_[1] != ("w" if turn == 0 else "e"): # this stands in the other half only
+			mi.visible = false
+			continue
+		mi.set_surface_override_material(0, paint(kind, far, turn))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if kind == "caster" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if kind == "leaf" and not far:
+		if kind.ends_with("leaf") and not far:
 			mi.lod_bias = 2.0
 
 
@@ -97,7 +114,7 @@ static func _hill(lamps: Array) -> Node3D:
 	root.name = "Hill"
 	for turn in 2:
 		var half: Node3D = HALF.instantiate()
-		_paint_all(half)
+		_paint_all(half, false, turn)
 		half.rotation.y = PI * turn
 		for p: Array in lamps:
 			var l := OmniLight3D.new()

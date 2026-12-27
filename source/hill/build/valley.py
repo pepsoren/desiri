@@ -1,5 +1,6 @@
 """What you see from the hill: a broken dam, drowned roofs and towers, a dead machine, cliffs. Its own file, one copy of each. Own light shadow, no collision."""
 from kit import *; import kit, sys, finish; from walls import C_, shade, noise, crag; from houses import Loc, tiles
+DYED.clear()                                                  # the towns out there keep their own colours
 SEA = -22.6
 def rock(c, h, r, k='rock', yaw=None): cbox('rock', c, h, axes(r.uniform(0, 180) if yaw is None else yaw, r.normal() * 3, r.normal() * 3), shade(C_[k], r, .08), min(h) * .35, min(h) * .22, .25, r)
 def cliff(path, H, D, r, seed):

@@ -4,13 +4,15 @@ extends Node3D
 const SHADER := preload("res://map/grid.gdshader")
 const COLORS := {
 	"floor": Color("8d9095"), "wall": Color("6c7076"), "block": Color("a3a6ab"),
-	"pillar": Color("b9bcc0"), "cover": Color("c6c8cb"),
+	"pillar": Color("b9bcc0"), "cover": Color("c6c8cb"), "prop": Color("9b8a72"), "screen": Color("6c7076"),
+	"tiles": Color("8a5a48"), "coping": Color("8a5a48"), "tower": Color("a3a6ab"), "rib": Color("b9bcc0"),
 	"roof": Color("94795e"), "post": Color("77624c"), "room_floor": Color("7d828c"), "inner": Color("646a78"), "trail": Color("8c7747"), "frame": Color("2b2e34"), "raised": Color("b99a72"),
 	"ramp": Color("c2a47c"), "parapet": Color("8f7456"), "water": Color("4f8f98"), "point": Color("a9aba6"),
 	"door": Color("4b4f57"), "amber": Color("ffab12"),
 }
 const HAS_GRID := ["floor", "raised", "ramp", "water", "point", "room_floor"]
-const OWN_DOOR := Color(0.24, 0.55, 0.99, 0.3)
+const OWN_DOOR := Color(0.24, 0.55, 0.99, 0.08) ## Enough to say whose it is; the frame says it from far off.
+const OWN_FRAME := Color(0.30, 0.62, 1.0) ## Round the inside of a door that is open to you.
 const SHUT_DOOR := Color("3f5f8c")
 const ENEMY_DOOR := Color("e83a30")
 
@@ -21,6 +23,7 @@ var _materials := {}
 var _doors: Array[StaticBody3D] = []
 var _panes: Array[MeshInstance3D] = [] # tunnel door barriers, in the order of MapData.barriers()
 var _bands: Array[MeshInstance3D] = [] # the stripes that keep a red one reading as a door
+var _frames: Array[Node3D] = [] # the bright frame of an open one
 var _mark: Node3D # the bright lamp over the best door
 var _trails := {} # [home, room, door] -> the strips on the floor that lead to it
 var _glow := StandardMaterial3D.new()
@@ -32,10 +35,7 @@ var _pane_enemy := StandardMaterial3D.new()
 func _ready() -> void:
 	var world := _body("World")
 	for item in MapData.solid_items():
-		if item.kind == "blocker": # nothing to see
-			_add_collision(world, item.box)
-		else:
-			_add_box(world, item.kind, item.box)
+		_add_box(world, item.kind, item.box)
 	var ramps := MapData.ramps()
 	for i in ramps.size():
 		_add_hull(world, "ramp", MapData.ramp_points(ramps[i]))
@@ -75,6 +75,8 @@ func set_viewer(crew: int, shut := false) -> void:
 		var mine: bool = list[i].home_crew != crew
 		_panes[i].material_override = _pane_enemy if not mine else _pane_shut if shut else _pane_own
 		_bands[i].visible = not mine or shut
+		if i < _frames.size(): # map/terrain_map.gd makes its own doors
+			_frames[i].visible = mine and not shut
 	if has_meta("leaves"):
 		load("res://desiri_look/scenery.gd").viewer(self)
 
@@ -107,6 +109,10 @@ func _add_tunnel_doors() -> void:
 	for m: StandardMaterial3D in [_pane_own, _pane_shut, _pane_enemy]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_pane_own.cull_mode = BaseMaterial3D.CULL_BACK # one layer of it, not two
+	var bright := StandardMaterial3D.new()
+	bright.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bright.albedo_color = OWN_FRAME
 	var bodies: Array[StaticBody3D] = []
 	for home in 2:
 		var body := _body("Barriers%d" % home)
@@ -139,6 +145,28 @@ func _add_tunnel_doors() -> void:
 		band.position = Vector3(box.get_center().x, box.position.y + 1.15, box.get_center().z)
 		add_child(band)
 		_bands.append(band)
+		var frame := Node3D.new()
+		for side in 3:
+			var bar := box
+			if side < 2:
+				bar.size[across] = 0.07
+				bar.position[across] = box.position[across] if side == 0 else box.end[across] - 0.07
+				bar.size.y -= 0.14
+			else:
+				bar.size.y = 0.07
+				bar.position.y = box.end.y - 0.21
+			bar.position[thin] -= 0.02
+			bar.size[thin] += 0.04
+			var mesh := MeshInstance3D.new()
+			var solid := BoxMesh.new()
+			solid.size = bar.size
+			mesh.mesh = solid
+			mesh.position = bar.get_center()
+			mesh.material_override = bright
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			frame.add_child(mesh)
+		add_child(frame)
+		_frames.append(frame)
 		# a dark frame and an amber lintel, so it reads as a door from far off
 		for end: float in [box.position[across] - 0.09, box.end[across] - 0.03]:
 			var post := box
@@ -287,11 +315,9 @@ func _add_hull(body: StaticBody3D, kind: String, points: PackedVector3Array) -> 
 	var centre := Vector3.ZERO
 	for p in points:
 		centre += p / points.size()
-	var faces: Array = []
-	if points.size() == 6: # wedge
-		faces = [[0, 1, 4, 3], [1, 2, 5, 4], [0, 2, 5, 3], [0, 1, 2], [3, 4, 5]]
-	else: # point and porches (their bottom face is left off)
-		faces = MapData.HULL_FACES.filter(func(f: Array) -> bool: return f != [1, 3, 7, 5])
+	var faces := MapData.hull_faces(points)
+	if kind == "point": # its bottom face is left off
+		faces = faces.filter(func(f: Array) -> bool: return f != [1, 3, 7, 5])
 	for face: Array in faces:
 		var mid := Vector3.ZERO
 		for i: int in face:

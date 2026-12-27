@@ -143,14 +143,14 @@ func _lay_out() -> void:
 	for b: Button in doors.values():
 		b.queue_free()
 	doors = {}
-	_many = want.size() > 7
+	_many = want.size() > 8
 	for n in want.size():
 		var index: int = want[n]
 		var box: Rect2
 		if _many:
 			var row_top := 150.0 if want.size() > 10 else 333.0
 			box = Rect2(80 + n % 10 * 177, row_top + n / 10 * 366, 160, 310)
-		else: # one row, narrower from the sixth hero on
+		else: # one row, narrower from the sixth hero on, up to eight
 			var wide := minf(332.0, floorf((1780.0 - 25.0 * (want.size() - 1)) / want.size()))
 			var x0 := (1920.0 - (want.size() * (wide + 25.0) - 25.0)) / 2.0
 			box = Rect2(x0 + n * (wide + 25.0), 150, wide, 640)

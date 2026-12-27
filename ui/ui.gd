@@ -27,6 +27,10 @@ const Player := preload("res://player/player.gd")
 const Door := preload("res://net/door.gd")
 const Apply := preload("res://ui/apply.gd")
 const Heroes := preload("res://main/heroes_link.gd")
+const Practice := preload("res://main/practice.gd")
+const PracticePanel := preload("res://ui/practice.gd")
+const Tutorial := preload("res://main/tutorial.gd")
+const TutorialPage := preload("res://ui/tutorial.gd")
 const Binds := preload("res://player/binds.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Ability := preload("res://abilities/ability.gd")
@@ -46,6 +50,10 @@ var shop := ShopPage.new()
 var kit_page := KitPage.new() ## What your hero can do.
 var door := Door.new() ## The way to the shared server.
 var apply := Apply.new()
+var yard_panel: PracticePanel ## What is on the screen of the practice yard only.
+var tutorial_page: TutorialPage ## And of the tutorial.
+var _skip: WallButton
+var _yard_hero := "sunday" ## Who was last tried out there.
 
 var _menu: Menu
 var _lobby: LobbyPage
@@ -139,6 +147,9 @@ func _ready() -> void:
 	_address.text = settings.address
 	_menu.play_pressed.connect(play_online)
 	_menu.bots_pressed.connect(practice)
+	_menu.practice_pressed.connect(yard)
+	_menu.tutorial_pressed.connect(tutorial)
+	_menu.tutorial_button.hot = not settings.tutorial_done # the word to press first
 	_menu.show_map(settings.map)
 	_menu.map_chosen.connect(func(key: String) -> void:
 		settings.map = key
@@ -161,6 +172,18 @@ func _ready() -> void:
 		game.lobby.choose(settings.map, settings.bots))
 	_lobby.settings_pressed.connect(func() -> void: options.open())
 	_lobby.leave_pressed.connect(func() -> void: game.flow.leave())
+	yard_panel = PracticePanel.new()
+	yard_panel.game = game
+	yard_panel.settings = settings
+	_full(yard_panel)
+	yard_panel.hide()
+	yard_panel.leave_pressed.connect(func() -> void: game.flow.leave())
+	tutorial_page = TutorialPage.new()
+	tutorial_page.game = game
+	_full(tutorial_page)
+	tutorial_page.hide()
+	tutorial_page.practice_pressed.connect(_after_tutorial.bind(yard.bind("")))
+	tutorial_page.play_pressed.connect(_after_tutorial.bind(play_online))
 	_pause = _build_pause()
 	options = Options.new()
 	options.settings = settings
@@ -274,6 +297,42 @@ func practice() -> void:
 	play(port, "127.0.0.1")
 
 
+## Alone among dummies in the practice yard, as `hero` or whoever was last tried out. Nothing is opened to
+## the network.
+func yard(hero := "") -> void:
+	_remember()
+	say("")
+	if game.practice:
+		return
+	var made := Practice.new()
+	made.game = game
+	game.add_child(made)
+	made.enter(hero if Heroes.find(hero) >= 0 else _yard_hero)
+
+
+## The tutorial: the yard again, one step at a time. Leaving it is leaving a game like any.
+func tutorial() -> void:
+	_remember()
+	say("")
+	if game.practice:
+		return
+	var made := Tutorial.new()
+	made.game = game
+	made.won.connect(sound.play.bind("vote"))
+	made.finished.connect(func() -> void:
+		settings.tutorial_done = true
+		_menu.tutorial_button.hot = false
+		settings.save())
+	game.add_child(made)
+	made.enter()
+
+
+## Out of the tutorial's last screen and on to `next`.
+func _after_tutorial(next: Callable) -> void:
+	await game.flow.leave()
+	next.call()
+
+
 ## A match on this machine that others can join by its address.
 func play(port: int = Session.DEFAULT_PORT, bind := "*") -> void:
 	_remember()
@@ -323,6 +382,8 @@ func _on_left(reason: String) -> void:
 	kit_page.up = false
 	kit_page.hide()
 	_reopened = ""
+	if yard_panel.open and Session.local == null:
+		yard_panel.open = false
 	say(reason)
 
 
@@ -381,6 +442,13 @@ func _build_pause() -> Control:
 				Vector2(603, 322), Vector2(568, root.size.y), Vector2(0, root.size.y)])
 		root.draw_colored_polygon(wall, Look.TEAL)
 		Look.outline(root, wall, Look.TEAL, 1.0))
+	_skip = WallButton.new("skip step", 40, "word")
+	_skip.position = Vector2(100, 516)
+	_skip.size = Vector2(330, 56)
+	_skip.pressed.connect(func() -> void:
+		set_paused(false)
+		if game.practice is Tutorial:
+			game.practice.skip())
 	var y := 380.0
 	for item: Array in [["resume", "amber", set_paused.bind(false)], ["abilities", "word", func() -> void:
 				set_paused(false)
@@ -396,6 +464,7 @@ func _build_pause() -> Control:
 		b.pressed.connect(item[2])
 		root.add_child(b)
 		y += 200.0 if amber else 104.0
+	root.add_child(_skip) # after the others, so that resume stays the first
 	return root
 
 
@@ -520,10 +589,23 @@ func _process(dt: float) -> void:
 	_lobby.visible = me == null and game.lobby.on
 	_menu.visible = me == null and not _lobby.visible
 	door.looking = _menu.visible and not connecting
+	var practising: bool = in_game and game.practice != null
+	var touring: bool = practising and game.practice is Tutorial
 	hud.visible = in_game
-	_countdown.visible = in_game
+	_countdown.visible = in_game and not practising
+	yard_panel.visible = practising and not touring
+	tutorial_page.visible = touring
+	_skip.visible = touring and not tutorial_page.ended()
+	if practising and not touring:
+		_yard_hero = me.hero.key
+	elif yard_panel.open:
+		yard_panel.open = false
 	_pause.visible = paused
-	if in_game:
+	if practising:
+		_yard_screens(me)
+		var held: Node3D = me.head.get_node("Gun")
+		held.visible = me.alive and me.hero.gun != null and not me.hero.draws_gun
+	elif in_game:
 		_screens(me)
 		var gun: Node3D = me.head.get_node("Gun")
 		gun.visible = me.alive and me.hero.gun != null and not me.hero.draws_gun
@@ -569,7 +651,29 @@ func _screens(me: Player) -> void:
 
 
 func _screen_up() -> bool:
-	return _vote.visible or _routes.visible or _finish.visible or shop.visible
+	return _vote.visible or _routes.visible or _finish.visible or shop.visible or yard_panel.open or tutorial_page.visible and tutorial_page.ended()
+
+
+## The yard has no round: none of a match's screens, and the panel.
+func _yard_screens(me: Player) -> void:
+	_vote.visible = false
+	_routes.visible = false
+	_finish.visible = false
+	_corner.visible = false
+	if game.practice.allows_shop: # the tutorial's one purchase
+		shop.mind(not paused)
+	else:
+		shop.up = false
+		shop.visible = false
+	hud.board = false
+	if paused:
+		yard_panel.open = false
+	var ended := tutorial_page.visible and tutorial_page.ended()
+	kit_page.mind(Heroes.find(me.hero.key), not paused and not yard_panel.open and not shop.visible and not ended, false)
+	hud.quiet = kit_page.visible or paused or yard_panel.open or shop.visible or ended
+	tutorial_page.covered = paused or kit_page.visible
+	tutorial_page.shopping = shop.visible
+	hud.camera = me.camera
 
 
 ## The key that brings the choice back, and puts it away again.
@@ -597,12 +701,22 @@ func _mouse() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if Session.local and not paused and shop.key(event):
+	if game.practice and game.practice.allows_panel and Session.local and event.is_action_pressed("practice_panel") and not event.is_echo():
+		if not paused and not options.visible:
+			show_kit(false)
+			yard_panel.open = not yard_panel.open
+			sound.play("click")
+		get_viewport().set_input_as_handled()
+		return
+	if Session.local and not paused and (not game.practice or game.practice.allows_shop) and shop.key(event):
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") and not event.is_echo():
 		if options.visible:
 			options.close()
+			get_viewport().set_input_as_handled()
+		elif yard_panel.open:
+			yard_panel.open = false
 			get_viewport().set_input_as_handled()
 		elif kit_page.visible:
 			show_kit(false)
@@ -620,6 +734,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("abilities") and not event.is_echo():
 		show_kit(not kit_page.up)
+	if game.practice: # no vote, no pick, no scores
+		return
 	if event.is_action_pressed("choose") and not event.is_echo():
 		_rechoose()
 	for route in MapData.route_count():

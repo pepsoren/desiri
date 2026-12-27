@@ -5,6 +5,7 @@ extends RefCounted
 const T := preload("res://sim/tuning.gd")
 const Gun := preload("res://player/gun.gd")
 const Ability := preload("res://abilities/ability.gd")
+const Items := preload("res://abilities/items.gd")
 
 var index := 0 # place in list.gd; this is what is sent
 var key := "" # --hero=key
@@ -36,7 +37,7 @@ var health_step := 1 # health is sent in one byte, in steps of this
 
 func ready(at: int) -> void:
 	index = at
-	health_step = ceili(health / 255.0)
+	health_step = ceili((health + Items.STEW_MOST) / 255.0) # and what Stew may add
 	for slot in abilities.size():
 		var a: Ability = abilities[slot]
 		if a:
@@ -61,7 +62,7 @@ func gun_step(_p: Node, _c: RefCounted) -> bool:
 
 ## Ticks from a shot of its gun to the next.
 func fire_gap(p: Node) -> int:
-	return maxi(1, roundi(gun.fire_ticks / (1.0 + p.kit.quick)))
+	return p.kit.gap(gun.fire_ticks)
 
 
 ## What the gun's place among the keys on screen shows beyond ready and reloading, see heroes_link.gd.

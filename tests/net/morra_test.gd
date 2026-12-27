@@ -76,7 +76,7 @@ func _start_server() -> void:
 		var order: PackedStringArray = args.order.split(",")
 		if not roles.has(p.id):
 			roles[p.id] = order[roles.size() % order.size()]
-			printerr("JOINED ", roles[p.id])
+			printerr("JOINED ", roles[p.id], " ", p.id)
 		return Transform3D(Basis.IDENTITY, HOME.get(roles[p.id], HOME.friend))
 	Session.player_added.connect(func(p: Node) -> void:
 		(func() -> void: Session.set_hero(p, _morra if roles[p.id] in ["morra", "rival"] else 0)).call_deferred())

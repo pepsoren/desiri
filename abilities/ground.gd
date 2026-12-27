@@ -62,11 +62,12 @@ static func find(space: PhysicsDirectSpaceState3D, eye: Vector3, direction: Vect
 		return Vector3.INF
 	# nothing may stick into it, from its middle up
 	var shape := CylinderShape3D.new()
+	var low := minf(LEVEL, height / 2.0) # a low thing is checked from its own middle
 	shape.radius = radius
-	shape.height = height - LEVEL
+	shape.height = height - low
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
-	query.transform.origin = at + Vector3(0, LEVEL + shape.height / 2.0, 0)
+	query.transform.origin = at + Vector3(0, low + shape.height / 2.0, 0)
 	query.collision_mask = MASK
 	if space.intersect_shape(query, 1):
 		return Vector3.INF

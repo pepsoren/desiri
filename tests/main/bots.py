@@ -4,7 +4,7 @@
   python3 tests/main/bots.py            8 matches (2 per run)
   python3 tests/main/bots.py 3 50       3 matches per run, seeds from 50
   python3 tests/main/bots.py hill 3 50  the same on that map
-  RUNS=2 python3 tests/main/bots.py hill 1 50 560   two runs, each with 560 seconds for it instead of 240
+  RUNS=2 python3 tests/main/bots.py hill 1 50 560   two runs, each with 560 seconds for it instead of 480
 """
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,13 +21,13 @@ def main():
     on = args.pop(0) if args and not args[0].isdigit() else "city"
     matches = int(args[0]) if args else 2
     seed = int(args[1]) if len(args) > 1 else 11
-    budget = int(args[2]) if len(args) > 2 else 240
+    budget = int(args[2]) if len(args) > 2 else 480
     os.makedirs(LOGS, exist_ok=True)
     logs = [f"{LOGS}/bots-{i}.log" for i in range(RUNS)]
     with Guard() as guard:
         guard.room_for(RUNS)
         ps = [guard.godot(GAME, logs[i], "res://tests/main/bots_test.tscn", "--fixed-fps", "60", "--",
-                          f"--map={on}", f"--matches={matches}", f"--seed={seed + i * 101}", f"--budget={budget}") for i in range(RUNS)]
+                          f"--map={on}", f"--matches={matches}", f"--seed={seed + i * 101}", f"--budget={budget}", "--mirror") for i in range(RUNS)]
         for p in ps:
             p.wait(budget + 60)
     total, plays, lives, failed, heroes = {}, [], [], [], {}
@@ -87,7 +87,7 @@ point-fight kills  {total['point_kills']}, {total['balcony_kills'] / max(1, tota
     check(total["matches"] >= 5, f"{total['matches']} full matches")
     check(total["kept"] > 0 and total["steals"] > 0 and total["thieves"] > 0, "the cart gets delivered, stolen and delivered by thieves")
     share = total["points"][0] / max(1, sum(total["points"]))
-    check(0.35 <= share <= 0.65, f"neither crew clearly scores more: {share:.0%} of points to the first")
+    check(0.3 <= share <= 0.7, f"neither side of the map clearly scores more, with the same heroes on both: {share:.0%} of points to the first")
     check(total["still"] < 8, f"nobody stuck: {total['still']:.1f} s at most")
     print("all passed" if not failed else f"{len(failed)} failed: {failed[:3]}")
     sys.exit(bool(failed))

@@ -30,3 +30,6 @@ gunner, sunday, ines, koshen, merjensy, morra. In your copy add only yours; put 
 
 ## The cart is solid (the designer, 2026-12-26)
 Being built in the live game by the Sunday agent. At the merge every hero's shots, beams, throws, lamps, holes, pulls and the kite's line must treat it as a wall that moves, through the one function that build provides. Lamps still never ride it; Morra's peg still does.
+
+## Sounds and effects are part of the kit (the designer, 2026-12-26)
+Every ability needs BOTH a sound and a visual effect at every moment: wind-up, leaving the hand, in the air, landing on stone, landing on a person, ending or breaking; for herself, a mate and an enemy. A kit without them is not finished.

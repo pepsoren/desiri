@@ -55,13 +55,15 @@ static func _crew(on: CanvasItem, game: Node, me: Player, crew: int, at: Vector2
 		Look.plain(on, Vector2(at.x + 96, y + 45), name, _fit(name, 30, 256), ink)
 		if hero:
 			Look.icon(on, "role-" + hero.role, Vector2(at.x + 372, y + 35), 20, ink if you else Look.DIM)
-			Look.plain(on, Vector2(at.x + 392, y + 43), hero.title, 24, ink if you else Color("c3ccc5"))
+			# your own crew's have their scrap under the hero's name
+			var scrap: int = game.shop.of(id)[0] if game.shop.of(id) else -1
+			Look.plain(on, Vector2(at.x + 392, y + (33 if scrap >= 0 else 43)), hero.title, 24, ink if you else Color("c3ccc5"))
+			if scrap >= 0:
+				Look.icon(on, "scrap", Vector2(at.x + 402, y + 52), 18, Color(ink, 0.8))
+				Look.plain(on, Vector2(at.x + 415, y + 59), str(scrap), 20, ink, -1, "black")
 		Look.plain(on, Vector2(at.x + 792, y + 46), str(r.kills), 32, ink, 0, "black")
 		Look.plain(on, Vector2(at.x + 890, y + 46), str(r.deaths), 32, ink, 0, "black")
 		var owned: Array = game.shop.of(id)
 		if owned:
 			Worn.row(on, Vector2(at.x + 512, y + 14), owned[1], 36, 6, ink, Color(ink, 0.13))
-			if owned[0] >= 0: # your own crew's
-				Look.icon(on, "scrap", Vector2(at.x + 692, y + 35), 20, Color(ink, 0.8))
-				Look.plain(on, Vector2(at.x + 705, y + 42), str(owned[0]), 20, ink, -1, "black")
 		y += ROW

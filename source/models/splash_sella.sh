@@ -1,0 +1,1 @@
+cd "$(dirname "$0")"; POSES="splash:0:165" ./rigs.sh sella; for i in 1 2 3; do timeout 40 bash tools/window.sh 40 "$PWD/out/v3.log" --script res://splash_view.gd; r=$?; [ $r = 3 -o $r = 6 ] || break; sleep 2; done; grep -E "ERROR|hand" out/v3.log | head -5

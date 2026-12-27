@@ -15,7 +15,7 @@ func _run() -> void:
 	folder = "res://screens/hill/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	await _wait(1.0)
-	main.ui._menu.join_button.pressed.emit()
+	main.ui._menu.friends_button.pressed.emit()
 	await _wait(0.3)
 	await _save("01_menu")
 	main.ui._menu.close_boxes()

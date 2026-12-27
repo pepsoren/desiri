@@ -16,8 +16,9 @@ const Binds := preload("res://player/binds.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Kite := preload("res://abilities/morra_kite.gd")
 const Lamp := preload("res://abilities/merjensy_lamp.gd")
+const Pod := preload("res://abilities/sella_pod.gd")
 
-const TIMES := ["windup", "active", "wait", "cost", "stay", "hold", "stagger", "STAKED_TICKS", "HANG", "LIFE", "HEAT_FULL", "LASTS", "CUT"]
+const TIMES := ["windup", "active", "wait", "cost", "stay", "hold", "stagger", "STAKED_TICKS", "HANG", "LIFE", "HEAT_FULL", "LASTS", "CUT", "STAND", "FLOAT"]
 const TEXTS := {
 	"sunday": {
 		Kit.WEAPON: "Swing the clapper on its chain. {damage} damage to everyone in front of you.",
@@ -56,9 +57,19 @@ const TEXTS := {
 		Kit.ALT: "Dash {METRES} m the way you look. A catch on the way brings it back {CUT} s sooner.",
 		Kit.ONE: "Run {PERCENT}% faster for {active} s, with quiet steps.",
 		Kit.ULTIMATE: "Unseen until you throw, {active} s at most. Close up they see a shimmer. Your first hit after does {PERCENT}% more."},
+	"azza": {
+		Kit.WEAPON: "A ball of black fire. {DAMAGE} damage, {SPLASH} to others within {BURST} m of the burst. One a second.",
+		Kit.ALT: "Frost creeps over a spot you pick and holds for {HOLD} s. Enemies in it are slowed.",
+		Kit.ONE: "A slow orb. It takes {DAMAGE} from the first enemy it touches and flies back to heal you {HEAL}.",
+		Kit.ULTIMATE: "A great black orb. Press again to burst it. Up to {MIDDLE} damage, then black flames for {BURNS} s."},
+	"sella": {
+		Kit.WEAPON: "Lob a spore pod. {DIRECT} damage on a person. Elsewhere it sticks, grows ripe, and pops when an enemy comes close.",
+		Kit.ALT: "All your pods swell and pop. At most {ALL_MOST} damage on one enemy.",
+		Kit.ONE: "A mushroom that throws whoever steps on it high up, friend or enemy. Stands {STAND} s.",
+		Kit.ULTIMATE: "Float under a seed head for {FLOAT} s while ripe pods rain where you look. {TEAR} damage tears it."},
 }
 ## What a text needs from somewhere else than its own ability.
-static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480}
+static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST}
 
 var up := false
 var index := -1 ## The hero shown.

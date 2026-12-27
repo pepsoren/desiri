@@ -1,6 +1,7 @@
 extends Control
 ## The shop and the cards: one page, two tabs. The shop key opens it while you may buy and puts it away;
-## it goes by itself when you no longer may. Mouse, or numbers: the column, then the item.
+## it goes by itself when you no longer may. Mouse, or numbers: the column, then the item (5, then the slot,
+## sells). Jump buys what is suggested, reload takes back.
 
 signal opened
 
@@ -17,14 +18,22 @@ const Binds := preload("res://player/binds.gd")
 const COLUMN := 446.0
 const WIDE := 422.0
 const LEFT := 80.0
+const TOP := 204.0 # of the first row of items
+const ROW := 92.0
+const TALL := 84.0
+const SELL := 4 # the column number that stands for your own slots
+const SLOT := 96.0
+const SLOTS_FROM := 960.0 - (SLOT * 6 + 16.0 * 5) / 2.0
 
 var game: Node
 var sound: Node
 var up := false ## Asked for. Shown unless something else covers it.
 var tab := "shop" ## or "cards"
-var column := -1 ## The category picked by number, -1 none.
+var column := -1 ## The heading picked by number, SELL for your slots, -1 none.
 
-var tiles: Array = [] ## Items: [category][kind] -> Button
+var tiles: Array = [] ## Items: [heading][place under it] -> Button
+var slots: Array[Button] = [] ## Yours: a press sells what is in it.
+var next_button: Button ## Buys what is suggested.
 var cards: Array[Button] = []
 var tabs := {} ## "shop" and "cards" -> Button
 var undo_button: Button
@@ -41,12 +50,18 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_page.size = Vector2(1920, 1080)
 	add_child(_page)
-	for category in Items.ALL.size():
+	for heading in Items.HEADINGS.size():
 		tiles.append([])
-		for kind: int in Items.ALL[category].size():
-			var b := _button(Rect2(LEFT + category * COLUMN, 236 + kind * 212, WIDE, 196))
-			b.pressed.connect(buy.bind(category, kind))
-			tiles[category].append(b)
+		for place in Items.SHELF:
+			var b := _button(Rect2(LEFT + heading * COLUMN, TOP + place * ROW, WIDE, TALL))
+			b.pressed.connect(buy.bind(heading * Items.SHELF + place))
+			tiles[heading].append(b)
+	for i in Items.SLOTS:
+		var b := _button(Rect2(SLOTS_FROM + i * (SLOT + 16.0), 896, SLOT, 164))
+		b.pressed.connect(sell.bind(i))
+		slots.append(b)
+	next_button = _button(Rect2(970, 720, 420, 108))
+	next_button.pressed.connect(buy_next)
 	for i in Cards.COUNT:
 		var b := _button(Rect2(LEFT + i % 4 * COLUMN, 160 + i / 4 * 358, WIDE, 336))
 		b.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
@@ -145,9 +160,12 @@ func mind(free: bool) -> void:
 	if _had and mine != _had:
 		_play("vote")
 	_had = mine
-	for category in tiles.size():
-		for b: Button in tiles[category]:
+	for under: Array in tiles:
+		for b: Button in under:
 			b.visible = tab == "shop"
+	for b in slots:
+		b.visible = tab == "shop"
+	next_button.visible = tab == "shop" and suggested() >= 0
 	for b in cards:
 		b.visible = tab == "cards"
 	tabs.cards.visible = cards_open()
@@ -174,6 +192,13 @@ func key(event: InputEvent) -> bool:
 	if event.is_action_pressed("pause"):
 		close()
 		return true
+	if tab == "shop" and (event.is_action("jump") or event.is_action("reload")):
+		if event.is_pressed():
+			if event.is_action("jump"):
+				buy_next()
+			else:
+				undo()
+		return true
 	for n in Cards.COUNT:
 		if event.is_action("slot_%d" % (n + 1)):
 			if event.is_pressed():
@@ -188,38 +213,65 @@ func _number(n: int) -> void:
 			add_point(n)
 		else: # full, or nothing left to give: start this one again
 			_set_point(n, 0)
-	elif column < 0 or column >= tiles.size():
-		if n < tiles.size():
+	elif column < 0:
+		if n <= SELL:
 			column = n
-	elif n < tiles[column].size():
-		buy(column, n)
-		column = -1
 	else:
+		if column == SELL:
+			if n < Items.SLOTS:
+				sell(n)
+		elif n < Items.SHELF:
+			buy(column * Items.SHELF + n)
 		column = -1
 
 
 # ---- buying
 
-func buy(category: int, kind: int) -> void:
-	game.shop.buy(category, kind)
+func buy(index: int) -> void:
+	game.shop.buy(index)
+
+
+func sell(slot: int) -> void:
+	game.shop.sell(slot)
 
 
 func undo() -> void:
 	game.shop.undo()
 
 
-## [level owned, price of the next, 0 if there is none, "" or why not: "other" or "scrap"]
-func _offer(category: int, kind: int) -> Array:
+func buy_next() -> void:
+	var index := suggested()
+	if index >= 0:
+		buy(index)
+
+
+## What your slots hold.
+func _owned() -> PackedByteArray:
+	var mine: Array = game.shop.of(Session.local.id) if Session.local else []
+	return mine[1] if mine else Items.none()
+
+
+## The item to buy next with this hero against these others, -1 when there is nothing left to say.
+func suggested() -> int:
+	if not Session.local or game.state.is_empty():
+		return -1
+	var foes := []
+	for p: Player in Session.players.values():
+		if p.crew != Session.local.crew:
+			foes.append(p.hero.key)
+	return Rules.advice(_owned(), _hero(), foes)
+
+
+## [level owned, price of the next, 0 if there is none, "" or why not: "full" (no slot free) or "scrap"]
+func _offer(index: int) -> Array:
 	var mine: Array = game.shop.of(Session.local.id)
 	if mine.is_empty():
 		return [0, 0, "scrap"]
-	var owned: int = mine[1][category]
-	if owned > 0 and Items.kind_of(owned) != kind:
-		return [0, 0, "other"]
-	var level := Items.level_of(owned)
-	if level >= Items.LEVELS:
-		return [level, 0, ""]
-	var price := Items.price(category, kind, level + 1)
+	var slot := Items.slot_of(mine[1], index)
+	var level := Items.level_of(mine[1][slot]) if slot >= 0 else 0
+	var price := Rules.price_after(mine[1], index)
+	if price <= 0:
+		return [level, 0, "full" if level < Items.LEVELS else ""]
 	return [level, price, "scrap" if price > mine[0] else ""]
 
 
@@ -298,6 +350,8 @@ func _draw_face() -> void:
 
 ## Seconds until the doors open or you are back; otherwise what is left of the round.
 func _clock(me: Player) -> String:
+	if game.practice: # the tutorial's round has none
+		return ""
 	if game.state.phase == RoundRules.Phase.VOTE:
 		return str(ceili(game.state.time_left))
 	if game.picks.late_left() > 0.0:
@@ -314,67 +368,155 @@ func _draw_items(me: Player) -> void:
 		return
 	var wide := Look.plain(_face, Vector2(1840, 94), str(mine[0]), 56, Look.BONE, 1, "black")
 	Look.icon(_face, "scrap", Vector2(1840 - wide - 40, 74), 46)
-	for category in tiles.size():
-		var x := LEFT + category * COLUMN
-		var on := column == category
-		Worn.key(_face, Vector2(x, 178), Binds.label("slot_%d" % (category + 1)), 36.0, Look.BONE if on else Look.LIFT, Look.TEAL if on else Look.DIM)
-		Look.caps(_face, Vector2(x + 52, 206), Items.CATEGORIES[category], 26, Look.BONE if on else Look.DIM)
-		for kind: int in tiles[category].size():
-			_draw_item(category, kind)
+	var next := suggested()
+	for heading in tiles.size():
+		var x := LEFT + heading * COLUMN
+		var on := column == heading
+		Worn.key(_face, Vector2(x, 154), Binds.label("slot_%d" % (heading + 1)), 36.0, Look.BONE if on else Look.LIFT, Look.TEAL if on else Look.DIM)
+		Look.caps(_face, Vector2(x + 52, 182), Items.HEADINGS[heading], 26, Look.BONE if on else Look.DIM)
+		for place in Items.SHELF:
+			_draw_item(heading, place, heading * Items.SHELF + place == next)
+	_draw_detail(mine, next)
+	if next >= 0:
+		_draw_next(next)
+	_draw_slots(mine)
 	if undo_button.visible:
-		Look.wall(_face, Vector2(LEFT, 948), "undo", 40, Look.WHITE if undo_button.is_hovered() else Look.BONE)
+		var ink := Look.WHITE if undo_button.is_hovered() else Look.BONE
+		var at := Look.wall(_face, Vector2(LEFT, 948), "undo", 40, ink)
+		Worn.key(_face, Vector2(LEFT + at + 20, 950), Binds.label("reload"), 36.0, Look.LIFT, Look.DIM)
 	_draw_crew(me)
 
 
-func _draw_item(category: int, kind: int) -> void:
-	var it: Dictionary = Items.ALL[category][kind]
-	var b: Button = tiles[category][kind]
+## A row: the picture, the name and what the next level costs. Yours are pale, with their levels as marks.
+func _draw_item(heading: int, place: int, next: bool) -> void:
+	var index := heading * Items.SHELF + place
+	var it: Dictionary = Items.ALL[index]
+	var b: Button = tiles[heading][place]
 	var box := Rect2(b.position, b.size)
-	var offer := _offer(category, kind)
+	var offer := _offer(index)
 	var level: int = offer[0]
-	var other: bool = offer[2] == "other"
 	var can: bool = offer[2] == "" and offer[1] > 0
-	var lit := can and b.is_hovered()
-	var ink := Look.TEAL if level > 0 else Look.BONE
-	var soft := Color("3b5257") if level > 0 else Look.DIM
-	if other:
-		ink = Color("6b8286")
-		soft = Color("5b7378")
-	_face.draw_rect(box, Look.WHITE if lit and level > 0 else Look.BONE if level > 0 else Look.FILL if lit else Look.LIFT)
-	Look.icon(_face, it.icon, box.position + Vector2(60, 64), 76, ink)
-	Look.plain(_face, box.position + Vector2(116, 50), it.title, 32, ink)
-	_words(it.text, box.position + Vector2(116, 82), 290, 23, soft)
-	for i in Items.LEVELS:
-		var part := Rect2(box.position + Vector2(22 + i * 78, 144), Vector2(72, 34))
-		var word := Items.number(it, i + 1)
-		var letters := 19 if word.length() > 3 else 22
-		if i < level:
-			_face.draw_rect(part, Look.TEAL)
-			Look.plain(_face, Vector2(part.get_center().x, part.position.y + 25), word, letters, Look.BONE, 0, "black")
-		else:
-			var next := i == level and lit
-			if next:
-				_face.draw_rect(part, Color(ink, 0.25))
-			_face.draw_rect(part.grow(-1), Color(ink, 1.0 if next else 0.4), false, 2.0)
-			Look.plain(_face, Vector2(part.get_center().x, part.position.y + 25), word, letters, ink if next else soft, 0, "black")
+	var lit := b.is_hovered()
+	var ink := Look.TEAL if level > 0 else Look.BONE if can else Look.FAINT
+	_face.draw_rect(box, (Look.WHITE if lit else Look.BONE) if level > 0 else Look.FILL if lit else Look.LIFT)
+	Look.icon(_face, it.icon, box.position + Vector2(46, 42), 58, ink)
+	Look.plain(_face, box.position + Vector2(90, 43 if level > 0 else 53), it.title, 29, ink)
+	if level > 0:
+		for i in Items.LEVELS:
+			_face.draw_rect(Rect2(box.position + Vector2(90 + i * 30, 57), Vector2(25, 9)), Color(Look.TEAL, 1.0 if i < level else 0.22))
 	if offer[1] > 0:
-		var pay := ink if can else (Color("8d9a96") if level > 0 else Look.FAINT)
-		var wide := Look.plain(_face, box.position + Vector2(400, 174), str(offer[1]), 34, pay, 1, "black")
-		Look.icon(_face, "scrap", box.position + Vector2(400 - wide - 22, 162), 26, pay)
-	if column == category and not other and offer[1] > 0:
-		Worn.key(_face, Vector2(box.end.x - 46, box.position.y + 10), Binds.label("slot_%d" % (kind + 1)), 36.0, ink, Look.BONE if level > 0 else Look.TEAL)
+		var pay := ink if can else (Color("6f8285") if level > 0 else Look.FAINT)
+		var wide := Look.plain(_face, box.position + Vector2(404, 54), str(offer[1]), 32, pay, 1, "black")
+		Look.icon(_face, "scrap", box.position + Vector2(404 - wide - 21, 43), 24, pay)
+	if next:
+		_face.draw_rect(box.grow(2), Look.AMBER, false, 4.0)
+	if column == heading:
+		Worn.key(_face, box.position + Vector2(262, 24), Binds.label("slot_%d" % (place + 1)), 36.0, Look.TEAL if level > 0 else Look.BONE, Look.BONE if level > 0 else Look.TEAL)
+
+
+## The item under the pointer, in the slot or in the list; else the suggested one.
+func _draw_detail(mine: Array, next: int) -> void:
+	var index := next
+	var from_slot := -1
+	for heading in tiles.size():
+		for place in Items.SHELF:
+			if tiles[heading][place].is_hovered():
+				index = heading * Items.SHELF + place
+	for i in slots.size():
+		if slots[i].is_hovered() and mine[1][i] > 0:
+			index = Items.index_of(mine[1][i])
+			from_slot = i
+	if index < 0:
+		return
+	var it: Dictionary = Items.ALL[index]
+	var offer := _offer(index)
+	var level: int = offer[0]
+	var box := Rect2(LEFT, 676, 860, 196)
+	_face.draw_rect(box, Look.LIFT)
+	Look.icon(_face, it.icon, box.position + Vector2(74, 72), 104, Look.BONE)
+	Look.plain(_face, box.position + Vector2(150, 56), it.title, 40, Look.BONE, -1, "black")
+	Look.plain(_face, box.position + Vector2(150, 100), it.text, 28, Look.DIM)
+	for i in Items.LEVELS:
+		var part := Rect2(box.position + Vector2(150 + i * 148, 122), Vector2(138, 54))
+		var word := Items.number(it, i + 1)
+		var ink := Look.BONE
+		if i < level:
+			_face.draw_rect(part, Look.BONE)
+			ink = Look.TEAL
+		else:
+			_face.draw_rect(part.grow(-1), Color(Look.BONE, 1.0 if i == level else 0.25), false, 2.0)
+			ink = Look.BONE if i == level else Look.FAINT
+		Look.plain(_face, Vector2(part.get_center().x, part.position.y + 37), word, 27, ink, 0, "black")
+	var right := box.position + Vector2(836, 56)
+	if from_slot >= 0:
+		Look.caps(_face, right + Vector2(0, -2), "sells for %d" % _refund(mine, from_slot), 22, Look.DIM, 1)
+	elif offer[1] > 0:
+		var pay: Color = Look.BONE if offer[2] == "" else Look.FAINT
+		var wide := Look.plain(_face, right, str(offer[1]), 40, pay, 1, "black")
+		Look.icon(_face, "scrap", right + Vector2(-wide - 24, -14), 30, pay)
+	else:
+		Look.caps(_face, right + Vector2(0, -2), "no slot" if offer[2] == "full" else "full", 22, Look.DIM, 1)
+
+
+## The one main action: what to buy next, for whoever does not want to think about it.
+func _draw_next(next: int) -> void:
+	var it: Dictionary = Items.ALL[next]
+	var offer := _offer(next)
+	var can: bool = offer[2] == ""
+	var box := Rect2(next_button.position, next_button.size)
+	Look.caps(_face, box.position + Vector2(2, -16), "next", 24, Look.DIM)
+	Worn.key(_face, Vector2(box.position.x + 100, box.position.y - 42), Binds.label("jump"), 32.0, Look.LIFT, Look.DIM)
+	var shape := Look.pill(box)
+	var ink := Look.TEAL if can else Look.DIM
+	if can:
+		_face.draw_colored_polygon(shape, Look.AMBER.lightened(0.18) if next_button.is_hovered() else Look.AMBER)
+	else:
+		Look.outline(_face, shape, Color(Look.AMBER, 0.55), 3.0)
+	Look.icon(_face, it.icon, box.position + Vector2(56, 54), 68, ink)
+	Look.plain(_face, box.position + Vector2(108, 48), it.title, 32, ink, -1, "black")
+	Look.icon(_face, "scrap", box.position + Vector2(121, 76), 24, ink)
+	Look.plain(_face, box.position + Vector2(140, 86), str(offer[1]), 28, ink, -1, "black")
+
+
+func _refund(mine: Array, slot: int) -> int:
+	return mine[4][slot] if slot < mine[4].size() else 0
+
+
+## Your six, along the bottom: a press sells.
+func _draw_slots(mine: Array) -> void:
+	var picking := column == SELL
+	Worn.key(_face, Vector2(SLOTS_FROM - 62, 926), Binds.label("slot_%d" % (SELL + 1)), 36.0, Look.BONE if picking else Look.LIFT, Look.TEAL if picking else Look.DIM)
+	for i in slots.size():
+		var owned: int = mine[1][i]
+		var at := slots[i].position + Vector2(0, 4)
+		var lit := slots[i].is_hovered() and owned > 0
+		Worn.slot(_face, at, owned, SLOT, Look.TEAL if owned > 0 else Look.BONE, Look.WHITE if lit else Look.BONE if owned > 0 else Look.LIFT)
+		if owned == 0:
+			continue
+		# the marks under the pale box, readable on the dark ground
+		for n in Items.LEVELS:
+			var each := (SLOT - 4.0) / 3.0
+			_face.draw_rect(Rect2(at.x + n * (each + 2), at.y + SLOT + 3, each, 9.6), Color(Look.BONE, 1.0 if n < Items.level_of(owned) else 0.22))
+		var under := Vector2(at.x + SLOT / 2.0, at.y + SLOT + 46)
+		if picking: # the key in place of the word
+			Worn.key(_face, under - Vector2(46, 26), Binds.label("slot_%d" % (i + 1)), 32.0, Look.BONE, Look.TEAL)
+			Look.plain(_face, under + Vector2(18, 0), str(_refund(mine, i)), 24, Look.BONE, 0)
+		else:
+			Look.plain(_face, under, "sell %d" % _refund(mine, i), 24, Look.WHITE if lit else Look.DIM, 0)
 
 
 ## The others of your crew and what they own.
 func _draw_crew(me: Player) -> void:
 	var ids: Array = game.roster.keys().filter(func(id: int) -> bool: return id != me.id and game.roster[id].crew == me.crew and game.shop.of(id))
 	ids.sort()
+	if ids:
+		Look.caps(_face, Vector2(1840, 696), "crew", 24, Look.DIM, 1)
 	for i in mini(ids.size(), 4):
-		var at := Vector2(420 + i * 284, 916)
+		var at := Vector2(1548, 710 + i * 42)
 		var hero := Heroes.hero(game.picks.hero_of(ids[i]))
 		if hero:
-			Faces.draw(_face, hero, Rect2(at, Vector2(72, 92)))
-		Worn.row(_face, at + Vector2(84, 40), game.shop.of(ids[i])[1], 38, 6, Look.BONE, Look.LIFT)
+			Faces.draw(_face, hero, Rect2(at, Vector2(30, 38)))
+		Worn.row(_face, at + Vector2(48, 1), game.shop.of(ids[i])[1], 32, 10, Look.BONE, Look.LIFT)
 
 
 func _words(what: String, at: Vector2, wide: float, size_of: int, color: Color) -> void:

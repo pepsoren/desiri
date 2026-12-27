@@ -335,9 +335,9 @@ func _throw() -> void:
 	check(times.size() == 4 and range(3).all(func(i: int) -> bool: return times[i + 1] - times[i] in [240, 241]), "4 s between throws, also to move one %s" % [times])
 	# off a wall, off a ramp, on the roof and on the point
 	var space := get_world_3d().direct_space_state
-	var eye := Vector3(-62, 1.62, 18)
-	var wall := Ground.ray(space, eye, Vector3(-62, 3.0, 30))
-	var at := Lamp.landing(space, eye, (Vector3(-62, 3.0, 30) - eye).normalized(), 12.0)
+	var eye := Vector3(-57.5, 1.62, 18) # nothing stands at the foot of the wall there
+	var wall := Ground.ray(space, eye, Vector3(-57.5, 3.0, 30))
+	var at := Lamp.landing(space, eye, (Vector3(-57.5, 3.0, 30) - eye).normalized(), 12.0)
 	check(wall and wall.position.y > 1.5 and at != Vector3.INF and absf(at.y) < 0.05 and at.z < wall.position.z and at.z > wall.position.z - 0.8, "off a wall it drops to the floor below (wall at %s, lamp at %s)" % [wall.get("position"), at])
 	eye = Vector3(-40, 1.62, 2)
 	at = Lamp.landing(space, eye, (Vector3(-40, 1.4, 10.8) - eye).normalized(), 12.0)
@@ -733,7 +733,7 @@ func _overload() -> void:
 	# defused
 	fresh()
 	m = merjensy(0, YARD + Vector3(0, 0, 9))
-	var shooter := someone(1, YARD + Vector3(-7, 0, -6), GUNNER)
+	var shooter := someone(1, YARD + Vector3(-3.5, 0, 1), GUNNER)
 	var victim := someone(1, YARD + Vector3(0, 0, -8))
 	run(3)
 	t = plant(m, YARD + Vector3(0, 0, -6))
@@ -851,7 +851,7 @@ func _ultimate() -> void:
 	# the lamps can still be shot, and her death ends it
 	fresh()
 	m = merjensy(0, YARD + Vector3(0, 0, 9))
-	var shooter := someone(1, YARD + Vector3(-7, 0, -6))
+	var shooter := someone(1, YARD + Vector3(-3.5, 0, 1))
 	run(3)
 	t = plant(m, YARD + Vector3(0, 0, -6))
 	full(m)

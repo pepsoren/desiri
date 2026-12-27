@@ -3,6 +3,7 @@ extends "res://tests/main/bots_test.gd"
 ## alone, what is used and what it does, who stands about, what it costs. Started by watch.py, which reads RESULT.
 ##   --level=normal or --level=easy:hard (blue:red)   --track=FILE  where everybody was, for path pictures
 ##   --cart=1  13 s into every round one crew, in turn, gets the cart
+##   --map=hill  the other map
 ##   --people=N  N of blue are the scripted average person of person.gd: other heroes every minute, each as often
 
 const Kit := preload("res://abilities/kit.gd")
@@ -17,11 +18,12 @@ const REST := 360 # ticks without dealing or taking damage until the next is a n
 class Server extends "res://net/server_side.gd":
 	var watcher: Node
 
-	func damage(p: Node, amount: int, by := 0, area := false) -> void:
+	func damage(p: Node, amount: int, by := 0, area := false, weapon := false) -> float:
 		var was: int = p.health
-		super.damage(p, amount, by, area)
+		var taken := super.damage(p, amount, by, area, weapon)
 		if p.health < was:
 			watcher.hurt(p, was - p.health, by, amount)
+		return taken
 
 
 class Bots extends "res://bots/bots.gd":
@@ -38,6 +40,15 @@ var w := {uses = {}, met = {}, damage = {}, kills = {}, deaths = {}, alive = {},
 	bot_usec = 0.0, bot_worst = 0, shots = 0, shot_hits = 0, ring_stops = 0, tolled = 0, caught = 0, saved = 0.0, bells = 0, focus = [0, 0, 0, 0, 0, 0],
 	round_wins = [0, 0], person_kills = 0, person_won = {}, person_lost = {}, person_deaths = 0, person_damage = 0, crew_kills = [0, 0], lives_seconds = 0.0, capture_at = [],
 	reasons = {}, idle_jobs = {}, room_wait = 0.0, idle_hurt = 0.0, play = 0.0, slow_thoughts = 0, worst_who = "", still = {}, still_times = {}, still_long = []}
+## The pace of it: samples in seconds, and the seconds of all players by what they were spent on.
+var pace := {ttk = [], contact = [], fights = [], fight_deaths = [], lulls = [], spent = {fight = 0.0, quiet = 0.0, dead = 0.0}, objective = 0.0,
+	held = {}, rounds = [], first_blood = [0, 0], scrap = [], ult = {}, ult_wait = {}, ult_kills = {}}
+var _pain := {} # victim -> [tick the pain began, last tick, killer's hits]
+var _out := {} # id -> tick they could first walk out
+var _clash := [0, 0, 0] # began, last blow, deaths in it
+var _round_ticks := 0
+var _blood := -1 # crew with the first kill of the round
+var _ult_at := {} # id -> tick of the last one
 var _brain_usec := 0
 var _worst := 0
 var _last_fight := {} # id -> tick
@@ -63,7 +74,7 @@ func _ready() -> void:
 		if p and i.healer != i.target:
 			w.healed[p.hero.key] = w.healed.get(p.hero.key, 0.0) + i.amount)
 	Session.server = server
-	game.bots = Bots.new(Session, map.get_world_3d().direct_space_state, int(args.seed))
+	game.bots = Bots.new(Session, game.map.get_world_3d().direct_space_state, int(args.seed))
 	if args.has("level"):
 		var names: PackedStringArray = args.level.split(":")
 		game.set("bot_level", names[0])
@@ -135,6 +146,19 @@ func hurt(p: Player, told: int, by: int, amount: int) -> void:
 			w.fight_under += int(foes - own >= 2)
 		_last_fight[q.id] = tick
 	# hit with something to stand behind a step away?
+	var pain: Array = _pain.get(p.id, [tick, tick])
+	if tick - pain[1] > 240: # healed or forgotten: a new one
+		pain[0] = tick
+	pain[1] = tick
+	_pain[p.id] = pain
+	for q: Player in [p, k]:
+		if _out.has(q.id):
+			pace.contact.append(snappedf((tick - _out[q.id]) / 60.0, 0.1))
+			_out.erase(q.id)
+	if tick - _clash[1] > 300:
+		_end_clash()
+		_clash = [tick, tick, 0]
+	_clash[1] = tick
 	var near := false
 	for i in 8:
 		var step: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8.0) * 1.7
@@ -154,6 +178,36 @@ func hurt(p: Player, told: int, by: int, amount: int) -> void:
 	w.focus[mini(n, 5)] += 1
 
 
+func _end_clash() -> void:
+	if _clash[1] > _clash[0] and _clash[0] > 0:
+		pace.fights.append(snappedf((_clash[1] - _clash[0]) / 60.0, 0.1))
+		pace.fight_deaths.append(_clash[2])
+		pace.lulls.append(snappedf((tick - _clash[1]) / 60.0, 0.1))
+
+
+func _pace(p: Player) -> void:
+	if not p.alive:
+		pace.spent.dead += 1.0 / 60.0
+		_out[p.id] = tick + 1
+		_pain.erase(p.id)
+		return
+	if not _out.has(p.id) and not _last_fight.has(p.id):
+		_out[p.id] = tick
+	pace.spent["fight" if tick - _last_fight.get(p.id, -9999) < 180 else "quiet"] += 1.0 / 60.0
+	var rules := game.rules
+	var at := p.global_position
+	if (absf(at.x) <= Tuning.POINT_REACH and absf(at.z) <= Tuning.POINT_REACH) if rules.holder < 0 \
+			else Vector2(at.x - rules.cart_pos.x, at.z - rules.cart_pos.z).length() <= Tuning.CART_REACH:
+		pace.objective += 1.0 / 60.0
+	for kind in Kit.KINDS:
+		if p.kit.status[kind] > 0:
+			var name: String = ["slow", "silence", "held"][kind]
+			pace.held[name] = pace.held.get(name, 0.0) + 1.0 / 60.0
+	if p.kit.phase[Kit.ULTIMATE] > 0 and tick - _ult_at.get(p.id, -9999) > 1200:
+		_ult_at[p.id] = tick
+		pace.ult[p.hero.key] = pace.ult.get(p.hero.key, 0) + 1
+
+
 func _open(a: Vector3, b: Vector3) -> bool:
 	return Session.cart.blocks(a, b, tick) < 0.0 and not game.bots.nav.blocked(a, b)
 
@@ -164,6 +218,13 @@ func _on_died(victim: int, killer: int) -> void:
 	var v: Player = Session.players[victim]
 	var k: Player = Session.players.get(killer)
 	w.all_deaths += 1
+	_clash[2] += 1
+	if _pain.has(victim):
+		pace.ttk.append(snappedf((tick - _pain[victim][0]) / 60.0, 0.01))
+	if k and _blood < 0:
+		_blood = k.crew
+	if k and tick - _ult_at.get(killer, -9999) < 480:
+		pace.ult_kills[k.hero.key] = pace.ult_kills.get(k.hero.key, 0) + 1
 	w.deaths[v.hero.key] = w.deaths.get(v.hero.key, 0) + 1
 	w.person_deaths += int(_person(victim))
 	if _person(victim):
@@ -210,8 +271,14 @@ func _watch() -> void:
 		_slow.clear()
 		_last_fight.clear()
 		_still.clear()
+		_out.clear()
+		_pain.clear()
+		if _clash[1] > 0:
+			_end_clash()
+		_clash = [0, 0, 0]
 		return
 	w.play += 1.0 / 60.0
+	_round_ticks += 1
 	if args.has("cart") and tick - _play_from == 13 * 60 and game.rules.holder < 0: # straight to the half with the cart
 		game.rules.debug_set_cart((_rounds_seen + int(args.seed)) % 2, 0.03)
 	for t in Session.things.walls(tick):
@@ -219,6 +286,7 @@ func _watch() -> void:
 			w.bells += 1
 	for p: Player in Session.players.values():
 		var key: String = p.hero.key
+		_pace(p)
 		if not p.alive:
 			_spot.erase(p.id)
 			_still.erase(p.id)
@@ -237,6 +305,7 @@ func _watch() -> void:
 		_still_spell(p, over)
 	if tick % 60 == 0:
 		stats.watch = w
+		w.pace = pace
 		w.bot_usec = float(_brain_usec + game.bots.usec) / maxi(1, tick)
 		w.bot_worst = _worst
 		w.ticks = tick
@@ -323,11 +392,20 @@ func _sees_someone(p: Player) -> bool:
 func _on_event(e: Dictionary) -> void:
 	super._on_event(e)
 	if e.type == "captured":
-		w.capture_at.append(snappedf((tick - _play_from) / 60.0, 0.1))
+		pace.first_blood[0] += int(_blood == e.crew)
+		pace.first_blood[1] += 1
+		w.capture_at.append(snappedf(_round_ticks / 60.0, 0.1))
 		_track_events.append([tick, "captured", e.crew, 0, 0])
 	if e.type == "stolen":
 		_track_events.append([tick, "stolen", e.crew, game.rules.cart_pos.x, game.rules.cart_pos.z])
 	if e.type == "round_end":
+		_blood = -1
+		var sums := [0.0, 0.0]
+		for id: int in game.shop.rules.purses:
+			var purse = game.shop.rules.purses[id]
+			sums[purse.crew] += purse.earned
+		pace.rounds.append([matches, e.winner, game.rules.scores[0], game.rules.scores[1], roundi(_round_ticks / 60.0), roundi(sums[0]), roundi(sums[1]), e.reason])
+		_round_ticks = 0
 		w.reasons[e.reason] = w.reasons.get(e.reason, 0) + 1
 		if e.winner >= 0:
 			w.round_wins[e.winner] += 1

@@ -2,7 +2,7 @@
 """The shop over real sockets with a bad connection: a server, Ana who buys while she runs, Bo who cheats
 and Cy who comes in the middle of a round.
 
-  python3 tests/shop/net.py 100     0, 100, 150 or bad (100 ms, 3% loss, jitter); each about 45 seconds
+  python3 tests/shop/net.py 100     0, 100, 150, 200 or bad (100 ms, 3% loss, jitter); each about 45 seconds
 Run it through tools/gate.sh.
 """
 import json, os, sys, time
@@ -15,9 +15,17 @@ from run import check, result, joined
 
 LOGS = os.path.join(GAME, ".godot", "shop-logs")
 SCENE = "res://tests/shop/net_test.tscn"
-LAG = {"0": (0, 0, 0), "100": (100, 0, 0), "150": (150, 0, 0), "bad": (100, 3, 15)}
-PORT = {"0": 8740, "100": 8742, "150": 8744, "bad": 8746}
+LAG = {"0": (0, 0, 0), "100": (100, 0, 0), "150": (150, 0, 0), "200": (200, 0, 0), "bad": (100, 3, 15)}
+PORT = {"0": 8740, "100": 8742, "150": 8744, "200": 8748, "bad": 8746}
 MINE = [4, 0, 4, 0, 4, 0, 0, 0]
+
+
+KEYS = ["whetstone", "oil", "hose", "salt", "crowbar", "fuse", "cup", "watch", "battery", "chalk",
+        "stew", "plate", "coat", "tourniquet", "hobnails", "bandage", "ladle", "thermos", "matches", "pack"]
+
+
+def code(key, level):
+    return KEYS.index(key) * 3 + level
 
 
 def play(kind):
@@ -54,23 +62,25 @@ def main():
     vote, bought, end = s["vote"], s["bought"], s["end"]
 
     a = bought["Ana"]
-    check(a["items"] == [0, 1, 5 - 1, 3], f"Ana owns what she bought, less the one she took back: {a['items']}")
+    # pack at level 3, Oil can 2 and Stew 1: the Salt was taken back and the Chalk sold again
+    check(a["items"] == [code("pack", 3), code("oil", 2), code("stew", 1), 0, 0, 0], f"Ana owns what she bought and kept: {a['items']}")
     check(a["on"][0] == a["items"], "and her kit on the server wears it")
     check(ana["items"] == end["Ana"]["items"] and ana["cards"] == end["Ana"]["cards"], f"her own machine agrees {ana['items']} {ana['cards']}")
     check(end["Ana"]["cards"] == MINE, "with the cards she brought")
-    buys = 7
+    buys = 11
     # one is the round beginning, which only the server knows: everyone has it, with or without a shop
-    limit = 1 if kind in ("0", "100") else buys + 3
+    limit = buys + 3 if kind in ("150", "bad") else 1
     far = max([m[1] for m in ana["moved"]], default=0.0)
     print(f"  Ana: {len(ana['fixes'])} times the kit was put right, {len(ana['moved'])} times her place, at most {100 * far:.1f} cm")
     check(len(ana["fixes"]) <= limit, f"buying and running: guessed right all along, at most {limit} times put right")
     check(far < 0.25, "and never moved by more than 25 cm")
 
     b = vote["Bo"]
-    check(b["items"] == [1, 0, 0, 0] and 100 < b["scrap"] < 200, f"Bo got one thing for his scrap and no more: {b['items']}, {b['scrap']:.0f} left")
+    one = [code("whetstone", 1), 0, 0, 0, 0, 0]
+    check(b["items"] == one and 100 < b["scrap"] < 200, f"Bo got one thing for his scrap and no more: {b['items']}, {b['scrap']:.0f} left")
     check(b["cards"] != MINE and sum(b["cards"]) <= 12 and max(b["cards"]) <= 4 and sum(x > 0 for x in b["cards"]) <= 5, f"no illegal cards: {b['cards']}")
     b = bought["Bo"]
-    check(b["items"] == [1, 0, 0, 0] and b["scrap"] > 9000, f"far from home he can buy nothing and take nothing back: {b['items']}")
+    check(b["items"] == one and b["scrap"] > 9000, f"far from home he can buy nothing and take nothing back: {b['items']}")
     check(bo.get("open_far") is False, "and his own shop is shut there")
     check(end["Bo"]["cards"] == b["cards"] != MINE, "cards sent during the round wait for the next")
     check(6.5 < s.get("bo_speed", 0) < 7.01, f"a faster run he gave himself does not count: {s.get('bo_speed', 0):.2f} m/s")

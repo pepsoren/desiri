@@ -27,8 +27,9 @@ func settle(server: RefCounted) -> void:
 	for target: Node in _offers:
 		if not is_instance_valid(target):
 			continue
-		var got: float = server.heal(target, _offers[target][0] / TICKS * target.kit.mods.healed(server.now()))
 		var healer: Node = _offers[target][1]
+		var got: float = server.heal(target, _offers[target][0] / TICKS * target.kit.mods.healed(server.now(),
+				healer.kit.mods if is_instance_valid(healer) else null))
 		if got > 0.0 and is_instance_valid(healer) and healer != target:
 			healer.kit.deed(got * healer.hero.charge_per_damage)
 			server.healed.emit({healer = healer.id, target = target.id, amount = got})

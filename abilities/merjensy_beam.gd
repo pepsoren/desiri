@@ -89,7 +89,7 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, eye: 
 	match m.what:
 		"body":
 			hit = m.who.id
-			server.damage(m.who, damage, p.id)
+			server.damage(m.who, damage, p.id, false, true)
 		"thing", "bell", "screen":
 			hit = m.who.id
 			server.hurt_thing(m.who, damage, p)

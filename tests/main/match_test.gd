@@ -144,7 +144,7 @@ func _fresh(when: String) -> void:
 	var closest := 100.0
 	for p: Player in Session.players.values():
 		home += int(p.global_position.x < -70 if p.crew == 0 else p.global_position.x > 70)
-		whole += int(p.alive and p.health == p.hero.health and p.ammo == (p.hero.gun.mag if p.hero.gun else 0))
+		whole += int(p.alive and p.health == p.max_health() and p.ammo == (p.hero.gun.mag if p.hero.gun else 0))
 		for q: Player in Session.players.values():
 			if q != p and q.crew == p.crew:
 				closest = minf(closest, p.global_position.distance_to(q.global_position))

@@ -211,21 +211,13 @@ func _discipline_clock() -> void:
 	_rtt = (rtt_max + rtt_min) / 2.
 	_rtt_jitter = (rtt_max - rtt_min) / 2.
 
-	# Calculate offset
+	# Calculate offset. Desiri: only the quickest quarter of the samples counts. The error of a sample is at
+	# most half its rtt, so one taken while either side hung for a moment says nothing about the clocks;
+	# netfox weighed the slow ones most, which left a player's clock behind for ten seconds after a hitch.
+	var best := maxi(1, sorted_samples.size() / 4)
 	var offset := 0.
-	var offsets := sorted_samples.map(func(it): return it.get_offset())
-	var offset_weight := 0.
-	for i in range(offsets.size()):
-		var w = log(1 + sorted_samples[i].get_rtt())
-		offset += offsets[i] * w
-		offset_weight += w
-
-	if not is_zero_approx(offset_weight):
-		offset /= offset_weight
-	else:
-		# RTT is so good it's basically zero, which means offset_weight is zero
-		# Use a simple average instead
-		offset /= sorted_samples.size()
+	for i in range(best):
+		offset += sorted_samples[i].get_offset() / best
 
 	# Panic / Adjust
 	if abs(offset) > panic_threshold:
@@ -242,8 +234,14 @@ func _discipline_clock() -> void:
 		on_panic.emit(offset)
 	else:
 		# Nudge clock towards estimated time
-		var nudge := offset / adjust_steps
+		var nudge := offset / (adjust_steps if absf(offset) < 0.03 else 2)
 		_clock.adjust(nudge)
+		# Desiri: what was measured by the clock as it was, by the clock as it is now
+		for sample: NetworkClockSample in sorted_samples:
+			sample.ping_sent += nudge
+			sample.pong_received += nudge
+		for sample: NetworkClockSample in _awaiting_samples.values():
+			sample.ping_sent += nudge
 		_logger.trace("Adjusted clock by %.2fms, offset: %.2fms, new time: %.4fss", [nudge * 1000., offset * 1000., _clock.get_time()])
 
 		_offset = offset - nudge

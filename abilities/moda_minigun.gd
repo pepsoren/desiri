@@ -97,7 +97,7 @@ static func _stop(m: PackedInt32Array) -> void:
 
 ## Ticks to the next shot: SHOTS a second, on whole ticks.
 func gap(kit: RefCounted) -> int:
-	var every: float = TICKS / (SHOTS * (1.0 + kit.quick))
+	var every: float = TICKS / (SHOTS * kit.rate())
 	var beat: int = kit.memory[BEAT]
 	kit.memory[BEAT] = (beat + 1) % SHOTS
 	return floori((beat + 1) * every + 0.001) - floori(beat * every + 0.001)

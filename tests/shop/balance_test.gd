@@ -1,11 +1,13 @@
 extends "res://tests/main/bots_test.gd"
 ## Whole bot matches that watch the shop: who earns what, who affords what, and whether items win.
 ## --gear: "both" (as in the game), "none", "one" (only one crew buys and plays cards), "cards" (only one crew
-## has cards), "full" (one crew has everything at level 3 and its cards, the other nothing at all)
+## has cards), "full" (one crew has six things at level 3 and its cards, the other nothing at all: more than a
+## match ever pays), "paid" (the same, but the eight levels a match does pay)
 ## --only=KEY: one crew owns that single item at level 3, the other nothing. --crew=0|1: which crew that is.
 
 const Items := preload("res://abilities/items.gd")
 const Cards := preload("res://abilities/cards.gd")
+const Rules := preload("res://sim/shop_rules.gd")
 
 var gear := {rounds = [], owned = {}, matches = [], deaths = [0, 0], damage = [0.0, 0.0], salted = 0.0}
 var _round_from := {}
@@ -48,22 +50,38 @@ func _fit_out() -> void:
 		var purse = rules.purses.get(p.id)
 		if not purse:
 			continue
-		var bare: bool = args.gear == "none" or args.only != "" or args.gear in ["one", "full", "cards"] and _other(p)
+		var bare: bool = args.gear == "none" or args.only != "" or args.gear in ["one", "full", "paid", "cards"] and _other(p)
 		if bare:
 			for hero: String in Cards.ALL:
 				purse.sets[hero] = PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
-			purse.items = PackedByteArray([0, 0, 0, 0])
+			purse.items = Items.none()
 			purse.scrap = 0.0
 		if args.only and not _other(p):
-			var at := Items.find(args.only)
-			purse.items[at[0]] = Items.code(at[1], 3)
-		elif args.gear == "full" and not _other(p):
-			for key: String in rules.WISHES.get(p.hero.key, []):
-				var at := Items.find(key)
-				purse.items[at[0]] = Items.code(at[1], 3)
-		elif args.gear == "cards":
-			purse.items = PackedByteArray([0, 0, 0, 0])
+			purse.items = Items.none()
+			purse.items[0] = Items.code(Items.find(args.only), 3)
 			purse.scrap = 0.0
+		elif args.gear in ["full", "paid"] and not _other(p):
+			purse.items = _set_for(p, args.gear == "full")
+			purse.scrap = 0.0
+		elif args.gear == "cards":
+			purse.items = Items.none()
+			purse.scrap = 0.0
+
+
+## What their build buys first: the first eight levels of it, or its first six things at level 3.
+func _set_for(p: Player, full: bool) -> PackedByteArray:
+	var foes := []
+	for q: Player in Session.players.values():
+		if q.crew != p.crew:
+			foes.append(q.hero.key)
+	var owned := Items.none()
+	for step in 40:
+		var index := Rules.advice(owned, p.hero.key, foes)
+		if index < 0 or not full and Items.levels(owned) >= 8:
+			break
+		var slot := Rules.slot_for(owned, index)
+		owned[slot] = Items.code(index, 3 if full else Items.level_of(owned[slot]) + 1)
+	return owned
 
 
 func _on_death(victim: int, killer: int) -> void:
@@ -84,8 +102,7 @@ func _on_event(e: Dictionary) -> void:
 			var purse = rules.purses[id]
 			var p: Player = Session.players[id]
 			var levels := 0
-			for has: int in purse.items:
-				levels += Items.level_of(has)
+			levels = Items.levels(purse.items)
 			line.append([p.hero.key, p.crew, roundi(purse.earned - _round_from.get(id, 0.0)), levels, roundi(purse.earned)])
 			_round_from[id] = purse.earned
 		gear.rounds.append({winner = e.winner, players = line, began = _began.duplicate(), first = _first})
@@ -95,9 +112,8 @@ func _on_event(e: Dictionary) -> void:
 		_round_from.clear()
 		var sums := [0, 0]
 		for id: int in rules.purses:
-			for category in 4:
-				var has: int = rules.purses[id].items[category]
-				var at := Items.item(category, has)
+			for has: int in rules.purses[id].items:
+				var at := Items.item(has)
 				if at:
 					gear.owned[at.key] = gear.owned.get(at.key, 0) + Items.level_of(has)
 					sums[Session.players[id].crew] += Items.level_of(has)

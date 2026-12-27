@@ -18,6 +18,8 @@ const WANT := {
 	"morra": [["M:1", Kit.WEAPON], ["M:2", Kit.ONE], ["K:81", Kit.TWO], ["K:69", Kit.ULTIMATE]],
 	"moda": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
 	"reva": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
+	"azza": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
+	"sella": [["M:1", Kit.WEAPON], ["M:2", Kit.ALT], ["K:81", Kit.ONE], ["K:69", Kit.ULTIMATE]],
 }
 const SHOWN := {"M:1": "LMB", "M:2": "RMB", "K:81": "Q", "K:69": "E", "K:70": "F"}
 
@@ -64,7 +66,7 @@ func _ready() -> void:
 	check(me != null and main.game.state.phase == RoundRules.Phase.PLAY, "in play")
 	me.place(Vector3(-30, 0.1, 8), 0.0)
 	await ticks(30)
-	for hero: String in WANT:
+	for hero: String in (["reva"] if "reva" in OS.get_cmdline_user_args() else WANT.keys()):
 		Session.set_hero(me, Built.find(hero))
 		await ticks(5)
 		var labels := Heroes.abilities(me).map(func(a: Dictionary) -> String: return a.key)
@@ -74,6 +76,7 @@ func _ready() -> void:
 		check(picked == labels, "%s: the pick screen names the same (%s)" % [hero, picked])
 		for w: Array in WANT[hero]:
 			await _press(me, hero, w[0], w[1])
+	await _a_little_early(me)
 	Session.leave()
 	await ticks(5)
 	print("keys: %s" % ("all passed" if not failed else "%d failed" % failed))
@@ -101,6 +104,48 @@ func _press(me: Node, hero: String, written: String, slot: int) -> void:
 		await ticks(1)
 		_note(me, reached, refused, ammo)
 	check(reached.keys() == [slot], "%s: %s presses slot %d (reached %s)" % [hero, SHOWN[written], slot, reached.keys()])
+
+
+## Reva: a click just before the blade is home throws it again, one long before does not, and one click is one throw.
+func _a_little_early(me: Node) -> void:
+	Session.set_hero(me, Built.find("reva"))
+	for case: Array in [[8, 2], [24, 1], [-1, 1]]:
+		me.place(Vector3(-62, 0.1, 6), 0.0) # open ground, or the blade is back before one can click
+		me.kit.reset()
+		me.look = Vector2(0.0, 0.0)
+		var log := []
+		await ticks(20)
+		var first: int = me.kit.memory[12]
+		await _click()
+		var from: int = me.kit.memory[12]
+		check(from == first + 1, "Reva: one click, one throw (%d)" % (from - first))
+		if case[0] < 0:
+			await ticks(150)
+		else:
+			var gone := 0
+			while me.kit.memory[0] != 2 and gone < 120: # on its way back
+				await ticks(1)
+				gone += 1
+			var home: int = ceili(Vector3(me.kit.memory[9] - 32768, me.kit.memory[10] - 32768, me.kit.memory[11] - 32768).distance_to((me.global_position + Vector3(0, 1.15, 0)) * 128.0) / 128.0 / 30.0 * 60.0)
+			while home > case[0] and me.kit.memory[0] == 2:
+				await ticks(1)
+				home -= 1
+			log.append([me._tick, me.kit.memory[0], home])
+			await _click()
+			for i in 80:
+				await ticks(1)
+				if log[-1][1] != me.kit.memory[0]:
+					log.append([me._tick, me.kit.memory[0], me.kit.memory[12]])
+		check(me.kit.memory[12] - first == case[1], "Reva: %s: %d thrown" % ["one click" if case[0] < 0 else "clicked %d ticks before it is home" % case[0], me.kit.memory[12] - first])
+		if me.kit.memory[12] - first != case[1]:
+			print("        ", log)
+
+
+func _click() -> void:
+	send("M:1", true)
+	await ticks(2)
+	send("M:1", false)
+	await ticks(8)
 
 
 func _note(me: Node, reached: Dictionary, refused: int, ammo: int) -> void:

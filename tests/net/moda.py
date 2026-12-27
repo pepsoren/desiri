@@ -113,9 +113,9 @@ def gun(s, cs):
     return n, same, longest
 
 
-def lag(which):
+def lag(which, extra=()):
     rtt, loss, jitter = LAG[which]
-    s, cs = run.play(f"moda{which}", FOUR, rtt, loss, jitter, seconds=30, extra=["--mortal"], SCENE=SCENE)
+    s, cs = run.play(f"moda{which}", FOUR, rtt, loss, jitter, seconds=30, extra=["--mortal", *extra], SCENE=SCENE)
     t = s["tick_ms"]
     s["end"] = max((int(k) for c in s["places"].values() for k in c), default=0)
     used = {}
@@ -146,7 +146,8 @@ def lag(which):
     ran = run.moving([c for c in cs if c["role"] != "shooter"])  # the gunner is pushed by the shotgun
     n, e, x = sum(v[0] for v in ran.values()), sum(v[1] for v in ran.values()), max(v[2] for v in ran.values())
     check(e <= n * (0.005 if not loss else 0.03) and x < 0.6, f"walking slow with the gun and fast with Rally is predicted: {e} corrections in {n} ticks, biggest {x * 100:.1f} cm")
-    bad = [c["role"] for c in cs if not subsequence(c["extras"].get("own", []), s["extras"].get(str(c["id"]), []))]
+    # 75 is what everyone begins with; hit in that same tick, the server never writes it down
+    bad = [c["role"] for c in cs if not subsequence([x for x in c["extras"].get("own", []) if x != 75], s["extras"].get(str(c["id"]), []))]
     seen = [max(c["extras"].get("own", [0]) or [0]) for c in cs]
     check(not bad and min(seen) >= 40 and max(seen) == 75, f"the extra health on each screen is only what the server said, all four had it {seen} {bad}")
     bad = [c["role"] for c in cs if not subsequence(c["hp"].get("own", []), s["hp"].get(str(c["id"]), []))]
@@ -161,7 +162,7 @@ def lag(which):
 
 def main():
     for w in [sys.argv[1]] if len(sys.argv) > 1 else LAG:
-        lag(w)
+        lag(w, sys.argv[2:])
     print(f"\n{len(run.failures)} failed" if run.failures else "\nall passed")
     sys.exit(bool(run.failures))
 

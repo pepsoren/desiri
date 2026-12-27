@@ -1,10 +1,9 @@
 extends RefCounted
-## What is over and under a point of the fixed map, for Morra's kite. The invisible blockers above the
-## arcade roof and the stairhouse are not there for it. On a map of free ground the physics world is asked.
+## What is over and under a point of the fixed map, for Morra's kite. On a map of free ground the physics
+## world is asked.
 
 static var _boxes: Array[AABB] = []
 static var _wedges: Array = [] # [ramp, planes]
-static var _hulls: Array = [] # planes
 static var _barriers: Array[AABB] = []
 ## The same by squares of CELL metres, so a question looks at a handful of them and not at the whole map.
 const CELL := 4.0
@@ -18,24 +17,17 @@ static func _load() -> void:
 	if not _boxes.is_empty():
 		return
 	for item in MapData.solid_items():
-		if item.kind != "blocker":
-			_boxes.append(item.box)
+		_boxes.append(item.box)
 	for r in MapData.ramps():
 		_wedges.append([r, MapData._wedge_planes(r)])
-	for h in MapData.hulls():
-		_hulls.append(MapData._hull_planes(h.points))
 	for b in MapData.barriers():
 		_barriers.append(b.box)
 	for box in _boxes:
 		_file(0, box, box)
 	for w: Array in _wedges:
 		_file(1, w[0].box, w)
-	var all := MapData.hulls()
-	for i in all.size():
-		var bounds := AABB(all[i].points[0], Vector3.ZERO)
-		for point: Vector3 in all[i].points:
-			bounds = bounds.expand(point)
-		_file(2, bounds, _hulls[i])
+	for h: Array in MapData.hull_shapes():
+		_file(2, h[0], h[1])
 	for box in _barriers:
 		_file(3, box, box)
 
@@ -74,12 +66,27 @@ static func floor_below(x: float, z: float, y: float) -> float:
 		var h := b.position.y + share * b.size.y
 		if h > best and h <= y + 0.01:
 			best = h
-	var out := maxf(absf(x), absf(z)) - MapData.POINT_HALF
-	if out < MapData.POINT_APRON:
-		var h := MapData.POINT_H * clampf(1.0 - out / MapData.POINT_APRON, 0.0, 1.0)
+	for planes: Array[Plane] in near[2]:
+		var h := _span(planes, x, z).y
 		if h > best and h <= y + 0.01:
 			best = h
 	return best
+
+
+## From where to where the column at (x, z) is inside a sloped solid: y is -INF beside it.
+static func _span(planes: Array[Plane], x: float, z: float) -> Vector2:
+	var low := -INF
+	var high := INF
+	for p in planes:
+		var d := p.d - p.normal.x * x - p.normal.z * z
+		if absf(p.normal.y) < 0.001:
+			if d < 0.0:
+				return Vector2(INF, -INF)
+		elif p.normal.y > 0.0:
+			high = minf(high, d / p.normal.y)
+		else:
+			low = maxf(low, d / p.normal.y)
+	return Vector2(low, high) if low < high else Vector2(INF, -INF)
 
 
 static func inside(p: Vector3) -> bool:
@@ -88,6 +95,10 @@ static func inside(p: Vector3) -> bool:
 	_load()
 	for b: AABB in _at(p.x, p.z)[0]:
 		if b.has_point(p):
+			return true
+	for planes: Array[Plane] in _at(p.x, p.z)[2]:
+		var span := _span(planes, p.x, p.z)
+		if p.y > span.x and p.y < span.y:
 			return true
 	return false
 
@@ -107,6 +118,10 @@ static func clear_above(x: float, z: float, floor: float) -> float:
 	for b: AABB in _at(x, z)[0]:
 		if b.position.y > from and b.position.y < lowest and x >= b.position.x and x <= b.end.x and z >= b.position.z and z <= b.end.z:
 			lowest = b.position.y
+	for planes: Array[Plane] in _at(x, z)[2]:
+		var foot := _span(planes, x, z).x
+		if foot > from and foot < lowest:
+			lowest = foot
 	return lowest - floor if lowest < INF else INF
 
 

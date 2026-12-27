@@ -66,7 +66,7 @@ static func phase_left(state: Dictionary) -> float:
 func _process(dt: float) -> void:
 	var me: Player = Session.local
 	var state: Dictionary = game.state
-	if not me or state.is_empty():
+	if not me or state.is_empty() or game.practice:
 		if _key:
 			clear()
 		return

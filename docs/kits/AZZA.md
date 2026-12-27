@@ -1,0 +1,21 @@
+# The caster (asked for by the designer, 2026-12-26). Working name: Azza
+the designer gave every ability, that she is a woman, that everything comes from her staff (no magic in this world), and old Viktor from League of Legends as inspiration for the look. The name and the numbers are mine: numbers may be tuned from tests, the idea of each ability may not change. The key in code is `azza`; the name shown is one string, the designer may change it.
+The rules in SHARED.md ("Rules for everyone", healing, things that can be shot, statuses) still hold. Keys: left click attack, right click ability 1, Q ability 2, E ultimate.
+The game is "deliberate, not chaotic": every strong thing warns first and has an answer.
+
+## Azza (damage) - her name was "hazard"
+One object: her staff, a long iron pole with a caged core of old technology at the top. It draws heat out of one place and lets it go in another: that is why it burns, freezes and drains.
+- Health 200, normal speed. No way to escape: whoever reaches her has her.
+- **Colour.** Orange fire is the cart's. Hers burns BLACK: a black body with a thin, white-hot, slightly jagged edge (`fff1c9`). Nobody else has black. The ice is white frost. Keep the colours in one place.
+- **Fireball (left click).** A small ball, 34 m a second, straight, reaches 40 m. 75 damage to whom it hits, 30 to others within 2 m of where it bursts (walls stop that; not herself). One every 1.0 s: that wait is the cooldown the designer asked for, and she and others can see it: the core in the staff goes out and fills up again. Leaves the staff's head 0.1 s after the click. No magazine. Holding the button throws the next one as soon as it is ready.
+- **Cold field (right click).** Aims at a spot on the ground up to 18 m off (like the bell's marker), 0.4 s wind-up, frost creeps over the ground for 0.4 s, then holds 4 s. 4 m wide in radius. Enemies in it are slowed by 45% (and 0.3 s after leaving it), can still jump, shoot and use everything. No damage. Follows slopes. One at a time. Does not ride the cart. 12 s wait from when it is thrown.
+- **Drain (Q).** 0.3 s wind-up, an orb of 0.5 m, 16 m a second, reaches 22 m. The first enemy it touches takes 50 damage, and what it took flies back to her as a light everyone can see, 18 m a second, through walls, and heals her 60 when it arrives (nothing if she is dead by then; not more than full health). A wall stops the orb on its way out. 10 s wait.
+- **Blackfire (E, ultimate).** 1.3 s wind-up everyone near hears; she walks at half speed. Then a big black orb, 1.2 m, 9 m a second, straight. It bursts on a wall, the ground or an enemy, after 32 m, or when she presses E again. The burst: 7 m, 150 damage in the middle falling to 70 at the edge; walls and shields protect. Black flames stay on the ground for 4 s within 5 m: 25 damage a second. Not to herself or her crew. Costs 150 s of charge like the others. Interrupted in the wind-up: half is lost (kit.gd does it).
+- Answers: the orb is slow and loud, so leave or get behind something; do not stand in the frost; get in close, where she has nothing but one ball a second; kill her while the stolen life is on its way.
+- With the round: frost in a doorway or before the cart holds a crew back; Blackfire empties the cart's surroundings.
+- Bot: stays 12 to 25 m behind her front line, leads her fireballs a little, frost where the cart is contested, on a chaser or in a doorway, Drain below 65% health when an enemy is within 18 m, Blackfire at two or more enemies close together or on a contested cart, bursting it when it passes them.
+
+## Also
+- 8 cards and four suggested items in the style of the others (abilities/cards.gd, sim/shop_rules.gd), kit page, binds, icons as the present ones are drawn.
+- Sounds: hooks by name for every moment, so that tests/sound/sound_test.gd's check of what a hero asks for lists exactly what is still to be made. They are made right after the kit (last time this was forgotten).
+- A stand-in body from parts.gd with the right outline (a slim woman, a long cape, a staff taller than she is, held in the right hand), swappable later like the other heroes' `_look.gd`/`_body.gd`. Everything leaves from the staff's head, in first and third person.

@@ -20,6 +20,10 @@ A five against five first-person hero shooter that takes its time. Two crews of 
 
 Taking the middle is one point at once, bringing the cart home makes it two. Stealing it and bringing it home is two for the thieves. First crew to five wins, on the spot. Bots fill the empty places.
 
+Scrap from fighting and hauling buys items between rounds: six slots, twenty items, any mix, and you can sell again.
+
+New here? The menu has a short tutorial, and a practice area with every hero.
+
 ## Heroes
 
 | | Role | |
@@ -29,6 +33,8 @@ Taking the middle is one point at once, bringing the cart home makes it two. Ste
 | **Ines** | damage | shots that miss hang in the air until she calls them back |
 | **Koshen** | flank | digs tunnels that anyone can use |
 | **Reva** | flank | throws a boomerang and has to catch it |
+| **Azza** | damage | black fire that burns and white frost that slows, from a staff she walks with |
+| **Sella** | damage | a mushroom child who lobs seeds that swell and burst |
 | **Merjensy** | support | a caretaker robot whose lanterns heal and show enemies |
 | **Morra** | support | flies a kite that heals whoever is under it |
 
@@ -40,6 +46,7 @@ You need [Godot 4.7.2](https://godotengine.org).
     godot --headless --import            # once, takes a minute
     godot                                # the menu
     godot -- --host --map=hill           # straight into a match with bots (or --map=city)
+    godot -- --practice --hero=sella     # the practice area
     godot -- --join=ADDRESS              # into a friend's match, UDP 8810
 
 Left click attacks; right click, Q and E are the abilities, F1 explains them, B is the shop.

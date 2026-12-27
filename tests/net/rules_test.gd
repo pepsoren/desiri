@@ -66,7 +66,7 @@ func _ready() -> void:
 	for i in 60:
 		await NetworkTime.after_tick_loop
 		top = maxf(top, runner.global_position.y)
-	check(near(top, 49.0 / 30.0, 0.08), "jumps %.2f m, over 1.3 m cover" % top)
+	check(near(top, T.JUMP_SPEED * T.JUMP_SPEED / (2.0 * T.GRAVITY) + T.JUMP_SPEED / 120.0, 0.03), "jumps %.2f m, over 1.3 m cover" % top)
 	Session.remove_player(runner.id)
 	check([0.0, 25.0, 37.5, 50.0, 90.0].map(Gun.damage_at) == [20, 20, 15, 10, 10], "20 damage to 25 m, half from 50 m")
 

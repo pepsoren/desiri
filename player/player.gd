@@ -157,6 +157,11 @@ func look_node() -> Node3D:
 	return _look
 
 
+## The hero's health, and what an item adds.
+func max_health() -> int:
+	return hero.health + kit.mods.stew()
+
+
 func is_reloading() -> bool:
 	return reload_end >= 0 or reloading_seen
 
@@ -197,9 +202,11 @@ func step(c: Command) -> bool:
 	var was_grounded := grounded
 	_meet_cart(last, c.tick)
 	var clear := global_position
-	_step_move(c)
+	var held_up := _step_move(c)
 	if _aside:
 		_leave_cart(cart.at(c.tick), clear)
+	if things and not held_up:
+		_step_bounce(c)
 	if things and grounded and things.all and kit.holes_take():
 		_step_holes(c, was_grounded)
 	for slot: int in hero.used:
@@ -209,6 +216,13 @@ func step(c: Command) -> bool:
 		from_room = false
 		safe_until = c.tick + int(T.TUNNEL_PROTECTION * Gun.TICKS)
 	return fired
+
+
+## Something underfoot that throws them up, see Ability.bounces().
+func _step_bounce(c: Command) -> void:
+	for t in things.all:
+		if t.ability.bounces(t, self, c):
+			return
 
 
 ## Onto a hole: below ground at once.
@@ -340,7 +354,9 @@ func dash_along(c: Command, way: Vector3, speed: float, hug: bool) -> bool:
 	var snap := floor_snap_length
 	floor_snap_length = DASH_SNAP if hug else 0.0
 	floor_constant_speed = true # as far up a slope as along the flat
+	floor_block_on_wall = not hug # see _step_move()
 	move_and_slide()
+	floor_block_on_wall = true
 	floor_snap_length = snap
 	floor_constant_speed = false
 	grounded = is_on_floor()
@@ -412,9 +428,10 @@ func _bells(tick: int) -> Array[Things.Thing]:
 	return walls
 
 
-func _step_move(c: Command) -> void:
+## True if something held them up or moved them, instead of their own feet.
+func _step_move(c: Command) -> bool:
 	if _step_held_up(c):
-		return
+		return true
 	var d := c.direction()
 	var legs: float = kit.mods.run(kit) if grounded else 1.0
 	var rally: float = kit.hurry if grounded else 0.0
@@ -439,10 +456,14 @@ func _step_move(c: Command) -> void:
 	var walls := _bells(c.tick)
 	for t in walls:
 		velocity = Shape.limit(global_position, velocity, t.pos, t.ability.thing_radius, t.ability.thing_height)
+	# on the ground one step that touches two walls must not stop them dead; in the air they would get higher up steep faces
+	floor_block_on_wall = not grounded or velocity.y > 0.0
 	move_and_slide()
+	floor_block_on_wall = true
 	grounded = is_on_floor()
 	for t in walls:
 		_beside(t)
+	return false
 
 
 ## Whether they are moving into something steep right in front of that way. Which way they look does not matter.
@@ -538,7 +559,10 @@ func _beside(t: Things.Thing) -> void:
 	var r: float = t.ability.thing_radius
 	var h: float = t.ability.thing_height
 	if Shape.broken(_before, global_position, t.pos, r, h):
-		global_position = Vector3(_before.x, global_position.y if not grounded else _before.y, _before.z)
+		var fell := 0.0 if grounded else global_position.y - _before.y
+		global_position = _before
+		if fell: # as a move of its own: straight back at the new height could be inside the ledge they stepped off
+			move_and_collide(Vector3(0, fell, 0))
 		velocity.x = 0
 		velocity.z = 0
 	var ease := Shape.ease(global_position, t.pos, r, h)

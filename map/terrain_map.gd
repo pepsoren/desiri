@@ -13,11 +13,14 @@ signal door_marked(home_crew: int, room: int, door: int) ## Door -1: none.
 
 const RING := 24 # pieces of the unseen wall round a base while its doors are shut
 const RING_TALL := 24.0
+const OWN_CLEAR := 0.03 # how much of your own doors' blue lies over what is behind them: one sees who stands outside
+const RIM := 0.06 # the bright edge that still tells them from afar
 
 var terrain: Terrain
 var ground: MeshInstance3D
 
 var _rings: Array[StaticBody3D] = []
+var _rims: Array[MeshInstance3D] = [] # in the order of MapData.barriers()
 
 
 func _enter_tree() -> void:
@@ -55,6 +58,9 @@ func set_doors_open(open: bool) -> void:
 
 func set_viewer(crew: int, shut := false) -> void:
 	super(crew, shut)
+	var list := MapData.barriers()
+	for i in _rims.size():
+		_rims[i].visible = list[i].home_crew != crew and not shut
 	viewer_changed.emit(crew, shut)
 
 
@@ -118,13 +124,17 @@ func _add_ring(crew: int) -> StaticBody3D:
 
 ## The barriers: each stops the crew of the half it is on, and every shot.
 func _add_tunnel_doors() -> void:
-	_pane_own.albedo_color = OWN_DOOR
+	_pane_own.albedo_color = Color(OWN_DOOR, OWN_CLEAR)
 	_pane_own.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_pane_enemy.albedo_color = ENEMY_DOOR
 	_pane_shut.albedo_color = SHUT_DOOR
 	for m: StandardMaterial3D in [_pane_own, _pane_shut, _pane_enemy]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bright := StandardMaterial3D.new()
+	bright.albedo_color = Color(OWN_DOOR.lightened(0.12), 1.0)
+	bright.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bright.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var bodies: Array[StaticBody3D] = []
 	for home in 2:
 		var body := _body("Barriers%d" % home)
@@ -137,6 +147,13 @@ func _add_tunnel_doors() -> void:
 		var pane := _add_panel(self, "frame", pose, Vector3(size.x, size.y, 0.04))
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_panes.append(pane)
+		var rim := MeshInstance3D.new()
+		rim.mesh = _rim(size, terrain.plan.rooms[b.room].doors[b.door].get("arch", []))
+		rim.material_override = bright
+		rim.transform = pose
+		rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(rim)
+		_rims.append(rim)
 		_bands.append(_add_panel(self, "frame", pose.translated(Vector3(0, 1.07, 0)), Vector3(size.x - 0.3, 0.16, 0.08)))
 		for side: float in [-1.0, 1.0]:
 			_add_panel(self, "frame", pose.translated_local(Vector3(side * (size.x / 2 + 0.03), 0, 0)), Vector3(0.12, size.y, size.z + 0.08))
@@ -145,6 +162,44 @@ func _add_tunnel_doors() -> void:
 	_glow.albedo_color = Color("ffe27a")
 	_add_trails()
 	_add_mark()
+
+
+## A flat band along the inside of a doorway. `arch`: how high it is at its sides, how much more in the middle.
+static func _rim(size: Vector3, arch: Array) -> ArrayMesh:
+	var half := size.x / 2
+	var line := PackedVector2Array([Vector2(-half, 0)])
+	if arch:
+		var rise: float = arch[1]
+		var r := (half * half + rise * rise) / (2 * rise)
+		for i in 17:
+			var u := -cos(PI * i / 16) * half
+			line.append(Vector2(u, arch[0] + sqrt(r * r - u * u) - (r - rise)))
+	else:
+		line.append_array([Vector2(-half, size.y), Vector2(half, size.y)])
+	line.append(Vector2(half, 0))
+	var points := PackedVector3Array()
+	for i in line.size():
+		var before := (line[i] - line[maxi(i - 1, 0)]).normalized()
+		var after := (line[mini(i + 1, line.size() - 1)] - line[i]).normalized()
+		var on := (before + after).normalized()
+		var way := after if after != Vector2.ZERO else before
+		var inward := Vector2(on.y, -on.x) * RIM / maxf(on.dot(way), 0.5)
+		for z: float in [-0.03, 0.03]:
+			points.append(Vector3(line[i].x, line[i].y, z))
+			points.append(Vector3(line[i].x + inward.x, line[i].y + inward.y, z))
+	var index := PackedInt32Array()
+	for i in line.size() - 1:
+		for q: Array in [[0, 1], [1, 3], [3, 2]]: # one side, the edge one sees, the other side
+			var a: int = i * 4 + q[0]
+			var c: int = i * 4 + q[1]
+			index.append_array([a, c, c + 4, a, c + 4, a + 4])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## The triangles as they are, until somebody dresses them.

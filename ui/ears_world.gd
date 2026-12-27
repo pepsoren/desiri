@@ -13,14 +13,23 @@ const Toll := preload("res://abilities/toll.gd")
 const Dig := preload("res://abilities/koshen_dig.gd")
 const CaveIn := preload("res://abilities/koshen_cavein.gd")
 const Lamp := preload("res://abilities/merjensy_lamp.gd")
+const Flight := preload("res://abilities/flight.gd")
+const Frost := preload("res://abilities/azza_frost.gd")
 
 const FALL := 24.0 # ticks the bell is heard coming: the length of bell_fall
 const LATE := 30.0 # ticks after which a thing that landed is old news: someone who joins hears none of it
+const PASSES := 2.2 # metres from your head at which a shot still tears past it
+const PASS_LEAD := 0.16 # seconds from the start of that sound to its loudest
+const TOUCH := 0.35 # metres round a body that a shot stops at it
+const SOUND_SPEED := 90.0 # metres a second: a good deal more doppler than there is
+const LOOPS := {"azza_black_hum": "orb", "azza_drain_hum": "blade", "azza_drain_light": "blade", "azza_frost_loop": "hum", "azza_flames": "sail"} # Spatial.CURVES
 
 var sound: Sound
 
 var _done := {} # Thing -> {name: true} already heard
-var _flying := {} # Shot -> whether it was heard to stop
+var _flying := {} # Shot -> {met: whether it was heard to stop, passed: whether it was heard to go by}
+var _going := {} # Thing or Shot -> its loop: {voice, on, db, pitch, seen}
+var _in_frost := {} # frost -> {player id: true}
 
 
 func _ready() -> void:
@@ -33,10 +42,14 @@ static func now() -> float:
 	return Session.local._tick - 1.0 + Engine.get_physics_interpolation_fraction()
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if not Session.local:
 		_done.clear()
 		_flying.clear()
+		_in_frost.clear()
+		for l: Dictionary in _going.values():
+			l.voice.queue_free()
+		_going.clear()
 		return
 	var at := now()
 	for t: Things.Thing in Session.things.all:
@@ -45,10 +58,15 @@ func _process(_dt: float) -> void:
 		if not _done.has(t):
 			_done[t] = {}
 		_hear(t, at)
+		_hear_field(t, at)
+		if t.ability is Frost:
+			_hear_frozen(t, at)
 	for t: Things.Thing in _done.keys():
 		if not Session.things.all.has(t):
 			_done.erase(t)
-	_hear_shots()
+			_in_frost.erase(t)
+	_hear_shots(dt)
+	_hear_going(dt)
 
 
 func _once(t: Things.Thing, name: String, when: bool, key := "", everywhere := false) -> void:
@@ -103,20 +121,122 @@ func _hear_lamp(t: Things.Thing, at: float) -> void:
 			sound.cut("overload_whine", t.owner)
 
 
-## Morra's charges: as they leave her hands and where the screen shows them stop.
-func _hear_shots() -> void:
+## Shots that take time to arrive: as they leave a hand and where the screen shows them stop.
+func _hear_shots(dt: float) -> void:
 	for s: RefCounted in Session.drawn_flights.all:
 		if not is_instance_valid(s.node):
 			continue
+		var ability := Flight.ability_of(s)
 		if not _flying.has(s):
-			_flying[s] = false
-			sound.heard("bolt_fire", s.from, 0.0, false, s.owner)
-		if s.done >= 0.0 and not _flying[s]:
-			_flying[s] = true
-			sound.heard("bolt_hit", s.node.global_position, 0.0, false, s.owner)
+			_flying[s] = {met = false, passed = false, at = s.node.global_position, pitch = 1.0}
+			sound.heard(ability.shot_left, s.from, 0.0, false, s.owner)
+		if s.done >= 0.0 and not _flying[s].met:
+			_flying[s].met = true
+			var what: String = ability.shot_met_body if ability.shot_met_body and _at_body(s) else ability.shot_met_sound
+			if what:
+				sound.heard(what, s.node.global_position, 0.0, false, s.owner)
+		elif s.done < 0.0:
+			if ability.shot_passes:
+				_hear_pass(s, ability)
+			if ability.shot_hum:
+				var f: Dictionary = _flying[s]
+				var ear := get_viewport().get_camera_3d()
+				if ear and dt > 0.0:
+					var closing: float = (f.at.distance_to(ear.global_position) - s.node.global_position.distance_to(ear.global_position)) / dt
+					f.pitch = lerpf(f.pitch, clampf(1.0 + closing / SOUND_SPEED, 0.8, 1.25), minf(1.0, dt * 12.0))
+				f.at = s.node.global_position
+				_keep(s, ability.shot_hum, f.at, s.owner, f.pitch)
 	for s: RefCounted in _flying.keys():
 		if not Session.drawn_flights.all.has(s):
+			var ability := Flight.ability_of(s)
+			# one that went its whole way and bursts in the air, like Azza's ball
+			if not _flying[s].met and s.drawn >= s.reach and ability.shot_bursts:
+				sound.heard(ability.shot_met_sound, s.at(1e9), 0.0, false, s.owner)
 			_flying.erase(s)
+
+
+## Whether it was somebody it stopped at.
+static func _at_body(s: RefCounted) -> bool:
+	var at: Vector3 = s.node.global_position
+	for q: Player in Session.players.values():
+		if q.crew == s.crew or not q.is_local and not q.view.visible:
+			continue
+		var feet: Vector3 = q.view.global_position
+		var near := Geometry3D.get_closest_point_to_segment(at, feet, feet + Vector3(0, q.hero.body_height, 0))
+		if near.distance_to(at) < q.hero.body_radius + TOUCH + Flight.ability_of(s).shot_radius:
+			return true
+	return false
+
+
+## An enemy's shot on its way past your head: started early enough to be loudest as it goes by.
+func _hear_pass(s: RefCounted, ability: RefCounted) -> void:
+	var me: Player = Session.local
+	if _flying[s].passed or s.crew == me.crew or not me.alive:
+		return
+	var head: Vector3 = me.view.global_position + Vector3(0, me.hero.eye, 0)
+	var ahead: float = (head - s.node.global_position).dot(s.direction)
+	if ahead > s.speed * PASS_LEAD:
+		return
+	_flying[s].passed = true
+	var near: Vector3 = s.node.global_position + s.direction * ahead
+	if ahead > 0.0 and near.distance_to(head) < PASSES and near.distance_to(head) > me.hero.body_radius:
+		sound.play_at(ability.shot_passes, near, 0.0, s.owner)
+
+
+## What lies on the ground or flies home and goes on sounding: heard from the part of it that is nearest to you.
+func _hear_field(t: Things.Thing, at: float) -> void:
+	var goes: Array = t.ability.thing_loop(t, at)
+	if not goes:
+		return
+	var from: Vector3 = goes[2]
+	if goes[1] > 0.0:
+		var to: Vector3 = Session.local.view.global_position - from
+		from += Vector3(to.x, 0, to.z).limit_length(goes[1]) + Vector3(0, 0.4, 0)
+	_keep(t, goes[0], from, t.owner)
+
+
+## Somebody of the other crew sets foot in the frost.
+func _hear_frozen(t: Things.Thing, at: float) -> void:
+	var was: Dictionary = _in_frost.get(t, {})
+	var now := {}
+	if at >= t.lands and at < t.gone:
+		var wide := Frost.radius_of(t)
+		for q: Player in Session.players.values():
+			var feet: Vector3 = q.view.global_position
+			if q.crew == t.crew or not q.alive or not q.is_local and (not q.view.visible or Kit.absent(q.track.act)) \
+					or Vector2(feet.x - t.pos.x, feet.z - t.pos.z).length() > wide + (0.4 if was.has(q.id) else 0.0):
+				continue
+			if was.has(q.id) or t.ability.covers(t, q, feet, int(at)):
+				now[q.id] = true
+				if not was.has(q.id):
+					sound.heard("azza_frost_step", feet + Vector3(0, 0.2, 0), 0.0, false, q.slot)
+	_in_frost[t] = now
+
+
+## This goes on for another frame, there.
+func _keep(key: Object, name: String, at: Vector3, who: int, pitch := 1.0) -> void:
+	if not _going.has(key):
+		_going[key] = {voice = sound.looper(self, name, LOOPS[name]), on = 0.0}
+	var l: Dictionary = _going[key]
+	var p: Player = Session.by_slot(who)
+	var mate: bool = p != null and p.crew == Session.local.crew
+	l.voice.global_position = at
+	l.voice.set_meta("mate", mate and not p.is_local)
+	l.db = -3.0 if p and p.is_local else Sound.RANKS.warn[sound.threat.rank(who)] if LOOPS[name] == "orb" else -6.0 if mate else 0.0
+	l.pitch = pitch
+	l.wanted = true
+
+
+func _hear_going(dt: float) -> void:
+	for key: Object in _going.keys():
+		var l: Dictionary = _going[key]
+		l.on = move_toward(l.on, 1.0 if l.wanted else 0.0, dt / (0.1 if l.wanted else 0.15))
+		if not l.wanted and l.on <= 0.0:
+			l.voice.queue_free()
+			_going.erase(key)
+			continue
+		l.wanted = false
+		sound.run(l.voice, l.on, l.db, l.pitch)
 
 
 func _on_told(kind: String, data: Array) -> void:

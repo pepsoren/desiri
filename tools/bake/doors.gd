@@ -35,6 +35,9 @@ func measure_base() -> void:
 	for p: Array in _plan.spawns:
 		spawns.append(_floor(Terrain.vec(p)))
 		middle += spawns[-1] / _plan.spawns.size()
+	var known: bool = _plan.has("base") # a yard with walls of its own inside it says where its middle is
+	if known:
+		middle = _floor(Terrain.vec(_plan.base))
 	var radius := 0.0
 	for turn in 6:
 		var wall := []
@@ -45,6 +48,8 @@ func measure_base() -> void:
 		var lengths := wall.map(func(w: Array) -> float: return w[0])
 		lengths.sort()
 		radius = lengths[lengths.size() / 2]
+		if known:
+			break
 		var shift := Vector3.ZERO
 		var n := 0
 		for w: Array in wall:

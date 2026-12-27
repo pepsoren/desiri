@@ -8,12 +8,17 @@ const Kit := preload("res://abilities/kit.gd")
 const Ability := preload("res://abilities/ability.gd")
 const Body := preload("res://heroes/reva_body.gd")
 const Blade := preload("res://abilities/reva_blade.gd")
+const Dash := preload("res://abilities/reva_dash.gd")
 const Desiri := preload("res://desiri_look/look.gd")
 const Gun := preload("res://player/gun.gd")
 const Vfx := preload("res://vfx/vfx.gd")
 const Look := preload("res://ui/look.gd")
 
 const Figure := preload("res://desiri_look/figure.gd")
+const Eyes := preload("res://motion/eyes.gd")
+const WIDE := 11.0 # degrees more to be seen at the start of a dash
+const WIDE_RUSH := 5.0 # and all through Rush
+const LURCH := 9.0 # fewer as he runs into something
 
 var player: Node
 
@@ -44,6 +49,11 @@ var _whirl := 0.0
 var _streak := Vector3.ZERO # where the last bit of its streak ended
 var _falling := 0.0 # seconds left of dropping to the floor
 var _fall := Vector3.ZERO
+# his own eye: how much wider it sees, and how it rolls
+var _eyes := Eyes.new()
+var _hit := 9.0 # seconds since he ran into something
+var _air := 0.0
+var _torn := Vector3.ZERO # where the last piece of the trail of a dash ended
 
 
 func _ready() -> void:
@@ -65,6 +75,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(player) and player.is_local:
+		_eyes.leave(player.camera)
+		player.camera.rotation.z = 0.0
 	if is_instance_valid(_world):
 		_world.queue_free()
 
@@ -113,6 +126,8 @@ func show_act(act: int, now: float) -> void:
 		elif not bits & Blade.FLICKER or int(now / 4.0) % 2 == 1:
 			as_what = 2
 	_body.show_as(as_what, now / 60.0)
+	if own:
+		_eye_moves(bits if alive and not gone else 0, at, dt)
 	if gone:
 		_body.figure.visible = false
 	_blade(bits, now, dt, own, alive, gone)
@@ -134,12 +149,59 @@ func _marks(bits: int, at: Vector3, _now: float, own: bool, gone: bool) -> void:
 		if not _shown & Blade.DASHING:
 			Vfx.play("dash", chest, more.merged({"way": Basis(Vector3.UP, player.view.rotation.y) * Vector3.FORWARD}))
 		elif not own:
-			Vfx.play("dash_ghost", chest, more)
+			Vfx.play("dash_ghost", chest, more.merged({"from": _torn}))
+		_torn = chest
+	if bits & Blade.BUMPED and not _shown & Blade.BUMPED:
+		_bumped(chest, more)
 	if bits & Blade.RUSHING:
 		if not _shown & Blade.RUSHING:
 			Vfx.play("rush", at, more)
 		elif not own and _speed > 3.0 and Engine.get_frames_drawn() % 3 == 0:
 			Vfx.play("rush_wisp", at + Vector3(0, 0.3, 0), more)
+
+
+## The dash met something. Where it is, is looked for just ahead: what is no wall gets the knock in the air.
+func _bumped(chest: Vector3, more: Dictionary) -> void:
+	var way := Basis(Vector3.UP, player.view.rotation.y) * Vector3.FORWARD
+	if player.is_local:
+		way = Dash._flat(player.kit)
+	var far := 1.4
+	var met := Gun.wall_point(player.get_world_3d().direct_space_state, chest, way, far)
+	var wall := met.distance_to(chest) < far - 0.01
+	_body.bump()
+	_hit = 0.0
+	if player.is_local: # before their eyes, or they would not see it
+		var up := Vector3(0, player.hero.eye - 1.05, 0)
+		met += up
+		chest += up
+	Vfx.play("dash_bump", met - way * 0.06 if wall else chest + way * 0.5, more.merged({"way": way, "wall": wall, "feet": player.view.global_position}))
+
+
+## A dash pulls the view open and leaves it slowly, running into something shuts it with a knock, Rush holds
+## it open. The crosshair stays where it aims: the camera only rolls round it.
+func _eye_moves(bits: int, at: Vector3, dt: float) -> void:
+	var camera: Camera3D = player.camera
+	_hit += dt
+	var times: Vector2 = _body.since()
+	var goal := WIDE_RUSH if bits & Blade.RUSHING else 0.0
+	if bits & Blade.RUSHING and times.y < 0.12: # it draws in before it lets go
+		goal = -3.0
+	if times.x < 0.20:
+		goal = WIDE
+	if _hit < 0.08:
+		goal = -LURCH
+	if _hit == dt:
+		_eyes.knock(1.5 if player._tick % 2 else -1.5)
+	if times.x == 0.0:
+		_eyes.knock(-0.35 * clampf((player.view.global_basis.inverse() * (player.velocity as Vector3)).x, -1.0, 1.0))
+	_eyes.step(camera, goal, 38.0 if _hit < 0.08 or times.x < 0.2 else 9.0, dt)
+	_air -= dt
+	if bits & Blade.DASHING and _air <= 0.0:
+		_air = 0.016
+		Vfx.play("dash_air", at + Vector3(0, player.hero.eye, 0), {"way": (player.velocity as Vector3).normalized(), "side": _side})
+	if bits & Blade.RUSHING and _speed > 5.0 and _air <= 0.0: # the air goes by at the edges
+		_air = 0.07
+		Vfx.play("rush_air", at + Vector3(0, player.hero.eye, 0), {"way": Vector3(player.velocity.x, 0, player.velocity.z).normalized(), "side": _side})
 
 
 func _eye() -> Vector3:

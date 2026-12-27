@@ -71,6 +71,8 @@ func _ready() -> void:
 	await wait(0.5)
 	check(main.ui._menu.visible and not main.ui.hud.visible, "the menu comes first")
 	await _menu_and_settings()
+	await click(main.ui._menu.solo_button)
+	check(main.ui._menu.solo_box.visible, "Solo opens its box")
 	await click(main.ui._menu.bots_button)
 	await wait(1.0)
 	var me = Session.local
@@ -141,7 +143,7 @@ func _ready() -> void:
 	check(Session.local != null and Session.players.size() == 10 and main.game.state.scores == [0, 0], "and hosting works a second time")
 	Session.leave()
 	await wait(0.3)
-	await click(main.ui._menu.join_button)
+	await click(main.ui._menu.friends_button)
 	main.ui.port = 8729 # nobody there, and no other test serves on it
 	main.ui._menu.address.text = "127.0.0.1"
 	await key(KEY_ENTER)
@@ -165,9 +167,9 @@ func _menu_and_settings() -> void:
 		await key(letter.to_upper().unicode_at(0), letter.unicode_at(0))
 	await key(KEY_ENTER)
 	check(menu.name_field.text == "Vex" and not menu.name_box.visible, "typing changes it (%s)" % menu.name_field.text)
-	await click(menu.join_button)
-	check(menu.join_box.visible and menu.address.has_focus(), "Join opens the address")
-	await click(menu.join_button)
+	await click(menu.friends_button)
+	check(menu.join_box.visible and menu.address.has_focus(), "Friends opens the address")
+	await click(menu.friends_button)
 	check(not menu.join_box.visible, "and closes it")
 
 	var settings_button: Button = menu.get_children().filter(func(n: Node) -> bool: return n is Button and n.get("word") == "settings")[0]

@@ -82,7 +82,7 @@ func unsay(lines: Array) -> void:
 func _process(dt: float) -> void:
 	_now += dt
 	var me: Player = Session.local
-	if me and not game.state.is_empty():
+	if me and not game.state.is_empty() and not game.practice:
 		_watch(me, game.state)
 	_speak()
 

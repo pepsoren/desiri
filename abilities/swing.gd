@@ -110,7 +110,7 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, eye: 
 	var hit := struck(server.session(), p, c, eye, seen)
 	var ids := hit.map(func(q: Node) -> int: return q.id)
 	for q: Node in hit:
-		server.damage(q, damage, p.id)
+		server.damage(q, damage, p.id, false, true)
 	var cracked := bells(server.session(), p, c, eye)
 	for t in cracked:
 		server.hurt_thing(t, damage, p)

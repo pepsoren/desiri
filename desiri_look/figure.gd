@@ -10,7 +10,7 @@ const BODY := {
 	"sunday": "res://art/sunday_rigged.glb", "ines": "res://art/ines_rigged.glb", "koshen": "res://art/koshen_rigged.glb",
 	"merjensy": "res://art/merjensy_rigged.glb", "morra": "res://art/morra_rigged.glb",
 	"moda": "res://art/moda_rigged.glb",
-	"reva": "res://art/reva_rigged.glb",
+	"reva": "res://art/reva_rigged.glb", "azza": "res://art/azza_rigged.glb", "sella": "res://art/sella_rigged.glb",
 }
 const LIGHT := {"glow_wick": Color("8dffb0"), "glow_charge": Color("c8ebfc")} # Merjensy's lanterns burn green: amber is the cart's
 const OWN_SHADE := Color("7d79a4")
@@ -54,6 +54,8 @@ func _ready() -> void:
 			mi.extra_cull_margin = 4.0
 		else:
 			mi.set_instance_shader_parameter("figure", 1.0)
+	if key == "sella" and not own:
+		_grow_coral()
 	if own:
 		hands = Hands.new(self, key)
 		hands.learn(clip("ready"))
@@ -61,6 +63,66 @@ func _ready() -> void:
 		mover = Mover.new(self, key)
 		mover.learn_fists(clip("ready"), clip("idle"))
 	set_rim(Look.FRIEND)
+
+
+static var _coral := {} # the model's mesh -> [mesh, skin] with the coral on a bone of its own
+
+
+## Sella's coral sways a little late, and her model has no bone for it: one is added here, in the game only.
+## Whatever of her head stands above her skull is handed over to it, more the further up it is.
+func _grow_coral() -> void:
+	const SKULL := 1.09 # metres: below this it is her head
+	const FREE := 0.14 # and this much further up it is all coral
+	var head := skeleton.find_bone("head")
+	var bone := skeleton.add_bone("coral")
+	skeleton.set_bone_parent(bone, head)
+	var stands := Transform3D(Basis.IDENTITY, Vector3(0, SKULL + 0.02, 0))
+	skeleton.set_bone_rest(bone, skeleton.get_bone_global_rest(head).affine_inverse() * stands)
+	skeleton.reset_bone_pose(bone)
+	for mi in _meshes:
+		if not mi.skin:
+			continue
+		if not _coral.has(mi.mesh):
+			var skin := mi.skin.duplicate() as Skin
+			var of_head := -1
+			for i in skin.get_bind_count():
+				if skin.get_bind_name(i) == &"head" or skin.get_bind_bone(i) == head:
+					of_head = i
+			skin.add_named_bind("coral", stands.affine_inverse())
+			var its := skin.get_bind_count() - 1
+			var mesh := ArrayMesh.new()
+			for surface in mi.mesh.get_surface_count():
+				var arrays := mi.mesh.surface_get_arrays(surface)
+				var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+				var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+				var per := bones.size() / at.size()
+				for v in at.size():
+					var up := clampf((at[v].y - SKULL) / FREE, 0.0, 1.0)
+					if up <= 0.0:
+						continue
+					var held := -1
+					var spare := v * per
+					for k in per:
+						if bones[v * per + k] == of_head and weights[v * per + k] > 0.0:
+							held = v * per + k
+						elif weights[v * per + k] < weights[spare]:
+							spare = v * per + k
+					if held < 0 or spare == held:
+						continue
+					var share := weights[held] * up
+					weights[held] -= share
+					weights[spare] += share # it was as good as nothing
+					bones[spare] = its
+				arrays[Mesh.ARRAY_BONES] = bones
+				arrays[Mesh.ARRAY_WEIGHTS] = weights
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+						(mi.mesh as ArrayMesh).surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+				mesh.surface_set_material(surface, mi.mesh.surface_get_material(surface))
+			_coral[mi.mesh] = [mesh, skin]
+		var made: Array = _coral[mi.mesh]
+		mi.mesh = made[0]
+		mi.skin = made[1]
 
 
 ## A clip of the model: "idle", "run" or "ready".

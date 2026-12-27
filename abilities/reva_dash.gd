@@ -17,8 +17,12 @@ const FLAGS := 15
 const GROUND := 1 # it started on the ground, and keeps to it
 const CAUGHT := 2
 const STOPPED := 4
+const WALL := 8 # by something that stands there, not by where a dash may not go
 const HALF := 32768
 const SHOWN := 4 # reva_blade.gd DASHING
+const BUMPED := 64 # reva_blade.gd BUMPED
+const TOLD := 120 # it is said that he ran into something until this is left of the wait: gone before the next dash
+const BACK := 4.0 # metres a second he comes off a wall with, on the ground: a hand's breadth, no more
 const HIDDEN := 16 # reva_blade.gd HIDDEN
 const CITY := Vector2(81.6, 25.1) # metres from the middle that a body may be, inside its walls
 
@@ -29,6 +33,7 @@ func _init() -> void:
 	wait = seconds(7.0)
 	free_hands = true
 	refusal = "HELD"
+	early = 12
 	sound = "reva_dash"
 
 
@@ -49,6 +54,10 @@ func predicted(p: Node, c: RefCounted, moment: Moment) -> void:
 		var run: Vector3 = _flat(p.kit) * (0.0 if p.kit.memory[FLAGS] & STOPPED else p.hero.speed)
 		if _kept_out(p, p.global_position + run * 0.25) and not _kept_out(p, p.global_position):
 			run = Vector3.ZERO
+		if p.kit.memory[FLAGS] & WALL and p.grounded:
+			run = -_flat(p.kit) * BACK
+			if _kept_out(p, p.global_position + run * 0.1):
+				run = Vector3.ZERO
 		p.velocity = Vector3(run.x, minf(p.velocity.y, 0.0), run.z)
 		if p.kit.memory[FLAGS] & CAUGHT and p.kit.phase[slot] == Phase.WAITING:
 			p.kit.left[slot] = maxi(1, p.kit.left[slot] - CUT - p.kit.mods.card_ticks("clean_catch"))
@@ -69,9 +78,10 @@ func steers(p: Node, c: RefCounted) -> bool:
 	if not hug:
 		way = way * cos(pitch) + Vector3.UP * sin(pitch)
 	var speed := METRES / TICKS_LONG * TICKS
-	if _kept_out(p, p.global_position + way * speed / TICKS) and not _kept_out(p, p.global_position) \
-			or not p.dash_along(c, way, speed, hug):
+	if _kept_out(p, p.global_position + way * speed / TICKS) and not _kept_out(p, p.global_position):
 		p.kit.memory[FLAGS] |= STOPPED
+	elif not p.dash_along(c, way, speed, hug):
+		p.kit.memory[FLAGS] |= STOPPED | WALL
 	return true
 
 
@@ -105,10 +115,18 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, _eye:
 
 
 func shown(kit: RefCounted) -> int:
-	return SHOWN if kit.phase[slot] == Phase.ACTIVE else 0
+	var out := SHOWN if kit.phase[slot] == Phase.ACTIVE else 0
+	if kit.memory[FLAGS] & WALL and (out or kit.phase[slot] == Phase.WAITING and kit.left[slot] > TOLD):
+		out |= BUMPED
+	return out
 
 
 func sounds(was: int, now: int) -> PackedStringArray:
-	if now & SHOWN and not was & SHOWN and not now & HIDDEN:
-		return PackedStringArray([sound])
-	return PackedStringArray()
+	var out := PackedStringArray()
+	if now & HIDDEN:
+		return out
+	if now & SHOWN and not was & SHOWN:
+		out.append(sound)
+	if now & BUMPED and not was & BUMPED:
+		out.append("reva_bump")
+	return out
