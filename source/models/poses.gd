@@ -33,6 +33,9 @@ static func load_glb(path: String) -> Node3D:
 		var at := BoneAttachment3D.new(); var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]; sk.add_child(at); at.bone_name = "weapon"
 		for w: Array in [["azza_staff", 0.0], ["azza_flame", 0.738]]:
 			var gun := load_glb("res://out/%s_done.glb" % w[0]); at.add_child(gun); var un := sk.get_bone_global_rest(sk.find_bone("weapon")).basis.inverse(); gun.transform = Transform3D(un, un * Vector3(0, w[1], 0))
+	if "anka_rigged" in path:
+		var at := BoneAttachment3D.new(); var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]; sk.add_child(at); at.bone_name = "weapon"
+		var gun := load_glb("res://out/anka_hammer_done.glb"); at.add_child(gun); gun.transform = Transform3D(sk.get_bone_global_rest(sk.find_bone("weapon")).basis.inverse(), Vector3.ZERO)
 	if "reva_rigged" in path:
 		var at := BoneAttachment3D.new(); var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]; sk.add_child(at); at.bone_name = "handR"
 		var b := load_glb("res://out/reva_blade_done.glb"); at.add_child(b); b.transform = Transform3D(sk.get_bone_global_rest(sk.find_bone("handR"))).affine_inverse() * HELD

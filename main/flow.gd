@@ -64,7 +64,7 @@ func tick() -> void:
 	match rules.phase:
 		RoundRules.Phase.VOTE:
 			if everyone_chose():
-				rules.hurry(Tuning.READY_TIME)
+				rules.hurry(Tuning.FIRST_READY_TIME if rules.round_number == 1 else Tuning.READY_TIME)
 		RoundRules.Phase.PLAY:
 			_count_hauling(rules)
 			_count_presence(rules)

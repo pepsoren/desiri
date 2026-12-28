@@ -4,13 +4,17 @@ extends "res://motion/actor.gd"
 ## How he moves: MOTION.md
 
 const Rock := preload("res://desiri_look/rock.gd")
+const Own := preload("res://heroes/koshen_own.gd")
 const M := Mover
 const ENDS := {Kit.WEAPON: 0.85, Kit.ALT: 1.15, Kit.ULTIMATE: 2.95}
-const REST := Vector3(0.40, -0.31, -0.58) # the right wrist in his own view, from the eyes
+const OWN_STAND := Vector3(0.52, -0.05, -0.98) # where he drives it in, in his own view
+const OWN_YAW := -20.0
+const OWN_SIGN := 1.45
+const TOP := Vector3(-0.02, 0.905, 0) # the upper end of the sign, of its own size
 
 static var _seen_moves := {}
-static var _own_moves := {}
 
+var own: Own ## What his claws do in his own view.
 var planted: Node3D ## The sign in the ground, while he listens.
 
 var _swings := 0
@@ -18,23 +22,22 @@ var _was := false
 var _lump: Node3D
 var _under := false
 var _sign := 1.0
+var _stow := 9.0 # seconds since he has stopped listening, for others
 var _stand := Vector3.INF # where the sign goes into the ground
 
 
 func _ready() -> void:
 	_make("koshen")
 	if _own:
-		var h := figure.hands
-		h.base = Transform3D(Basis.IDENTITY, Vector3(0, -1.64, 0.06)) # the shoulders low beside the eyes
-		h.elbows = [Vector3(0.8, -0.6, 0.3), Vector3(-0.8, -0.6, 0.3)]
+		own = Own.new(figure, player)
 	else:
 		var m := figure.mover
 		m.links.add(m.rig, "sign", Vector3(0, -0.42, 0.10), 2.9, 0.6, 0.4, 2.2, 0.36, -0.10) # heavy iron: it claps, it does not flap
 	planted = Figure.thing("koshen", "res://art/koshen_sign.glb", Desiri.FRIEND, _own)
 	add_child(planted)
-	planted.position = Vector3(0.66, 0, -1.45) if _own else Vector3(0.62, 0, -0.42)
-	planted.rotation_degrees.y = -20 if _own else 0
-	planted.scale = Vector3.ONE * (1.25 if _own else 1.1)
+	planted.position = OWN_STAND if _own else Vector3(0.62, 0, -0.42)
+	planted.rotation_degrees.y = OWN_YAW if _own else 0.0
+	planted.scale = Vector3.ONE * (OWN_SIGN if _own else 1.1)
 	planted.hide()
 	_lump = Rock.make(self, 0.24 if _own else 0.34, _own)
 	_lump.hide()
@@ -90,25 +93,6 @@ static func _learn() -> void:
 			M.TW: [[0, 0, 0, 0], [0.45, -0.28, 0.32, 0], [1.1, -0.30, 0.24, 0], [1.6, 0.18, -0.10, 0], [2.5, 0.18, -0.12, 0], [3.1, 0, 0, 0]],
 			M.HIP: [[0, 0, 0, 0], [0.45, -0.03, -0.10, -0.02], [1.1, -0.02, -0.10, -0.02], [1.6, 0, 0.03, 0], [3.1, 0, 0, 0]]}),
 	}
-	_own_moves = {
-		Kit.WEAPON: Keys.table({
-			M.HR: [[0, 0, 0, 0], [0.10, 0.20, 0.38, 0.12], [0.15, 0.12, 0.36, -0.08], [0.20, -0.32, 0.22, -0.18], [0.26, -0.74, 0.04, -0.04], [0.36, -0.80, -0.10, 0.08], [0.60, -0.12, -0.12, 0.06], [0.72, 0.02, 0.03, 0], [0.85, 0, 0, 0]],
-			M.RR: [[0, 0, 0, 0], [0.10, 0.6, -0.5, 0.2], [0.20, 0.1, 0.7, 0.0], [0.27, -0.2, 1.3, -0.2], [0.6, 0, 0.2, 0], [0.85, 0, 0, 0]],
-			M.HL: [[0, 0, 0, 0], [0.12, 0.05, -0.06, -0.04], [0.26, -0.10, -0.16, 0.14], [0.7, 0, 0, 0]]}),
-		Kit.ALT: Keys.table({
-			M.HL: [[0, 0, 0, 0], [0.07, 0.04, -0.20, -0.10], [0.24, -0.08, 0.38, 0.14], [0.30, 0.02, 0.36, -0.08], [0.37, 0.30, 0.18, -0.30], [0.50, 0.46, -0.22, -0.05], [0.72, 0.16, -0.20, 0.05], [0.95, 0, 0.02, 0], [1.15, 0, 0, 0]],
-			M.RL: [[0, 0, 0, 0], [0.24, 0.9, 0, 0], [0.37, -0.7, 0, 0], [0.55, -0.6, 0, 0], [1.0, 0, 0, 0]],
-			M.HR: [[0, 0, 0, 0], [0.24, 0.04, -0.05, -0.10], [0.40, 0.14, -0.10, 0.14], [0.9, 0, 0, 0]]}),
-		Kit.ONE: Keys.table({
-			M.HR: [[0, 0, 0, 0], [0.13, 0.10, 0.34, 0.20], [0.29, 0.02, -0.06, -0.24], [0.36, 0.02, 0.05, -0.23], [0.5, 0.0, 0.04, -0.22]],
-			M.RR: [[0, 0, 0, 0], [0.13, 0.7, 0, 0], [0.3, -0.45, 0, 0], [0.5, -0.4, 0, 0]],
-			M.HL: [[0, 0, 0, 0], [0.13, 0, -0.06, 0], [0.30, 0.04, -0.34, 0], [0.4, 0.04, -0.30, 0]]}),
-		Kit.ULTIMATE: Keys.table({
-			M.HR: [[0, 0, 0, 0], [0.16, 0, -0.16, 0.05], [0.42, 0.02, 0.46, 0.02], [0.52, 0.0, 0.50, 0.06], [0.61, -0.14, -0.05, -0.06], [0.70, -0.14, 0.05, -0.04], [1.8, -0.14, 0.04, -0.02], [1.94, -0.12, -0.05, 0.02], [2.05, 0.10, 0.40, -0.10], [2.25, 0.22, 0.36, 0.02], [2.6, 0.02, -0.05, 0], [2.95, 0, 0, 0]],
-			M.HL: [[0, 0, 0, 0], [0.16, 0, -0.16, 0.05], [0.42, -0.02, 0.46, 0.02], [0.52, 0.0, 0.50, 0.06], [0.61, 0.14, -0.05, -0.06], [0.70, 0.14, 0.05, -0.04], [1.8, 0.14, 0.04, -0.02], [1.94, 0.12, -0.05, 0.02], [2.05, -0.10, 0.40, -0.10], [2.25, -0.22, 0.36, 0.02], [2.6, -0.02, -0.05, 0], [2.95, 0, 0, 0]],
-			M.RR: [[0, 0, 0, 0], [0.45, 0.9, 0, 0], [0.61, -0.8, 0, 0], [1.9, -0.8, 0, 0], [2.08, 0.9, 0.3, 0], [2.8, 0, 0, 0]],
-			M.RL: [[0, 0, 0, 0], [0.45, 0.9, 0, 0], [0.61, -0.8, 0, 0], [1.9, -0.8, 0, 0], [2.08, 0.9, -0.3, 0], [2.8, 0, 0, 0]]}),
-	}
 
 
 func set_rim(rim: Color) -> void:
@@ -125,39 +109,48 @@ func show_act(slot: int, phase: int, t: float, dt: float, under := false) -> voi
 	_lump.hide()
 	if not _live(dt, _falls()):
 		if _own:
-			figure.hands.step(player, dt, clampf(_fallen * 2.0, 0.0, 1.0))
+			own.fall(dt, clampf(_fallen * 2.0, 0.0, 1.0))
 		return
 	figure.visible = figure.visible and not under
 	var striking := slot == Kit.WEAPON and phase == W
 	if striking and not _was:
 		_swings += 1
 	_was = striking
-	var c := figure.hands.c if _own else figure.mover.c
+	if _own:
+		_draw_own(into, under, dt)
+		return
+	var c := figure.mover.c
 	c.fill(Vector3.ZERO)
-	var moves := _own_moves if _own else _seen_moves
 	var left := _swings % 2 == 1
-	if into >= 0.0 and moves.has(_clip):
+	if into >= 0.0 and _seen_moves.has(_clip):
 		if _clip == Kit.WEAPON and left:
-			_play_left(c, moves[_clip], into)
+			_play_left(c, _seen_moves[_clip], into)
 		else:
-			_play(c, moves[_clip], into)
+			_play(c, _seen_moves[_clip], into)
 	var listening := _clip == Kit.ONE and into >= 0.0
 	if listening:
 		planted.visible = into > SWING and figure.visible
 		planted.position.y = lerpf(0.55, -0.06, clampf((into - 0.12) / 0.17, 0, 1) ** 2)
-		if not _own:
-			_swing_over(clampf((into - SWING) / (0.29 - SWING), 0.0, 1.0))
-	_sign = 0.0 if listening and into > SWING else 1.0
+		_swing_over(clampf((into - SWING) / (0.29 - SWING), 0.0, 1.0))
+	if listening:
+		_stow = 0.0
+	elif _stow < BACK: # and onto his back again the way it came
+		_stow += dt
+		planted.visible = figure.visible and _stow < BACK
+		_swing_over(1.0 - smoothstep(0.03, BACK, _stow))
+	_sign = 0.0 if listening and into > SWING or planted.visible else 1.0
 	if _clip == Kit.ALT and into >= 0.03 and into < 0.32:
 		_lump.visible = figure.visible
 		_lump.scale = Vector3.ONE * minf(1.0, into * 9.0)
-	if _own:
-		_draw_own(c, into, dt)
-	else:
-		_seen(c, into, listening, dt)
+	_seen(c, into, listening, dt)
 	if _lump.visible:
 		_lump.global_position = figure.mark("fingersL").global_position + global_basis * Vector3(0.02, 0.07, -0.06)
 		_lump.global_basis = global_basis * Basis.from_euler(Vector3(_clock * 1.3, 0.4, 0.2)) * Basis.from_scale(_lump.scale)
+
+
+## Where the sign goes into the ground, in the world.
+func foot() -> Vector3:
+	return global_transform * OWN_STAND if own else planted.global_position
 
 
 ## The sign goes from his back past his shoulder into the ground.
@@ -180,16 +173,12 @@ func _scrape(c: PackedVector3Array, into: float) -> void:
 		var x := 1.0 if i == 0 else -1.0
 		var s := sin(a + i * PI)
 		var o := cos(a + i * PI)
-		if _own:
-			c[M.HR + i] += Vector3(x * -0.16, 0.02 + 0.17 * s, 0.02 + 0.20 * o) * f
-		else:
-			c[M.HR + i] = Vector3(x * 0.28, -0.78 + 0.18 * s, -0.55 + 0.30 * o)
+		c[M.HR + i] = Vector3(x * 0.28, -0.78 + 0.18 * s, -0.55 + 0.30 * o)
 		c[M.RR + i] += Vector3(-0.7 + 0.35 * s, 0, 0) * f
-	if not _own:
-		c[M.WT] = Vector3(f, f, 0)
-		c[M.TW] += Vector3(-0.48, 0.24 * sin(a), 0.10 * sin(a)) * f
-		c[M.HIP] += Vector3(0.03 * sin(a), -0.20 - 0.08 * into, -0.06) * f
-		c[M.HD] += Vector3(0.1, 0, 0) * f
+	c[M.WT] = Vector3(f, f, 0)
+	c[M.TW] += Vector3(-0.48, 0.24 * sin(a), 0.10 * sin(a)) * f
+	c[M.HIP] += Vector3(0.03 * sin(a), -0.20 - 0.08 * into, -0.06) * f
+	c[M.HD] += Vector3(0.1, 0, 0) * f
 
 
 func _dirt(_dt: float) -> void:
@@ -199,21 +188,22 @@ func _dirt(_dt: float) -> void:
 		figure.mover.shove(Vector3(3.0, 0, 0), -1.0)
 
 
-func _draw_own(c: PackedVector3Array, into: float, dt: float) -> void:
-	if _clip == Kit.TWO and into >= 0.0 and _phase == W:
-		_scrape(c, into)
-	if _clip == Kit.ULTIMATE and into > 0.66 and into < 1.96: # it shakes under his hands
-		var hard := 0.006 + 0.010 * (into - 0.66)
-		c[M.HR].y += sin(_clock * 61.0) * hard
-		c[M.HL].y += sin(_clock * 53.0 + 1.0) * hard
-	c[M.HR] += REST
-	c[M.HL] += Vector3(-REST.x, REST.y - 0.03, REST.z)
-	for i in 2: # the hooks point ahead and a little in
-		c[M.RR + i] += Vector3(-0.35, 0, 0)
-	c[M.FI] = Vector3(1, 1, 0)
-	var up := maxf(0.0, c[M.HR].y - 0.0)
-	figure.hands.base.origin.z = 0.06 + 0.5 * minf(up, 0.4)
-	figure.hands.step(player, dt)
+## His own view: his claws do it all, the sign and the rock are where they have them.
+func _draw_own(into: float, under: bool, dt: float) -> void:
+	var size := Basis.from_euler(Vector3(0, deg_to_rad(OWN_YAW), 0)) * Basis.from_scale(Vector3.ONE * OWN_SIGN)
+	var stands := global_transform * Transform3D(size, OWN_STAND)
+	var eyes: Transform3D = player.head.global_transform
+	own.show(_clip, into, _swings % 2 == 1, _phase == W, eyes.affine_inverse() * (stands * TOP), under, dt)
+	if own.shows_sign(_clip, into) and figure.visible:
+		planted.show()
+		var held := eyes * own.sign
+		var turn := (held.basis.get_rotation_quaternion() * Quaternion(Vector3.UP, deg_to_rad(OWN_YAW))).slerp(stands.basis.get_rotation_quaternion(), 1.0 - own.carries)
+		var at := Transform3D(Basis(turn) * Basis.from_scale(Vector3.ONE * OWN_SIGN), Vector3.ZERO)
+		at.origin = (held.origin).lerp(stands * TOP, 1.0 - own.carries) - at.basis * TOP
+		planted.global_transform = at
+	if _clip == Kit.ALT and Own.holds_rock(into) and figure.visible:
+		_lump.show()
+		_lump.global_transform = eyes * own.rock
 
 
 func _seen(c: PackedVector3Array, into: float, listening: bool, dt: float) -> void:
@@ -239,8 +229,22 @@ func _seen(c: PackedVector3Array, into: float, listening: bool, dt: float) -> vo
 		var back := Vector3(0.22, 0.05, 0.42)
 		c[M.HR] = back.lerp(top - m.rig.at[3], smoothstep(0.10, 0.24, into))
 		c[M.RR] = Vector3(-0.4, 0, 0)
+	elif _stow < BACK and into < 0.0:
+		var top := planted.transform * (TOP + Vector3(0, -0.1, 0.05))
+		var k := 1.0 - smoothstep(BACK - 0.16, BACK, _stow)
+		c[M.HR] = (top - m.rig.at[3]).limit_length(0.7)
+		c[M.RR] = Vector3(-0.4, 0, 0) * k
+		c[M.WT] = Vector3(k, 0, 0)
 	if _clip == Kit.ULTIMATE and into > 0.66 and into < 1.96:
 		var hard := 0.008 + 0.014 * (into - 0.66)
+		# works his claws deeper, one and the other, with his shoulders
+		var a := (into - 0.66) * (6.5 + 2.5 * (into - 0.66))
+		var on := smoothstep(0.70, 0.92, into) * (1.0 - smoothstep(1.78, 1.94, into))
+		c[M.HR] += Vector3(0, 0.045 * sin(a), 0.03 * cos(a)) * on
+		c[M.HL] += Vector3(0, -0.045 * sin(a), -0.03 * cos(a)) * on
+		c[M.TW] += Vector3(0, 0.11 * sin(a + 0.5), 0.09 * sin(a + 0.5)) * on
+		c[M.HIP] += Vector3(0.035 * sin(a + 0.3), 0, 0) * on
+		c[M.HD] += Vector3(0, -0.10 * sin(a), 0) * on
 		c[M.HIP].y += sin(_clock * 57.0) * hard
 		c[M.TW].x += sin(_clock * 43.0) * hard * 1.5
 	if ending != 0:
@@ -266,6 +270,7 @@ func _seen(c: PackedVector3Array, into: float, listening: bool, dt: float) -> vo
 
 
 const WORN := Transform3D(Vector3(0.992, 0.118, -0.039), Vector3(-0.124, 0.960, -0.253), Vector3(0.007, 0.256, 0.967), Vector3(0.055, -0.178, 0.158)) # how the sign hangs on its bone
+const BACK := 0.36 # seconds the sign takes back onto it
 const SWING := 0.07 # seconds into listening his hand has the sign
 
 

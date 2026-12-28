@@ -122,5 +122,16 @@ const KORDA_FAR := {
 	"hang": [0.10, 0.52, 0.34, 0.10], "knees": 0.24,
 	"thick": [["hips", 0.14], ["chest", 0.18], ["head", 0.12], ["handR", 0.04], ["handL", 0.04], ["forearmR", 0.05], ["forearmL", 0.05], ["shinR", 0.06], ["shinL", 0.06], ["footR", 0.06], ["footL", 0.06]],
 }
+# a war hero who has all the time in the world: wide low stance, long heavy strides, the weight set down each time
+const ANKA := {
+	"skirt": true,
+	"slow": 0.92, "fast": 1.90, "reach": 0.90, "wide": 0.23, "narrow": 0.125, "stagger": 0.19, "turned": -0.34, "toes": 0.20, "ball": 0.12,
+	"bob": 0.040, "sway": 0.034, "roll": 0.060, "twist": 0.15, "high": 0.22, "snap": 0.97, "kick": 0.40, "push": 0.80, "meet": 0.26,
+	"low": 0.050, "low_run": 0.10, "lean": 0.20, "shoulder": 0.16, "heave": 0.05, "breath": [0.20, 0.014], "sit": 2.0, "sit_damp": 0.42, "give": 0.044,
+	"tuck_r": Vector3(0.16, 0.28, 0.26), "tuck_l": Vector3(0.15, 0.08, -0.24), "drop": Vector3(0.19, 0.0, 0.11),
+	"arm": 0.45, "arm_out": 0.06, "elbow": 0.30, "look": 9.0, "stiff": 3.2,
+	"hang": [0.07, 0.36, 0.26, 0.14], "knees": 0.24,
+	"thick": [["hips", 0.18], ["chest", 0.22], ["head", 0.12], ["handR", 0.05], ["handL", 0.06], ["forearmR", 0.07], ["forearmL", 0.08], ["shinR", 0.08], ["shinL", 0.08], ["footR", 0.07], ["footL", 0.07]],
+}
 const ALL := {"sunday": SUNDAY, "ines": INES, "koshen": KOSHEN, "merjensy": MERJENSY, "morra": MORRA, "moda": MODA, "reva": REVA, "azza": AZZA, "sella": SELLA,
-		"korda": KORDA, "korda_far": KORDA_FAR}
+		"korda": KORDA, "korda_far": KORDA_FAR, "anka": ANKA}

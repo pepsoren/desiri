@@ -153,6 +153,8 @@ func hud(on: Control) -> void:
 	var full := Fireball.full(player.kit)
 	if full >= 1.0:
 		return
-	var mid := on.size / 2.0
+	on.draw_set_transform(on.size / 2.0, 0.0, Vector2.ONE * on.settings.hud_size)
+	var mid := Vector2.ZERO
 	on.draw_arc(mid, ARC, FROM * PI, TO * PI, 20, Color(Look.TEAL, 0.8), 10.0, true)
 	on.draw_arc(mid, ARC, FROM * PI, lerpf(FROM, TO, full) * PI, 20, Ink.EDGE, 5.0, true)
+	on.draw_set_transform(Vector2.ZERO)

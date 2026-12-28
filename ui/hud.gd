@@ -19,6 +19,7 @@ const Feel := preload("res://ui/feel.gd")
 
 const FEED_SECONDS := 6.0
 const NOTE_SECONDS := 2.5
+const NEAR := 10.0 # metres from which the cart needs no number: you are there
 const GREY := "shader_type canvas_item;
 uniform sampler2D behind : hint_screen_texture, filter_linear;
 void fragment() {
@@ -58,6 +59,7 @@ var _note_for := 0.0
 var _grey := ColorRect.new()
 var _refused := 0.0 # seconds left of saying why not
 var _refused_seen := -1 # the tick of the last one
+var _dull_at := -10 # the same, for a key that only clicks: once a press
 var _why := ""
 var _words := {} # what a hero says just now: {name, text, color}, only with captions on
 var _words_for := 0.0
@@ -211,6 +213,10 @@ func _process(dt: float) -> void:
 		_refused = 0.6 if _why else 0.0
 		if _why and fresh and get_parent().get("sound"):
 			get_parent().sound.play("refused")
+		var dull: String = me.hero.abilities[me.kit.refused_slot].dull
+		if dull and me.kit.refused_tick > _dull_at + 6 and get_parent().get("sound"):
+			get_parent().sound.play(dull)
+		_dull_at = me.kit.refused_tick
 	if me: # heard once as it begins
 		var seen: bool = Session.reveals.seen_me()
 		var ui := get_parent()
@@ -345,9 +351,10 @@ func _draw() -> void:
 				_crosshair(me, mid)
 			_scaled(bottom_left)
 			_vitals(me)
-			Worn.hud(self, game, me)
 			_scaled(bottom_right)
-			_kit(me)
+			var taken := _kit(me) * settings.hud_size
+			_scaled(bottom_left)
+			Worn.hud(self, game, me, Worn.WIDE * settings.hud_size > size.x - taken)
 			_plain()
 			if playing:
 				_scaled(mid)
@@ -438,6 +445,8 @@ func _kill_feed() -> void:
 	for e: Array in _feed:
 		var alpha := clampf((FEED_SECONDS - e[2]) * 2.0, 0, 1)
 		var x := size.x - 48.0
+		var wide := Look.width(e[1].name, 24) + 38.0 + 44.0 + (Look.width(e[0].name, 24) + 38.0 if e[0] else 0.0)
+		draw_rect(Rect2(x - wide - 4, y - 28, wide + 20, 38), Color(Look.TEAL, 0.6 * alpha))
 		for part: Variant in [e[1], "icon", e[0]]:
 			if part is String:
 				Look.icon(self, Heroes.SHOT_ICON, Vector2(x - 16, y - 8), 32, Color(Look.BONE, alpha))
@@ -501,7 +510,7 @@ func _status(me: Player, mid: Vector2) -> void:
 		_caption(Vector2(mid.x, size.y - 190.0))
 	var bell = Session.things.over(me.global_position, me._tick)
 	if bell:
-		var y := size.y - 150.0
+		var y := size.y - 280.0 # clear of what you own and of a hero's own line
 		var seconds := str(ceili((bell.gone - me._tick) / 60.0))
 		var wide := Look.wall_width("UNDER THE BELL", 36) + 20 + Look.width(seconds, 40, "black")
 		Look.wall(self, Vector2(mid.x - wide / 2.0, y), "UNDER THE BELL", 36, Look.BONE, -1, true)
@@ -562,8 +571,9 @@ func _vitals(me: Player) -> void:
 		_bar(Rect2(184 + 430 + 11, size.y - 70, extra / 50.0 * each, 30), 1.0, Ink.MODA)
 
 
-## Bottom right: the attack, the abilities and the ultimate, and the gun's rounds.
-func _kit(me: Player) -> void:
+## Bottom right: the attack, the abilities and the ultimate, and the gun's rounds. Returns how far in from
+## the edge it reaches.
+func _kit(me: Player) -> float:
 	var all := Heroes.abilities(me)
 	var ultimate: Array = all.filter(func(a: Dictionary) -> bool: return a.ultimate)
 	var rest: Array = all.filter(func(a: Dictionary) -> bool: return not a.ultimate)
@@ -571,7 +581,7 @@ func _kit(me: Player) -> void:
 		_ultimate(a, Rect2(size.x - 212, size.y - 212, 140, 164))
 	Worn.key(self, Vector2(size.x - 60, size.y - 76), Binds.label("abilities"), 28.0, Color(Look.TEAL, 0.8), Color("c3ccc5")) # what they all do
 	if not me.alive:
-		return
+		return 232.0
 	var right := size.x - 232.0 # where the next one ends
 	for i in range(rest.size() - 1, -1, -1):
 		var attack := i == 0
@@ -587,7 +597,9 @@ func _kit(me: Player) -> void:
 	if ammo:
 		var x := right - 8.0
 		x -= Look.text(self, Vector2(x, size.y - 48), "/ %d" % ammo[1], 30, Color("c3ccc5"), 1) + 8
-		Look.num(self, Vector2(x, size.y - 48), str(ammo[0]), 76, Look.pale(Look.RED) if ammo[0] <= ammo[1] / 5 else Look.BONE, 1)
+		x -= Look.num(self, Vector2(x, size.y - 48), str(ammo[0]), 76, Look.pale(Look.RED) if ammo[0] <= ammo[1] / 5 else Look.BONE, 1)
+		right = x
+	return size.x - right
 
 
 ## Ready: lit bone. Waiting: dark, filling, with seconds. In use: blue, draining. Blocked: cracked.
@@ -640,15 +652,17 @@ func _ultimate(a: Dictionary, box: Rect2) -> void:
 
 
 func _down(mid: Vector2) -> void:
+	var own: Node = Session.local.look_node() if Session.local else null
+	if own and own.has_method("hud_down") and own.hud_down(self, mid): # this one can get up again
+		return
 	Look.wall(self, Vector2(mid.x, mid.y - 160), "down", 120, Look.BONE, 0, true)
 	Look.num(self, Vector2(mid.x, mid.y + 96), str(ceili(maxf(_down_for, 0.0))), 120, Look.BONE, 0)
 	if _killer:
 		var color := Look.pale(Look.side(_killer.mine))
-		var wide := Look.width(_killer.name, 32) + 24 + 12 + 52
+		var wide := Look.width(_killer.name, 32) + 36
 		var x := mid.x - wide / 2.0
 		Look.crew_mark(self, _killer.mine, Vector2(x + 12, mid.y + 150), 24, color)
-		x += 36 + Look.text(self, Vector2(x + 36, mid.y + 162), _killer.name, 32, color, -1) + 12
-		Look.icon(self, Heroes.SHOT_ICON, Vector2(x + 24, mid.y + 150), 40, Look.BONE)
+		Look.text(self, Vector2(x + 36, mid.y + 162), _killer.name, 32, color, -1)
 	const EACH := 160.0
 	var left := mid.x - EACH * _pains.size() / 2.0
 	for pain: Array in _pains:
@@ -675,7 +689,9 @@ func _cart_marker(me: Player, state: Dictionary) -> void:
 		if d.length() < 0.01:
 			d = Vector2.DOWN
 		at = mid + d.normalized() * size.length()
+	var beyond := local.z >= -0.1 # out of view: an arrow would do, the number says how far to turn back for
 	if at.x < margin.x or at.y < margin.y or at.x > size.x - margin.x or at.y > size.y - margin.y or local.z >= -0.1:
+		beyond = true
 		var d := at - mid
 		var room := mid - margin
 		at = mid + d * minf(room.x / maxf(absf(d.x), 0.001), room.y / maxf(absf(d.y), 0.001))
@@ -691,7 +707,9 @@ func _cart_marker(me: Player, state: Dictionary) -> void:
 	if holder >= 0:
 		Look.crew_mark(self, holder == me.crew, at + Vector2(0, -46), 28, Color(Look.side(holder == me.crew), alpha))
 	Look.cart_chip(self, at, 58, alpha)
-	Look.num(self, at + Vector2(0, 56), "%d m" % roundi(metres), 26, Color(Look.AMBER, alpha), 0)
+	if beyond or metres >= NEAR and alpha == 1.0: # beside it, and never where you aim
+		var left := at.x > size.x - 200.0
+		Look.num(self, at + Vector2(-38 if left else 38, 9), "%d m" % roundi(metres), 26, Color(Look.AMBER.lerp(Look.WHITE, 0.25), alpha), 1 if left else -1)
 
 
 func _edges(color: Color) -> void:

@@ -1,6 +1,6 @@
 extends Node3D
 ## How a map is lit: the same places every time, with people standing in sun and in shade, and what each costs the card.
-##   tests/motion/window.sh 60 <log> --audio-driver Dummy res://tests/look/light.tscn -- --map=city|hill --out=<folder> [--only=a,b] [--wide=1600] [--shadows=off|low]
+##   tests/motion/window.sh 60 <log> --audio-driver Dummy res://tests/look/light.tscn -- --map=city|hill --out=<folder> [--only=a,b] [--wide=1600] [--shadows=off|low] [--empty=yes: nobody, no cart, no blimps]
 const Terrain := preload("res://map/terrain_map.gd")
 const Look := preload("res://desiri_look/look.gd")
 const Film := preload("res://tests/motion/film.gd")
@@ -51,6 +51,10 @@ func _ready() -> void:
 	var cart: Node3D = load("res://map/cart.tscn").instantiate()
 	view.add_child(cart)
 	cart.transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(0, MapData.POINT_H, 0))
+	if args.has("empty"):
+		cart.hide()
+		for b in view.find_children("Blimps", "", true, false):
+			b.queue_free()
 	var cam := Camera3D.new()
 	cam.far = 1200
 	view.add_child(cam)
@@ -73,7 +77,7 @@ func _ready() -> void:
 		var v: Array = VIEWS[args.map][n]
 		cam.fov = v[2]
 		cam.look_at_from_position(v[0], v[1])
-		for who: Array in v[3]:
+		for who: Array in ([] if args.has("empty") else v[3]):
 			await _stand(view, space, who, v[0].y)
 		var ms := 0.0
 		for i in 40:

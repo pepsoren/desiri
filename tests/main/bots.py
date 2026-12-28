@@ -4,6 +4,7 @@
   python3 tests/main/bots.py            8 matches (2 per run)
   python3 tests/main/bots.py 3 50       3 matches per run, seeds from 50
   python3 tests/main/bots.py hill 3 50  the same on that map
+  FIVE=anka,ines,reva,morra,azza python3 tests/main/bots.py 1    these five on both sides
   RUNS=2 python3 tests/main/bots.py hill 1 50 560   two runs, each with 560 seconds for it instead of 480
 """
 import json, os, sys
@@ -12,7 +13,7 @@ GAME = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(GAME, "tests", "net"))
 from netrig import Guard
 
-LOGS = os.path.join(GAME, ".godot", "main-test-logs")
+LOGS = os.environ.get("LOGS", os.path.join(GAME, ".godot", "main-test-logs"))
 RUNS = int(os.environ.get("RUNS", 4))
 
 
@@ -27,7 +28,7 @@ def main():
     with Guard() as guard:
         guard.room_for(RUNS)
         ps = [guard.godot(GAME, logs[i], "res://tests/main/bots_test.tscn", "--fixed-fps", "60", "--",
-                          f"--map={on}", f"--matches={matches}", f"--seed={seed + i * 101}", f"--budget={budget}", "--mirror") for i in range(RUNS)]
+                          f"--map={on}", f"--matches={matches}", f"--seed={seed + i * 101}", f"--budget={budget}", "--mirror", *([f"--five={os.environ['FIVE']}"] if os.environ.get("FIVE") else [])) for i in range(RUNS)]
         for p in ps:
             p.wait(budget + 60)
     total, plays, lives, failed, heroes = {}, [], [], [], {}

@@ -10,6 +10,7 @@ const Cart := preload("res://sim/cart.gd")
 var reach := 0.0 # metres from the eye to the nearest part of them
 var half_angle := 0.0 # radians to each side
 var damage := 0
+var to_built := 1 # times that to bells, screens and whatever else was put there
 
 
 func _init() -> void:
@@ -113,14 +114,20 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, eye: 
 		server.damage(q, damage, p.id, false, true)
 	var cracked := bells(server.session(), p, c, eye)
 	for t in cracked:
-		server.hurt_thing(t, damage, p)
+		server.hurt_thing(t, damage * to_built, p)
 	var walls := screens(server.session(), p, c, eye)
 	for t in walls:
-		server.hurt_thing(t, damage, p)
+		server.hurt_thing(t, damage * to_built, p)
 	var things := broken(server.session(), p, c, eye, seen)
 	for t in things:
-		server.hurt_thing(t, damage, p)
+		server.hurt_thing(t, damage * to_built, p)
+	landed(server, p, c, eye, hit.size(), cracked.size() + walls.size() + things.size())
 	server.acted.emit({ability = "swing", player = p.id, tick = c.tick, asked = c.view, used = seen, hit = ids, bells = cracked.size(), things = things.size(), screens = walls.size()})
+
+
+## Server: the blow has met so many people and so many things.
+func landed(_server: RefCounted, _p: Node, _c: RefCounted, _eye: Vector3, _people: int, _things: int) -> void:
+	pass
 
 
 func on_client(session: Node, p: Node, c: RefCounted, moment: Moment, eye: Vector3) -> bool:

@@ -37,12 +37,14 @@ func _draw() -> void:
 	draw_rect(Rect2(at, Vector2(WIDE, TALL)), Look.PANEL)
 	draw_rect(Rect2(at, Vector2(WIDE, 6)), Look.BLUE)
 	var hero := Heroes.hero(game.picks.hero_of(me.id))
-	var face := Rect2(at + Vector2(16, 24), Vector2(74, 104))
+	var face := Rect2(at + Vector2(20, 22), Vector2(70, 94))
 	if hero:
 		draw_colored_polygon(Look.arch(face, 3), Look.BLUE)
 		Faces.draw(self, hero, face)
-		Look.plain(self, Vector2(face.get_center().x, face.end.y + 26), hero.title, 22, Look.BONE, 0, "black")
-	_key(Vector2(face.get_center().x, at.y + 160), Binds.label("choose"), true)
+		var called := Look.fit(hero.title, 22, 100.0, "black", 16)
+		Look.plain(self, Vector2(face.get_center().x, face.end.y + 25), called[0], called[1], Look.BONE, 0, "black")
+	if state.round == 1:
+		_key(Vector2(face.get_center().x, at.y + 150), Binds.label("choose"), true)
 	var votes: Dictionary = state.my_votes
 	var mine: int = votes.get(me.id, -1)
 	var people: bool = game.roster.values().any(func(r: Dictionary) -> bool: return not r.bot and r.crew == me.crew)
@@ -57,8 +59,7 @@ func _draw() -> void:
 		var voters: Array = votes.keys().filter(func(id: int) -> bool:
 			return votes[id] == i and not (game.roster.get(id, {}).get("bot", false) and people))
 		for n in mini(voters.size(), 5):
-			var mark := Rect2(row.end.x - 18 - n * 14, y + 13, 11, 22)
-			draw_colored_polygon(Look.arch(mark, 2), Look.TEAL)
+			var mark := Rect2(row.end.x - 24 - n * 17, y + 12, 12, 24)
 			draw_colored_polygon(Look.arch(mark), Look.BONE if voters[n] == me.id else (Look.TEAL if on else Look.BLUE))
 
 

@@ -21,7 +21,7 @@ if [ $# -gt 0 ]; then
 	cat "$dir/some.short"
 	exit "$code"
 fi
-run rest enter kits dummies friends switches climb leave & rest=$!
+run rest enter kits dummies friends switches heart climb leave & rest=$!
 run walls out & walls=$!
 run lesson tutorial & lesson=$!
 wait "$rest"; code=$?

@@ -28,6 +28,7 @@ const HEROES := {
 	"azza": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
 	"sella": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
 	"korda": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.TWO: SECOND, Kit.ULTIMATE: ULT}, # Q is by the side
+	"anka": {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.ULTIMATE: ULT},
 }
 ## A hero not in the table above.
 const USUAL := {Kit.ALT: FIRST, Kit.ONE: SECOND, Kit.TWO: THIRD, Kit.ULTIMATE: ULT}

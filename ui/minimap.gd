@@ -10,7 +10,7 @@ const PLATE := [Vector2(42, 8), Vector2(358, 8), Vector2(358, 34), Vector2(392, 
 const INNER := Rect2(17, 9, 366, 122) # where AREA lands
 const SIZE := Vector2(420, 147)
 const TERRAIN_SIZE := Vector2(336, 209) # a terrain map is less long, and a picture
-const SEEN := 0.72 # how solid the ground is; what moves on it is fully drawn
+const SEEN := 0.92 # how solid the ground is; what moves on it is fully drawn
 
 var game: Node
 
@@ -56,12 +56,12 @@ func _build() -> void:
 	for b in MapData.water_areas():
 		items.append([b, Color("184049")])
 	for item in MapData.solid_items():
-		var color: Variant = {"wall": Color("3d666e"), "block": Color("27464d"), "cover": Color("35595f"),
-				"raised": Color("2f5158"), "pillar": Color("35595f"), "inner": Color("27464d")}.get(item.kind)
+		var color: Variant = {"wall": Color("5b8790"), "block": Color("3f656d"), "cover": Color("4c757d"),
+				"raised": Color("2c4d54"), "pillar": Color("4c757d"), "inner": Color("3f656d")}.get(item.kind)
 		if color != null:
 			items.append([item.box, color])
 	for r in MapData.ramps():
-		items.append([r.box, Color("2f5158")])
+		items.append([r.box, Color("2c4d54")])
 	var plate := _plate()
 	for item: Array in items:
 		var b: AABB = item[0]

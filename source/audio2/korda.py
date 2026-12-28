@@ -314,17 +314,91 @@ def korda_reel_wind(i):
     clank = lambda a: curve(a, [(0, 0), (.08, -9), (.13, -40)])
     return mix((dead(motor, -13), 0, 0), (dead(run, -13), 0, 2), (dead(strain, -20), 0, -7), *turns, (raw(*KEY[4], .2, -1, hp=60, fin=.004), 0, -9),
                (clank(raw(*KEY[4], .135, -1, hp=55, fin=.001, fout=.02)), cue, 13), (clank(raw(*SPOOL[4], .135, -1, hp=60, fin=.001, fout=.02)), cue, 11), secs=1.5)
-@sound(1, lufs=-11.5, says='a whole day let go at once: a great lever, a wall of torn tape thrown up and over, a low blow, a crowd dragged backwards')
+@sound(1, lufs=-11.5, says='a whole day let go at once: a great lever, a wall of torn tape thrown up and over, a low blow, a falling house dragged backwards')
 def korda_reel_open(i):
     n = 1.8; sp = np.interp(np.linspace(0, 1, 30), [0, .08, .25, .45, .7, 1], [2.2, .9, 1.3, .9, 1.0, .75]); hold = lambda a, n: curve(a, [(0, 0), (n * .5, -3), (n * .8, -11), (n, -34)])
     pull = hold(raw(*TEARS[1], .9, r=np.linspace(1.0, .7, 8), hp=130, fin=.001), .9); second = hold(raw(*TEARS[2], .7, r=np.linspace(.95, .7, 8), hp=150, fin=.001), .7)
     long = hold(raw(*PULL[3], 1.3, r=np.linspace(1.3, .8, 8), hp=200, fin=.004), 1.3)
-    crowd = curve(back(CROWD, 9.0, 1.9, np.linspace(1.1, .7, 10), 250, 3500), [(0, -14), (.2, 0), (1.2, -3), (1.9, -30)])
+    crowd = curve(back(487142, 3.0, 1.9, np.linspace(1.1, .7, 10), 200, 4500), [(0, -14), (.2, 0), (1.2, -3), (1.9, -30)])
     reel = hold(bed(REWIND, 38, n, sp, 120, 8000), n)
     return mix((raw(*KEY[4], .3, -2, hp=40, fin=.001), 0, 6), (raw(*LEVER[6], .5, -1, hp=40, fin=.001), .003, 4), (pull, 0, 3), (second, .16, 0), (long, .05, 1), (crowd, .06, -3), (reel, .02, 3), (sub(.18, 80, 48, .05, .14), 0, -8), tail=.06, wet=-45, secs=1.95)
-@sound(1, lufs=-26, loops=True, says='inside the old day: a slow low reel, worn tape, a crowd from another room the wrong way round')
+# what is on the tape: a home coming down round whoever recorded it. No people on it. The man is only what Korda hears in it, so he has a file
+# of his own (korda_reel_man), and the game plays it to those who stand inside the dome. Both begin with the dome and run beside each other:
+# seconds of      hello      name lost     leaving      crumbling    we should have  cut
+REEL = dict(hello=.55, name=2.02, leaving=2.72, crumbling=5.12, known=6.55, end=7.62)
+HOUSE, TIMBER, SHOP, PIPES, GIRDER, WINDOW, PLATES, SPOONS, BOOM = 487142, 675900, 721600, 51097, 543675, 648134, 329557, 51117, 719865
+def tired(a, deep=.03, seed=9, lp=5200):
+    """Played back from an old tape: the pitch sways, the top is worn off."""
+    k = int(len(a) / SR * 2.2) + 3; r = 1 + rng('tired', seed).uniform(-deep, deep, k); return band(rate(a, np.interp(np.linspace(0, 1, 200), np.linspace(0, 1, k), r)), 70, lp, 2)
+@sound(1, lufs=-22.5, loops=True, says='8.4 s: a home coming down on an old tape: plates shaking, pipes and girders groaning, a wall and the windows going, worse and worse until it is cut')
 def korda_reel_play(i):
-    return running(14, 70, [(BIGREEL, 14, 10, .75, 80, 700, 0, 2), (REWIND, 14, 16, .45, 140, 2400, -2, 3), (CROWD, 2, 16, -.55, 170, 1500, -7, 5), (CREAK, 6.0, 3, .3, 120, 1500, -13, 5)])
+    n = 8.4; R = REEL
+    low = curve(running(n, 81, [(HOUSE, .2, 5.5, .62, 55, 700, 0, 4), (TIMBER, .3, 4, .7, 90, 1600, -5, 5)]), [(0, -9), (1.5, -7), (4.5, -3), (7.4, 0), (R['end'], -1), (R['end'] + .06, -30), (n, -40)])
+    shake = lambda t, s, g0: (curve(raw(SPOONS, t, s, hp=350, lp=6500, fin=.15, fout=.5), [(0, -8), (s * .5, 0), (s, -12)]), 0, g0)
+    ev = [(low, 0, 1), (*shake(2.0, 1.9, 0)[:1], .05, -9), (raw(PLATES, 4.6, 1.6, hp=300, lp=6500, fin=.1, fout=.5), 3.0, -9), (raw(SPOONS, 3.4, 1.7, -2, hp=300, lp=6000, fin=.1, fout=.4), 5.5, -9),
+          (raw(PIPES, .8, 2.2, -2, hp=90, lp=3000, fin=.3, fout=.8), .1, -5), (raw(GIRDER, 0, 1.6, -3, hp=90, lp=3500, fin=.12, fout=.8), 3.7, -6), (raw(PIPES, 3.9, 1.8, -3, hp=80, lp=3000, fin=.2, fout=.6), 5.9, -4),
+          # the crash that takes the name
+          (raw(HOUSE, 1.05, 1.5, -1, hp=60, lp=7500, fin=.02, fout=.9), R['name'] - .06, 5), (raw(WINDOW, 0, .9, -1, hp=500, lp=7500, fin=.002, fout=.7), R['name'] + .05, 0), (raw(BOOM, 1.05, 1.2, 0, hp=40, lp=400, fin=.03, fout=.8), R['name'], 1),
+          # worse: something upstairs, then a wall between his sentences
+          (raw(TIMBER, 1.0, 1.3, -2, hp=90, lp=5500, fin=.05, fout=.8), 3.55, -4), (raw(HOUSE, 3.2, 1.3, 0, hp=70, lp=6500, fin=.03, fout=.8), R['crumbling'] - .32, 1), (raw(SHOP, 1.6, 1.2, -1, hp=80, lp=6500, fin=.05, fout=.7), 6.05, -3),
+          # and the end of it, cut by the lever
+          (curve(raw(HOUSE, 5.0, 1.0, -2, hp=50, lp=8000, fin=.01, fout=.05), [(0, -12), (.55, 0), (1, 0)]), R['end'] - .62, 5), (raw(WINDOW, 0, .5, 0, hp=500, lp=8000, fin=.002, fout=.1), R['end'] - .24, 1), (raw(BOOM, 1.05, .5, 1, hp=40, lp=400, fin=.02, fout=.05), R['end'] - .3, 3)]
+    a = tired(pad(mix(*ev, secs=n), int(n * SR)), .022); a = pad(a, int(n * SR)); return curve(even(a, .35, .45), [(0, -14), (.12, 0), (R['end'], 0), (R['end'] + .03, -26), (7.9, -34), (n, -60)])
+MAN = os.environ.get('MAN', '1')                                                # which of the three voices in voice/
+CUTS = {'1': ((0, 1.50), (3.50, 5.68), (7.46, 8.68), (9.10, 9.93)), '2': ((0, 1.58), (3.43, 5.82), (7.47, 8.81), (9.15, 10.02)), '3': ((0, 1.45), (3.54, 5.92), (7.67, 9.08), (9.39, 10.22))}
+OLD = float(os.environ.get('OLD', '1'))                                          # how old the machine he comes out of is: 0 none, 1 as voice 2 came, 2 worse
+def voice_file(n): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, 'voice', f'tape-man-{n}.mp3'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
+def machine(x, old):
+    """Voice 2 came out thin and boxy like a small old player, and the designer wants voice 1 to sound like that: the balance of 2 laid over it, a worn small speaker, drive and hiss."""
+    from scipy.signal import welch, firwin2, fftconvolve
+    spec = lambda v: welch(v, SR, nperseg=4096); f, a = spec(x); _, b = spec(voice_file('2')); mids = (f > 300) & (f < 3500)
+    sm = lambda p: np.array([np.mean(p[(f >= c / 1.19) & (f <= c * 1.19)]) if c > 40 else p[:5].mean() for c in f]); g = 10 * np.log10((sm(b) / b[mids].mean()) / (sm(a) / a[mids].mean()) + 1e-9)
+    g = np.clip(g, -26, 12) * min(1, old); h = firwin2(2047, f / (SR / 2), 10 ** (g / 20)); y = norm(fftconvolve(x, h, 'same'))
+    y = np.tanh(y * (1 + 1.6 * old)); y = band(y, 180 + 130 * old, 5200 - 900 * old, 2)
+    hiss = band(rng('hiss', 5).standard_normal(len(y)), 700, 5000, 1); loud = np.sqrt((y ** 2).mean()); return norm(y + hiss * loud / hiss.std() * 10 ** ((-34 + 5 * old) / 20))
+def breathed(x, seed=0, voice=0.0):
+    """The same words with the voice taken out: the shape of the mouth (LPC) blown through with air. A real whisper of that very recording."""
+    from scipy.linalg import solve_toeplitz
+    n, hop, order = 1024, 256, 40; w = np.hanning(n); air = rng('breath', seed).standard_normal(len(x) + n); x = pad(x, len(x) + n); out = np.zeros(len(x) + n)
+    x = np.append(x[0], x[1:] - .9 * x[:-1])
+    for i in range(0, len(x) - n, hop):
+        f = x[i:i + n] * w; r = np.correlate(f, f, 'full')[n - 1:n + order]; e = r[0]
+        if e < 1e-7: continue
+        r[0] *= 1.0005; k = solve_toeplitz(r[:order], r[1:order + 1]); left = max(r[0] - k @ r[1:order + 1], 0)
+        y = signal.lfilter([1], np.append(1, -k), air[i:i + n] * w * np.sqrt(left / n) * 1.6); out[i:i + n] += y * w
+    return norm(out[:len(x) - n]) * (1 - voice) + norm(x[:len(x) - n]) * voice
+def said(v='1'):
+    """His four pieces, each cut out alone."""
+    x = voice_file(v); return {k: norm(fade(x[int(s * SR):int(e * SR)], .008, .03)) for (s, e), k in zip(CUTS[v], ('hello', 'leaving', 'crumbling', 'known'))}
+RISE = float(os.environ.get('RISE', '12'))                                        # dB it grows by from the first whisper to the end
+@sound(1, lufs=-16.5, loops=True, says='8.4 s, stereo, played once through in step with the dome (8 s): one or two whispers of the last message, then more and more of them, all saying the same, out of step, coming and going, closer, deeper, the man himself among them, until they fill your ears; cut dead')
+def korda_reel_man(i):
+    N = int(8.4 * SR); END = 8.0; few = np.zeros((N + SR, 2)); r = rng('crowd', 3); v = said(MAN); names = ('hello', 'leaving', 'crumbling', 'known')
+    air = {k: breathed(a, j) for j, (k, a) in enumerate(v.items())}; old = {k: machine(a, OLD) for k, a in v.items()}
+    def lay(a, at, pan, g, slow=1.0):
+        """A little late and dull in the far ear: he stands beside you, not between the speakers."""
+        a = rate(a, slow); a = fade(a, min(.12, len(a) / SR / 3), .2); k = int(at * SR); a = a[:max(0, len(few) - k - 40)]; n = len(a); late = int(abs(pan) * .0006 * SR); far = band(a, None, 2600, 1)
+        l_, r_ = np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)
+        few[k + (late if pan > 0 else 0):][:n, 0] += (far if pan > 0 else a) * l_ * db(g); few[k + (late if pan < 0 else 0):][:n, 1] += (r_ * db(g)) * (far if pan < 0 else a)
+    # whispers: the gap between two starts shrinks from most of a second to under a tenth
+    t, k = .05, 0
+    while t < END - .25:
+        x = t / END; pan = float(np.clip((-1) ** k * r.uniform(.4, 1), -1, 1)); lay(air[names[k % 4 if x < .4 else r.integers(4)]], t, pan, -9 + r.uniform(-4, 2), r.uniform(.94, 1.07) * (r.choice([.78, .84, 1.1, 1]) if x > .35 else 1)); t += np.interp(x, [0, .3, .7, 1], [.85, .42, .16, .085]) * r.uniform(.75, 1.25); k += 1
+    # himself, worn: from a third of the way on, first alone and dim, then over himself from both sides
+    t, k = 2.3, 1
+    while t < END - .4:
+        x = t / END; pan = float((-1) ** k * r.uniform(.1, .9)); a = curve(old[names[k % 4]], [(0, -14), (.35, 0), (3, 0)]); lay(tired(a, .02 + .03 * x, k, 3400 + 1400 * x), t, pan, np.interp(x, [.28, .6, 1], [-11, -8, -4.5]), r.uniform(.95, 1.03)); t += np.interp(x, [.28, .7, 1], [1.5, .55, .24]) * r.uniform(.8, 1.2); k += 1
+    # the weight that shuts you in: the same words an octave and less under him, only in the second half
+    for t, w, p, sl in ((4.1, 'crumbling', -.5, .6), (5.0, 'leaving', .5, .56), (5.9, 'known', -.3, .5), (6.3, 'crumbling', .4, .58), (6.8, 'hello', 0, .5), (7.0, 'leaving', -.4, .62)): lay(band(norm(v[w]), 90, 1500, 2), t, p, np.interp(t, [4, 8], [-9, -3]), sl)
+    x = band(few, 230, None, 1) * .6 + band(few, 90, 6500, 1) * .6
+    room = np.zeros_like(x)                                                        # the walls of his head: short unclear echoes, crossed over
+    for d, g in ((.061, -9), (.097, -11), (.149, -13), (.223, -16), (.331, -19)): k = int(d * SR); room[k:] += band(x, None, 2600, 1)[:-k, ::-1] * db(g)
+    out = even((x + room)[:N], .12, .7); T = np.arange(N) / SR; q = np.clip(T / END, 0, 1)
+    # it comes and goes, each side on its own; the higher it climbs the less it lets go. The whole of it opens up as it grows.
+    dark = band(out, 300, 2600, 1); open_ = (np.clip(q * 1.35, 0, 1) ** .8)[:, None]; out = np.tanh(norm(dark * (1 - open_) + out * open_) * 1.8)
+    for c, (a_, b_) in enumerate(((.6, 2.1), (2.6, .3))): out[:, c] *= db((1 - q ** 1.5) * (-5 + 5 * np.sin(2 * np.pi * T / 2.9 + a_) + 2.5 * np.sin(2 * np.pi * T / 1.9 + b_)))
+    out *= db(-RISE * (1 - q) ** 1.1)[:, None]; out[int((END - .02) * SR):] = 0; out[:int(.05 * SR)] *= np.linspace(0, 1, int(.05 * SR))[:, None]; out[int((END - .03) * SR):int((END - .02) * SR)] *= np.linspace(1, 0, int((END - .02) * SR) - int((END - .03) * SR))[:, None]
+    return out
 @sound(1, lufs=-14.5, exact=.66, says='0.66 s: it runs down: reel dragging slower and lower until the lever drops')
 def korda_reel_end(i):
     down = np.geomspace(1.9, .45, 16)
@@ -334,7 +408,7 @@ def korda_reel_end(i):
 @sound(1, lufs=-15.5, exact=1.0, says='1.0 s: the world smears round you: tape pressed over the ears, a room dragged backwards, then it lets go')
 def korda_grey(i):
     down = np.interp(np.linspace(0, 1, 20), [0, .1, .75, 1], [1.8, 1.6, .75, .65])
-    c = curve(back(CROWD, 12.0, 1.0, down, 350, 4500), [(0, -14), (.12, 0), (.65, -3), (1.0, -40)])
+    c = curve(back(487142, 1.0, 1.0, down, 250, 5000), [(0, -14), (.12, 0), (.65, -3), (1.0, -40)])
     d = curve(bed(REWIND, 38, 1.0, down, 250, 7000), [(0, -8), (.08, 0), (.6, -3), (1.0, -40)])
     shut = np.linspace(0, 1, SR) ** .7; a = pad(mix((d, 0, 1), (c, 0, -5), secs=1.0), SR)
     return fade(a * (1 - shut) + band(a, None, 1500, 2) * shut * 1.3, .02, .004)

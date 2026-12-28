@@ -43,6 +43,7 @@ var bob := 0.0
 var sway := 0.0
 var roll := 0.0
 var twist := 0.0
+var pivot := [Vector2.ZERO, Vector2.ZERO] ## right, left: how far a planted foot is turned on its ball, and its heel up, radians
 
 
 func _init(rig: Rig, how: Dictionary) -> void:
@@ -285,5 +286,6 @@ func aim_hips(yaw: float) -> void:
 
 ## The ankle of a foot, and how the foot is turned, in the space the feet are kept in.
 func pose(f: Foot) -> Transform3D:
-	var turn := Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, -f.heel)
+	var on: Vector2 = pivot[0 if f.right > 0.0 else 1] * (1.0 - going)
+	var turn := Basis(Vector3.UP, f.yaw + on.x) * Basis(Vector3.RIGHT, -f.heel - on.y)
 	return Transform3D(turn, f.spot + Vector3(0, f.up, 0) + turn * f.ankle)

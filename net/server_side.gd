@@ -88,12 +88,19 @@ func seat(p: Node) -> void:
 
 
 func unseat(p: Node) -> void:
+	_leave(p)
 	_session.things.clear(p.slot, _now)
 	flying = flying.filter(func(f: RefCounted) -> bool: return f.owner != p.slot)
 	flights.drop(p.slot)
 	_seats.erase(p.id)
 	veil.forget(p.id)
 	deeds.forget(p.id)
+
+
+## They stop being this hero, here or altogether.
+func _leave(p: Node) -> void:
+	for slot: int in p.hero.used:
+		p.hero.abilities[slot].on_owner_left(self, p)
 
 
 func begin() -> void:
@@ -298,29 +305,34 @@ func _judge(p: Node, c: Command, muzzle: Vector3) -> void:
 		hurt_thing(shot.thing, Gun.damage_at(shot.d, p.hero.gun), p)
 	elif shot.met == "ring":
 		shot.thing.kit.earn(Gun.damage_at(shot.d, p.hero.gun) * shot.thing.hero.charge_per_stopped)
-	p.hero.on_shot(self, p, c, muzzle, direction, shot.to, victim, shot.met, shot.thing if shot.met != "ring" else null)
+	elif shot.met == "magnet":
+		caught(shot.thing, Gun.damage_at(shot.d, p.hero.gun), p, muzzle)
+	p.hero.on_shot(self, p, c, muzzle, direction, shot.to, victim, shot.met, shot.thing if shot.met not in ["ring", "magnet"] else null)
 
 
 ## What a shot from `muzzle` along `direction`, at most `reach` metres, meets, judged as `p` saw things with
 ## command `c`: {to, d: metres or INF, victim: player or null, met: "" or what stopped it (see Aim.stop),
-## thing: that bell, thing, screen or ring holder, seen: the server tick the others were taken at}.
+## thing: that bell, thing, screen, or holder of the ring or magnet, seen: the server tick the others were taken at}.
 func trace(p: Node, c: Command, muzzle: Vector3, direction: Vector3, reach: float) -> Dictionary:
 	var at := seen_by(p, c)
 	var end := Gun.wall_point(p.get_world_3d().direct_space_state, muzzle, direction, reach)
 	var victim: Node = null
-	var shield := Aim.stop(_session, p, muzzle, end, maxi(c.tick, _now - MAX_REWIND), at, cart_seen(c))
+	var shield := Aim.stop(_session, p, muzzle, end, maxi(c.tick, _now - MAX_REWIND), at, cart_seen(c), true, true)
 	var nearest: float = shield[0]
 	for q in _session.players.values():
 		if q.crew == p.crew or not q.alive or not q.track.sample(at):
 			continue
 		if not q.track.alive or q.track.life != q.life or q.track.act & Kit.ACT_WHAT == Kit.ACT_UNDER:
 			continue # already dead there, has respawned since, or was below ground
-		var d := Gun.body_hit(muzzle, end, q.track.pos, q.hero.body_radius, q.hero.body_height)
+		var feet: Vector3 = q.global_position if q.hero.carrier and q.hero.carrier.carrying(q, p) else q.track.pos # drawn right before them
+		var d := Gun.body_hit(muzzle, end, feet, q.hero.body_radius, q.hero.body_height)
 		if d >= 0 and d < nearest:
 			nearest = d
 			victim = q
 	if nearest < INF:
 		end = muzzle + direction * nearest
+		if shield[1] == "magnet" and not victim: # it bends into it
+			end = shield[2].hero.catcher.catch_point(shield[2].track.pos, shield[2].track.yaw)
 	return {"to": end, "d": nearest, "victim": victim, "met": "" if victim else shield[1], "thing": null if victim else shield[2], "seen": at}
 
 
@@ -373,6 +385,13 @@ func hurt_thing(t: RefCounted, amount: int, by: Node) -> void:
 	elif by.crew != t.crew and t.ability.thing_target: # damage done, like any other
 		by.kit.deed((was - t.health) * by.hero.charge_per_damage)
 	_say_hit(by.id, 0, amount)
+
+
+## A shot of `amount` by `by`, on its way from `from`, was taken out of the air by `p` (Ability.catches).
+func caught(p: Node, amount: int, by: Node, from: Vector3) -> void:
+	p.kit.earn(amount * p.hero.charge_per_stopped)
+	kept.emit(p.id, amount)
+	p.hero.catcher.on_caught(self, p, amount, by, from)
 
 
 func _say_hit(to: int, victim: int, amount: int) -> void:
@@ -557,6 +576,31 @@ func refit(p: Node) -> void:
 	p.health = p.max_health()
 
 
+## Up again where they lie, by something of their own: another life, with that much health. The step that ended their
+## lying has already done the same to `alive` and `life`.
+func stand_up(p: Node, health: float) -> void:
+	var s: Seat = _seats[p.id]
+	s.most = p.max_health()
+	s.hp = minf(health, s.most)
+	s.hurt_by = 0
+	s.hurt_at = _now
+	s.pains.clear()
+	s.respawn_at = -1
+	p.health = ceili(s.hp)
+	_session.respawned.rpc(p.id, NAN)
+
+
+## Their countdown, for a way back at another tick than the usual.
+func tell_back(p: Node, at: int) -> void:
+	if auto_respawn:
+		tell("down", [at] + _pains(_seats[p.id]), [p.id])
+
+
+## The practice yard, whose dead are back sooner than in a match: this one not before `ticks` from now.
+func keep_down(p: Node, ticks: int) -> void:
+	_seats[p.id].respawn_at = maxi(_seats[p.id].respawn_at, _now + ticks)
+
+
 func respawn(p: Node) -> void:
 	p.life = (p.life + 1) % 16
 	_place(p)
@@ -592,7 +636,7 @@ func _care(p: Node, s: Seat) -> void:
 		p.kit.mods.came_out(_now)
 	s.inside = inside
 	if not p.alive:
-		if auto_respawn and _now >= s.respawn_at:
+		if auto_respawn and _now >= s.respawn_at and not p.kit.rises():
 			respawn(p)
 	elif s.hp < s.most and _now - s.hurt_at >= T.REGEN_DELAY * Gun.TICKS \
 			and (p.protected or not inside): # no healing in a room that is shut

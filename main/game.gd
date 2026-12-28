@@ -16,6 +16,7 @@ const CITY := preload("res://map/map.tscn")
 const TerrainMap := preload("res://map/terrain_map.gd")
 const YardMap := preload("res://map/yard/yard_map.gd")
 
+const LOAD_PATIENCE := 45 * 60 # ticks the first clock waits, at most, for those still loading
 const STATE_EVERY := 3 # ticks: 20 a second
 const DT := 1.0 / 60.0
 const BOT_NAMES := ["Rusk", "Vale", "Moss", "Kettle", "Brin", "Ash", "Pike", "Dover", "Tarn", "Quill", "Sable", "Wren"]
@@ -52,6 +53,9 @@ var seed_value := -1
 var practice: Node ## main/practice.gd while this machine practises alone, else null.
 var test := {} ## Only with --test: skip_vote, cart [crew, fraction], tp Vector3.
 var now := 0
+var loading_here := false ## The loading screen is up on this machine (ui/loading.gd).
+var _loading := {} # peer id -> true: has not said it is ready yet
+var _held := 0 # ticks the first clock has waited, this match
 
 var keep_record := false ## Tests: remember everything the server sends.
 var record: Array = []
@@ -87,7 +91,9 @@ func _ready() -> void:
 	Session.player_died.connect(_on_died)
 	Session.left.connect(func(_why: String) -> void: reset())
 	multiplayer.peer_connected.connect(_on_peer)
-	multiplayer.peer_disconnected.connect(func(id: int) -> void: _pending.erase(id))
+	multiplayer.peer_disconnected.connect(func(id: int) -> void:
+		_pending.erase(id)
+		_loading.erase(id))
 
 
 # ---- starting
@@ -185,6 +191,8 @@ func reset() -> void:
 	state = {}
 	roster = {}
 	_pending = {}
+	_loading = {}
+	_held = 0
 	_tunnels = [false, false]
 	_key = []
 	_parts.clear()
@@ -227,11 +235,54 @@ func _ask_for_mine() -> void:
 		picks.ask(index, true)
 
 
+# ---- loading
+
+## Whether `id`'s machine is still behind its loading screen.
+func still_loading(id: int) -> bool:
+	if Session.local and id == Session.local.id:
+		return loading_here
+	return _loading.has(id) and id in multiplayer.get_peers()
+
+
+## The loading screen of this machine is done: the server is told.
+func loaded() -> void:
+	loading_here = false
+	if Session.server:
+		if Session.local:
+			_is_in(Session.local.id)
+	elif Session.client and Session.local:
+		_ready_to_play.rpc_id(1)
+
+
+## The clock of a match's first closed doors waits for the slow ones, so nobody misses their pick. Not for ever:
+## a machine that never says so costs the others LOAD_PATIENCE, once.
+func _hold_the_clock() -> bool:
+	if rules.phase != RoundRules.Phase.VOTE or rules.round_number != 1 or _held >= LOAD_PATIENCE or test.has("skip_vote"):
+		return false
+	if not (Session.local and loading_here) and not _people().any(still_loading):
+		return false
+	_held += 1
+	return true
+
+
+func _is_in(id: int) -> void:
+	if picks.rules:
+		picks.rules.ready(id, now)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ready_to_play() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if Session.allow() and _loading.erase(id):
+		_is_in(id)
+
+
 # ---- people and bots
 
 func _on_peer(id: int, fill := true) -> void:
 	if Session.server and rules:
 		_pending[id] = true
+		_loading[id] = true
 		_use_map.rpc_id(id, MapData.key)
 		if fill:
 			_fill() # make room before the newcomer has caught up with the clock
@@ -343,7 +394,7 @@ func tick(tick_number: int) -> void:
 				"aboard": here and p.grounded and Cart.carries(p.global_position, Session.cart.at(now)),
 				# under a bell, below ground or unseen they count for nobody
 				"under": Session.things.over(p.global_position, now) != null or p.kit.under > 0 or p.kit.unseen()})
-	rules.step(DT, entries)
+	rules.step(0.0 if _hold_the_clock() else DT, entries)
 	Session.cart.follow(rules, now)
 	Session.server.charging = rules.phase == RoundRules.Phase.PLAY
 	_cart_meets_bells()
@@ -386,6 +437,7 @@ func _on_rule_event(e: Dictionary) -> void:
 			for id: int in bots.brains:
 				_bot_votes[id] = now + _rng.randi_range(60, 420)
 		"match_start":
+			_held = 0
 			if map_turns:
 				map_wanted = _next_map()
 				use_map(map_wanted)

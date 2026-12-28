@@ -38,7 +38,8 @@ const LINE := Rect2(160, 268, 1600, 470) # where your crew stands
 const SPACING := 1.85 # metres between two of them
 const STAGE := Vector3(0, 500, 0) # far from any place on the map, which a body would take for the cart
 const TURNS := 6.0 # seconds of the crew before the table comes
-const WORDS := {"hauled": ["HAULED", "%d m"], "healed": ["HEALED", "%d"], "damage": ["DAMAGE", "%d"], "steals": ["STEALS", "%d"]}
+const WORDS := {"hauled": ["HAULED", "%s m"], "healed": ["HEALED", "%s"], "damage": ["DAMAGE", "%s"], "steals": ["STEALS", "%s"]}
+const EDGE := 1840.0 # where the page ends at the right
 
 var game: Node
 var again: WallButton
@@ -72,10 +73,11 @@ func _ready() -> void:
 	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_view.mouse_filter = MOUSE_FILTER_IGNORE
 	_page.add_child(_view)
-	crew_tab = _tab("crew", 1410, false)
-	stats_tab = _tab("stats", 1640, true)
+	var stats_from := EDGE - Look.wall_width("stats", 40)
+	crew_tab = _tab("crew", stats_from - 64.0 - Look.wall_width("crew", 40), false)
+	stats_tab = _tab("stats", stats_from, true)
 	again = WallButton.new("again", 50, "amber")
-	again.position = Vector2(1290, 944)
+	again.position = Vector2(1300, 944)
 	again.size = Vector2(320, 100)
 	again.focus_mode = FOCUS_NONE
 	again.pressed.connect(func() -> void:
@@ -83,8 +85,8 @@ func _ready() -> void:
 		again_pressed.emit())
 	_page.add_child(again)
 	leave = WallButton.new("leave", 44, "word")
-	leave.position = Vector2(1662, 958)
-	leave.size = Vector2(200, 72)
+	leave.position = Vector2(EDGE - Look.wall_width("leave", 44), 958)
+	leave.size = Vector2(EDGE - leave.position.x + 16, 72)
 	leave.focus_mode = FOCUS_NONE
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
 	_page.add_child(leave)
@@ -278,14 +280,16 @@ func _draw_page() -> void:
 	_page.draw_set_transform(Vector2(960, 110), 0.0, Vector2(grown, grown))
 	Look.wall(_page, Vector2(0, -70), "victory" if won else "defeat", 130, Look.side(won), 0)
 	_page.draw_set_transform(Vector2.ZERO)
-	Look.score(_page, Rect2(960 - 130, 188, 96, 86), true, state.scores[me.crew])
-	Look.score(_page, Rect2(960 + 34, 188, 96, 86), false, state.scores[1 - me.crew])
+	Look.score(_page, Rect2(960 - 130, 180, 96, 78), true, state.scores[me.crew])
+	Look.score(_page, Rect2(960 + 34, 180, 96, 78), false, state.scores[1 - me.crew])
 	for i in _crew.size():
 		var x := _spot(i)
 		var you: bool = _crew[i][0] == me.id
 		var hero := Heroes.hero(Heroes.find(_crew[i][2]))
 		var words: String = _crew[i][1]
-		var letters := _fit(words, 28, "black", _spot(1) - _spot(0) - 48.0)
+		var called := Look.fit(words, 28, _spot(1) - _spot(0) - 48.0, "black", 18)
+		words = called[0]
+		var letters: int = called[1]
 		var wide := maxf(Look.width(words, letters, "black"), 120.0) + 28
 		_page.draw_rect(Rect2(x - wide / 2.0, 746, wide, 40), Look.BONE if you else Look.LIFT)
 		Look.plain(_page, Vector2(x, 776), words, letters, Look.TEAL if you else Look.BONE, 0, "black")
@@ -296,17 +300,17 @@ func _draw_page() -> void:
 
 ## When it goes on, and who has said Again.
 func _draw_foot(state: Dictionary) -> void:
-	Look.plain(_page, Vector2(80, 1004), "next match %d" % ceili(state.time_left), 26, Look.DIM, -1)
+	Look.plain(_page, Vector2(80, 1004), "Next match %d" % ceili(state.time_left), 26, Look.DIM, -1)
 	var people: int = state.get("people", 1)
 	if people > 1:
 		var ready: int = state.get("again", []).size()
 		for n in people:
-			var mark := Rect2(1262 - (people - n) * 24, 980, 18, 28)
+			var mark := Rect2(1276 - (people - n) * 24, 980, 18, 28)
 			_page.draw_colored_polygon(Look.arch(mark), Look.BLUE if n < ready else Look.LIFT)
 
 
 func _draw_best(me: Player, best: Array) -> void:
-	var wide := 340.0
+	var wide := 400.0
 	var from := 960.0 - (best.size() * (wide + 20) - 20) / 2.0
 	for i in best.size():
 		var entry: Dictionary = best[i]
@@ -323,10 +327,11 @@ func _draw_best(me: Player, best: Array) -> void:
 		var words: Array = WORDS[entry.key]
 		Look.caps(_page, box.position + Vector2(92, 34), words[0], 20, Color(Look.DIM, shown), -1)
 		var who: String = "You" if entry.id == me.id else entry.name
-		var number: String = words[1] % entry.value
-		var size_of := _fit(who, 28, "black", 140.0)
-		Look.plain(_page, box.position + Vector2(92, 70), who, size_of, Color(Look.pale(Look.side(ours)), shown), -1, "black")
-		Look.plain(_page, Vector2(box.end.x - 18, box.position.y + 62), number, _fit(number, 40, "black", 112.0), Color(Look.BONE, shown), 1, "black")
+		var number: String = words[1] % Look.thousands(entry.value)
+		var tall := _fit(number, 38, "black", 130.0)
+		var called := Look.fit(who, 28, wide - 92.0 - 18.0 - 16.0 - Look.width(number, tall, "black"), "black", 18)
+		Look.plain(_page, box.position + Vector2(92, 70), called[0], called[1], Color(Look.pale(Look.side(ours)), shown), -1, "black")
+		Look.plain(_page, Vector2(box.end.x - 18, box.position.y + 62), number, tall, Color(Look.BONE, shown), 1, "black")
 
 
 ## The size at which the words are no wider than `room`.

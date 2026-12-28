@@ -4,22 +4,33 @@ extends Button
 const Look := preload("res://ui/look.gd")
 const Cards := preload("res://abilities/cards.gd")
 const Heroes := preload("res://main/heroes_link.gd")
+const PresetList := preload("res://ui/preset_list.gd")
 
 var game: Node
+var list := PresetList.new() ## Under the cards: which of your presets.
 
 
 func _init() -> void:
 	flat = true
 	focus_mode = FOCUS_NONE
-	custom_minimum_size = Vector2(432, 100)
+	custom_minimum_size = Vector2(432, 88)
 	size = custom_minimum_size
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	list.position = Vector2(0, 92)
+	list.size = Vector2(432, 44)
+	add_child(list)
 
 
 func _process(_dt: float) -> void:
-	if is_visible_in_tree():
-		queue_redraw()
+	if not is_visible_in_tree() or not Session.local:
+		return
+	var hero: String = Heroes.hero(game.picks.hero_of(Session.local.id)).get("key", "")
+	list.shop = game.shop
+	list.visible = not Cards.list(hero).is_empty()
+	if list.visible:
+		list.show_hero(hero)
+	queue_redraw()
 
 
 func _draw() -> void:

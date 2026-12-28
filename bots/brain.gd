@@ -148,6 +148,8 @@ func think(p: Player, c: Command) -> void:
 		_check_from = p.global_position
 		c.yaw = _yaw
 		c.pitch = _pitch
+		if not p.alive and _hero and _hero.has_method("down"): # one that can do something about it
+			_hero.down(p, c, self)
 		return
 	if (now + p.slot) % LOOK_EVERY == 0:
 		_look(p, now)
@@ -167,7 +169,7 @@ func think(p: Player, c: Command) -> void:
 		move = _unstick_dir
 	if shooting and Session.cart.blocks(p.eye(), _target.center() + Vector3(0, 0.15, 0), now) >= 0.0 and Session.cart.blocks(p.eye(), _target.eye(), now) >= 0.0:
 		shooting = false # gone behind the cart since the last look
-	trigger = shooting and not React.ring_between(p, _target)
+	trigger = shooting and not React.ring_between(p, _target) and not (awake() and React.magnet_between(p, _target))
 
 	c.yaw = _yaw
 	c.pitch = _pitch
@@ -432,7 +434,7 @@ func _wish(p: Player, q: Player, d: float, now: int) -> float:
 		s -= 15.0 * level.wits
 	if not _melee and React.ring_between(p, q):
 		s += 14.0
-	elif not _melee and React.screen_between(p, q):
+	elif not _melee and (React.screen_between(p, q) or React.magnet_between(p, q)):
 		s += 10.0
 	return s
 

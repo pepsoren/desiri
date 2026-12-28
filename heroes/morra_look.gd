@@ -235,6 +235,7 @@ func _process(dt: float) -> void:
 	var ult: bool = t.track.act & 8 != 0
 	_draw_kite(t, where, how, ult, at, dt)
 	var peg := _draw_peg(at)
+	_body.staked = peg
 	var below := Vector3(where.x, Above.floor_below(where.x, where.z, where.y - 1.7), where.z)
 	var radius := 0.0
 	if how == Kite.FULL:
@@ -245,7 +246,7 @@ func _process(dt: float) -> void:
 	_show.call_cloth(_cast_part if _casting >= 0.0 else -1.0, where, below, Kite.ULT_CIRCLE)
 	if how == Kite.DOWN:
 		return
-	var tied := _peg_top.global_position if peg else (_line_tie.global_position if player.is_local else _body.spool())
+	var tied := _peg_top.global_position if peg else (_body.line_end(_line_tie.global_position) if player.is_local else _body.spool())
 	_draw_line(tied, _kite_tie.global_position)
 	_show.line(tied, _kite_tie.global_position, 0.0 if peg else _body.charge, dt)
 	var full: int = Kite.ULT_HEALTH if ult else Kite.whole(player)
@@ -299,6 +300,16 @@ func _draw_line(from: Vector3, to: Vector3) -> void:
 		_line_mesh.surface_add_vertex(p - side)
 		_line_mesh.surface_add_vertex(p + side)
 	_line_mesh.surface_end()
+	var tail := _body.line_tail()
+	if tail > 0.0: # and the end of it out of her fist, in the wind
+		var across := camera.global_basis.x
+		_line_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _line_paint)
+		for i in 9:
+			var k := i / 8.0
+			var p := from + Vector3(0, -tail * k, 0) + across * (0.030 * sin(_clock * 0.09 - k * 3.0) + 0.012) * k
+			_line_mesh.surface_add_vertex(p - across * 0.0016)
+			_line_mesh.surface_add_vertex(p + across * 0.0016)
+		_line_mesh.surface_end()
 	_line.visible = true
 
 
@@ -324,24 +335,28 @@ func _draw_peg(at: float) -> bool:
 
 ## What only Morra needs on screen: their kite's state and what a bolt does now. Drawn by the ability HUD.
 func hud(on: Control) -> void:
+	var by: Vector2 = Vector2.ONE * on.settings.hud_size
 	if Ride.glides(player): # how to get down again
 		var key := Binds.label("jump")
 		var wide := maxf(30.0, Look.width(key, 20, "black") + 12.0)
-		var mid := Vector2(on.size.x / 2, on.size.y / 2 + 150)
+		var mid := Vector2(0, 108)
+		on.draw_set_transform(on.size / 2.0, 0.0, by)
 		var whole := wide + 10.0 + Look.width("LET GO", 20)
 		Worn.key(on, mid - Vector2(whole / 2, 0), key, 30.0)
 		Look.text(on, mid + Vector2(whole / 2 - Look.width("LET GO", 20) / 2, 22), "LET GO", 20, Look.WHITE)
+		on.draw_set_transform(Vector2.ZERO)
 	var t := Kite.kite(Session.things, player.slot, player._tick)
 	if not t:
 		return
-	var at := Vector2(on.size.x / 2, on.size.y - 150)
+	on.draw_set_transform(Vector2(on.size.x / 2, on.size.y), 0.0, by)
+	var at := Vector2(0, -150)
 	var how := Kite.mode(t)
 	var word := "KITE"
 	var color := Look.WHITE
 	match how:
 		Kite.DOWN:
 			word = "DOWN  %d" % ceili(Kite.count(t) / 60.0)
-			color = Look.RED
+			color = Look.pale(Look.foe)
 		Kite.FOLDED:
 			word = "FOLDED"
 			color = Look.DIM
@@ -355,9 +370,10 @@ func hud(on: Control) -> void:
 	_seen_full = full
 	if how != Kite.DOWN and Time.get_ticks_msec() < _hit_until:
 		word = "KITE HIT"
-		color = Look.RED
+		color = Look.pale(Look.foe)
 	Look.text(on, at, word, 18, color)
 	if how == Kite.DOWN:
+		on.draw_set_transform(Vector2.ZERO)
 		return
 	on.draw_rect(Rect2(at.x - 62, at.y + 8, 124, 10), Look.PANEL)
 	on.draw_rect(Rect2(at.x - 60, at.y + 10, 120.0 * clampf(float(t.health) / full, 0, 1), 6), Look.BLUE)
@@ -365,3 +381,4 @@ func hud(on: Control) -> void:
 	on.draw_rect(Rect2(at.x - 62, at.y + 20, 124, 7), Look.PANEL)
 	on.draw_rect(Rect2(at.x - 60, at.y + 22, 120.0 * clampf(charge / float(Kite.CHARGE_TICKS), 0, 1), 3), SKY)
 	Look.text(on, Vector2(at.x + 90, at.y + 24), str(Bolt.damage_at(charge)), 18, SKY)
+	on.draw_set_transform(Vector2.ZERO)

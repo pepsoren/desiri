@@ -1,7 +1,8 @@
 // Every line through the air, in one draw: tracers, beams, tethers, streaks. A flat strip turned to the eye.
 //   columns  3: from     0: to     1: width (m) at the start, at the end, seconds it takes to run out along itself
 //            2: wave (m), speed its pattern runs (m/s), style (0 torn streak, 1 solid cord, 2 dashes, 3 flame,
-//               4 flame that leaves one's own eyes: its pattern keeps its size on the screen; and 0 to 0.4 more: how far
+//               4 flame that leaves one's own eyes: its pattern keeps its size on the screen, 5 solid and whole however near;
+//               and 0 to 0.4 more: how far
 //               it bends out sideways, flat, see bent() in kit.gd)
 //   custom: born, seconds (0: until told otherwise), seed, part already eaten from the start (0..1)
 //   colour alpha: heat
@@ -67,7 +68,7 @@ void fragment() {
 		v = taper - across - n * 0.36 - gone;
 		body = step(0.16, v);
 		heart = step(across + n * 0.22 + gone, what.y * 0.62 * taper);
-	} else if (what.w < 1.5) {
+	} else if (what.w < 1.5 || what.w > 4.5) {
 		v = 1.0 - across - n * 0.22 - smoothstep(0.5, 1.0, what.x) * (0.3 + n);
 		body = step(0.24, v);
 		heart = step(1.0 - what.y * 0.72, v + 0.1) * step(0.01, what.y);

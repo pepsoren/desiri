@@ -64,7 +64,9 @@ func hud(on: Control) -> void:
 	var full := Minigun.glow(player.kit)
 	if full <= 0.0:
 		return
-	var mid := on.size / 2.0
+	on.draw_set_transform(on.size / 2.0, 0.0, Vector2.ONE * on.settings.hud_size)
+	var mid := Vector2.ZERO
 	var color := Look.pale(Look.RED) if steaming else Ink.MODA if full >= 0.7 else Look.BONE
 	on.draw_arc(mid, ARC, FROM * PI, TO * PI, 24, Color(Look.TEAL, 0.75), 11.0, true)
 	on.draw_arc(mid, ARC, FROM * PI, lerpf(FROM, TO, minf(1.0, full)) * PI, 24, color, 6.0, true)
+	on.draw_set_transform(Vector2.ZERO)

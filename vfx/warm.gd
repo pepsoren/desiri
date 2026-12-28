@@ -29,7 +29,7 @@ func _ready() -> void:
 	_small.scale = Vector3.ONE * 0.0004
 	var stage: Kit = Vfx.stage
 	var quad := QuadMesh.new()
-	for shader: String in ["dome", "skin", "husk"]:
+	for shader: String in ["dome", "skin", "husk", "field"]:
 		_show(quad, stage.material(shader))
 	# a lamp's light is a shape of its own, and the card wants each shader again for each kind of shape
 	var around := PackedVector3Array()
@@ -88,6 +88,8 @@ func _process(_dt: float) -> void:
 			stage.sheet(form, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), global_position), 0.1, {})
 		stage.mark(Kit.AREA, global_position, 0.01, 0.1, {})
 		stage.still(Kit.SPLAT, global_position, 0.001, Color.WHITE, 1.0, 0.0, 0.0, true)
+		stage.scrap(Kit.PLATE, global_position, Vector3.ZERO, 0.001, 0.1, Color.WHITE, 0.0)
+		stage.stuck(Kit.PLATE, global_position, Quaternion.IDENTITY, 0.001, Color.WHITE)
 	for r: Array in _rest: # one coat after the other
 		r[0].material_overlay = r[1][_left % r[1].size()]
 	_left -= 1

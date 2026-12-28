@@ -1,15 +1,18 @@
 extends RefCounted
 ## Who plays which hero. No nodes; the server steps it with its tick number.
-## During the vote everyone looks (live to their crew) and locks; a locked hero is that person's alone on
-## their crew, and can be traded for a free one until the vote ends. When the vote ends whoever has not locked gets what they last looked at, or a free one.
+## During a match's first vote everyone looks (live to their crew) and locks; a locked hero is that person's
+## alone on their crew, and theirs for the whole match. When the vote ends whoever has not locked gets what they last looked at, or a free one.
 ## Bots only lock once every person on their crew has, and give way to a person who wants theirs.
 
 const TICKS := 60
+const NEEDED: Array[String] = ["front", "support"] ## A crew with bots has one of each, if it can.
+const MOST := 2 ## Of one role a bot does not take a third.
 
 signal decided(id: int, hero: int) ## The hero `id` is to be played with from now.
 
 var count := 5 ## How many heroes there are.
 var many := {} ## hero -> true: more than one of a crew may have it.
+var roles: Array = [] ## Each hero's role, for the bots: they fill up a crew instead of being three of a kind. Empty: any.
 var late_ticks := 0 ## For someone arriving after the vote.
 var open := false ## The vote is on.
 var revision := 0 ## Goes up whenever a view may have changed.
@@ -27,7 +30,7 @@ func _init(heroes: int, late: int, seed_value := -1) -> void:
 		_rng.randomize()
 
 
-## `keep`: a later round of the same match, where everyone stays who they are unless they change.
+## `keep`: a later round of the same match, where everyone stays who they are.
 func open_vote(now: int, keep := false) -> void:
 	open = true
 	revision += 1
@@ -51,7 +54,8 @@ func close() -> void:
 		_lock(id)
 
 
-func add(id: int, crew: int, bot: bool, now: int) -> void:
+## `hold`: ticks more for someone whose machine is still loading, see ready().
+func add(id: int, crew: int, bot: bool, now: int, hold := 0) -> void:
 	var p := {"hero": -1, "locked": false, "bot": bot, "crew": crew, "until": 0, "at": now + _rng.randi_range(TICKS, 7 * TICKS)}
 	picks[id] = p
 	revision += 1
@@ -61,8 +65,16 @@ func add(id: int, crew: int, bot: bool, now: int) -> void:
 	if bot:
 		_lock(id)
 	else: # they have a hero at once, and a moment to take another
-		p.until = now + late_ticks
+		p.until = now + late_ticks + hold
 		decided.emit(id, p.hero)
+
+
+## Their world is there: a late comer's time to choose counts from now.
+func ready(id: int, now: int) -> void:
+	var p: Variant = picks.get(id)
+	if p != null and not open and not p.locked and p.until > now + late_ticks:
+		p.until = now + late_ticks
+		revision += 1
 
 
 func remove(id: int) -> void:
@@ -75,7 +87,7 @@ func request(id: int, hero: int, lock: bool, now: int) -> bool:
 	var p: Variant = picks.get(id)
 	if p == null or p.bot or hero < 0 or hero >= count:
 		return false
-	if p.locked and not (open and lock and hero != p.hero):
+	if p.locked: # once a match
 		return false
 	if not open and now >= p.until:
 		return false
@@ -102,6 +114,9 @@ func step(now: int) -> void:
 				_lock(id)
 		elif p.bot and now >= p.at and not p.locked:
 			if p.hero < 0 or _wanted_by_a_person(p.crew, p.hero) or holder(p.crew, p.hero, id) != 0:
+				p.hero = _free(p.crew, id)
+				revision += 1
+			elif now % 10 == 0 and not _fitting(p.crew, id, _open_to(p.crew, id)).has(p.hero): # somebody changed, and the crew needs something else
 				p.hero = _free(p.crew, id)
 				revision += 1
 			elif not _people_still_choosing(p.crew) and now >= p.at + 2 * TICKS:
@@ -150,13 +165,34 @@ func _lock(id: int) -> void:
 				decided.emit(other, q.hero)
 
 
-## A hero nobody on the crew has locked, if it can be one that no person is looking at.
+## A hero nobody on the crew has locked, if it can be one that nobody is looking at and that the crew has use for.
 func _free(crew: int, id: int) -> int:
+	var from := _fitting(crew, id, _open_to(crew, id))
+	return from[_rng.randi_range(0, from.size() - 1)] if from else 0
+
+
+func _open_to(crew: int, id: int) -> Array:
 	var open_ones := range(count).filter(func(h: int) -> bool: return holder(crew, h, id) == 0)
 	var unwanted := open_ones.filter(func(h: int) -> bool:
 		return many.has(h) or not picks.keys().any(func(o: int) -> bool: return o != id and picks[o].crew == crew and picks[o].hero == h))
-	var from: Array = unwanted if unwanted else open_ones
-	return from[_rng.randi_range(0, from.size() - 1)] if from else 0
+	return unwanted if unwanted else open_ones
+
+
+## Those of `from` in a role the crew still lacks; else those that make no third of a role; else all.
+func _fitting(crew: int, id: int, from: Array) -> Array:
+	if roles.is_empty():
+		return from
+	for role in NEEDED:
+		if _in_role(crew, role, id) == 0:
+			var lacking := from.filter(func(h: int) -> bool: return roles[h] == role)
+			if lacking:
+				return lacking
+	var few := from.filter(func(h: int) -> bool: return _in_role(crew, roles[h], id) < MOST)
+	return few if few else from
+
+
+func _in_role(crew: int, role: String, except: int) -> int:
+	return picks.keys().filter(func(o: int) -> bool: return o != except and picks[o].crew == crew and picks[o].hero >= 0 and roles[picks[o].hero] == role).size()
 
 
 func _wanted_by_a_person(crew: int, hero: int) -> bool:

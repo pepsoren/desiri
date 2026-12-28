@@ -34,6 +34,7 @@ const BUILDS := {
 	"azza": ["fuse", "salt", "cup", "stew", "fuse", "watch", "armour", "battery", "cup", "fuse", "hobnails", "stew"],
 	"sella": ["fuse", "oil", "stew", "salt", "fuse", "cup", "armour", "watch", "whetstone", "fuse", "hobnails", "cup"],
 	"korda": ["whetstone", "armour", "oil", "salt", "whetstone", "watch", "stew", "armour", "hose", "oil", "hobnails", "chalk"],
+	"anka": ["stew", "armour", "whetstone", "thermos", "hobnails", "stew", "hose", "armour", "battery", "whetstone", "tourniquet", "stew"],
 }
 # who the others have to have for an item to be worth a bot's scrap
 const WHEN := {

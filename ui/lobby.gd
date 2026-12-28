@@ -60,7 +60,6 @@ func _ready() -> void:
 	var leave := _wall("leave", 40, "word", Rect2(100, 968, 170, 60))
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
 	var settings := _wall("settings", 40, "word", Rect2(300, 968, 250, 60))
-	settings.modulate.a = 0.6
 	settings.pressed.connect(func() -> void: settings_pressed.emit())
 	for i in SIDE * 2:
 		var row := Button.new()

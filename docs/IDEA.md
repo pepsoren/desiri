@@ -3,6 +3,7 @@
 A 5v5 hero shooter in the spirit of Paladins, where scavenger crews fight over a cart of lost tech and haul it home. Deliberate, not chaotic: you can always tell what is going on, and better decisions win.
 
 ## World
+The full version, kept up to date with the designer, is in WORLD.md.
 - Centuries after a collapse. Nobody knows what caused it.
 - Azza and Reva belong to an order that believes the collapse was the wrath of Dandara, and that people must build a society under religious laws (the designer, 2026-12-27). Nobody else has to agree: what really caused it stays unknown.
 - Grim and ruined. Old technology is salvaged, and no one fully understands it.

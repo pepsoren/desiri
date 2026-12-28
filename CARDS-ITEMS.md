@@ -106,8 +106,11 @@ longer works on anybody. Bots buy during the vote only once their hero is locked
 ## Cards
 
 Eight per hero. Pick five and spread twelve points over them, one to four on each. Every hero has a ready-made set, so
-nobody has to open the page. Your own sets are kept on your machine (`user://cards.json`), one per hero.
-Change them on the pick page or behind the shut doors. They are locked when the round starts.
+nobody has to open the page. Your own are presets, up to six a hero, each with a name, one marked to start with
+(`user://presets.json`, `ui/presets.gd`): made on the HEROES page of the main menu, picked in a match or in the
+practice yard. In a match the cards, like the hero, are chosen before the doors first open (45 s, 20 s once
+everyone has locked) and stay that way to its end; someone who comes later has until they lock a hero. Practice
+lets you change both at any time.
 
 **Sunday**
 
@@ -189,6 +192,19 @@ Change them on the pick page or behind the shut doors. They are locked when the 
 
 **Waits in Korda's Loop.** Waits of their crew run 30% faster inside it, on top of whatever cards and items have already
 cut off them (the items shorten the wait, the Loop then runs what is left faster). Never an ultimate, never the Loop.
+
+**Anka**
+
+| Card | Does (1 point / 4 points) | Ready-made |
+|---|---|---|
+| Quick Magnet | Magnet is back 0.3 / 1.2 s sooner | 3 |
+| Deep Iron | The hammer holds 12 / 48 more damage | 2 |
+| Long Hold | The magnet stays up 0.25 / 1 s longer |  |
+| Steady Walk | Walk 4 / 16% faster behind the magnet | 3 |
+| Quick Charge | Charge is back 0.4 / 1.6 s sooner | 2 |
+| Hard Wall | Running them into a wall hurts 4 / 16 more |  |
+| Second Wind | Stand up with 15 / 60 more health | 2 |
+| Live Wire | Shots you catch charge Restart 10 / 40% more |  |
 
 ## What was left out, and why
 

@@ -457,7 +457,7 @@ func _mending() -> void:
 ## Every hero's weapon counts as a weapon, and attack speed quickens every one of them without touching the
 ## first blow.
 func _weapons() -> void:
-	var many := {"sunday": 4, "ines": 4, "koshen": 4, "merjensy": 20, "morra": 4, "moda": 16, "reva": 6, "azza": 4, "sella": 4, "korda": 20}
+	var many := {"sunday": 4, "ines": 4, "koshen": 4, "merjensy": 20, "morra": 4, "moda": 16, "reva": 6, "azza": 4, "sella": 4, "korda": 20, "anka": 4}
 	for key: String in HEROES:
 		var away: float = 12.0 if key == "reva" else 2.5
 		var plain := swings(key, {}, away, 420)
@@ -1029,7 +1029,8 @@ func _some(key: String) -> Dictionary:
 			"reva": {"quick_dash": 4, "clean_catch": 3, "quick_rush": 3, "long_rush": 1, "fast_blade": 1},
 			"azza": {"quick_frost": 4, "quick_drain": 4, "long_frost": 2, "wide_frost": 1, "far_fire": 1},
 			"sella": {"quick_harvest": 4, "quick_cap": 4, "quick_fill": 2, "long_float": 1, "far_lob": 1},
-			"korda": {"quick_spool": 4, "quick_flip": 3, "quick_playback": 3, "spare_tape": 1, "long_play": 1}}[key]
+			"korda": {"quick_spool": 4, "quick_flip": 3, "quick_playback": 3, "spare_tape": 1, "long_play": 1},
+			"anka": {"quick_lift": 4, "deep_iron": 2, "steady_walk": 3, "quick_charge": 2, "long_hold": 1}}[key]
 
 
 # ---- the shop's rules
@@ -1251,13 +1252,14 @@ func _sets() -> void:
 	run(20, true)
 	check(a.kit.mods.cards == mine, "and still when the round starts")
 	var other := PackedByteArray([0, 0, 1, 1, 2, 4, 4, 0])
+	check(not shop.rules.set_cards(a.id, "sunday", PackedByteArray([4, 4, 4, 4, 4, 0, 0, 0])) and not shop.rules.set_cards(a.id, "sunday", PackedByteArray([200, 0, 0, 0, 0, 0, 0, 0])), "sets that nobody may play are thrown away")
 	shop._take_set(a, "sunday", other)
 	run(20, true)
-	check(a.kit.mods.cards == mine and shop.rules.cards(a.id, "sunday") == other, "a change in the round waits for the next one")
+	check(a.kit.mods.cards == mine and shop.rules.cards(a.id, "sunday") == mine, "once the doors have opened a change is refused")
 	shop._take_set(a, "sunday", PackedByteArray([4, 4, 4, 4, 4, 0, 0, 0]))
 	shop._take_set(a, "sunday", PackedByteArray([200, 0, 0, 0, 0, 0, 0, 0]))
 	shop._take_set(a, "ghost", mine)
-	check(shop.rules.cards(a.id, "sunday") == other, "sets that nobody may play are thrown away")
+	check(shop.rules.cards(a.id, "sunday") == mine, "and so are sets that nobody may play")
 	Session.set_hero(a, Heroes.find("ines"))
 	run(20, true)
 	check(a.kit.mods.cards == Cards.ready_made("ines"), "someone who never chose any plays the ready-made ones")

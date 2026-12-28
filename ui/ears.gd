@@ -20,6 +20,7 @@ const Seed := preload("res://abilities/sella_seed.gd")
 const Fireball := preload("res://abilities/azza_fireball.gd")
 const Drain := preload("res://abilities/azza_drain.gd")
 const World := preload("res://ui/ears_world.gd")
+const Anka := preload("res://ui/ears_anka.gd")
 const Gun := preload("res://player/gun.gd")
 const Shape := preload("res://abilities/shape.gd")
 const Phase := Ability.Phase
@@ -27,11 +28,13 @@ const Phase := Ability.Phase
 const USUAL := ["swing", "alt", "ring_windup", "bell_throw", "move", "toll_windup"] # for an ability that names none
 ## What is heard as a wind-up lands, by the sound of the wind-up.
 const LANDS := {"ride_windup": "ride_up", "every_light_buzz": "every_light_on", "ines_recall": "ines_volley",
-		"moda_shotgun_wind": "moda_shotgun", "moda_wall_slam": "moda_wall_up", "moda_rally_roar": "moda_rally_on"}
+		"moda_shotgun_wind": "moda_shotgun", "moda_wall_slam": "moda_wall_up", "moda_rally_roar": "moda_rally_on",
+		"anka_swing": "anka_sweep", "anka_restart": "anka_rise"}
 ## Heard in place of a sound that has no file yet: a warning that is missed is worse than a borrowed one.
 const STAND_IN := {}
 const ALSO := {"cave_start": "cave_rumble", "dig_scrape": "dig_under", "bell_throw": "bell_fall"} # stops with it
 const MEETS := {"claw_swing": "claw_hit"} # what a blow sounds like when it meets someone, else swing_hit
+const MET_THERE := ["anka_swing"] # ui/ears_anka.gd says what these meet
 const SMALL := 12 # damage: up to here it is a burn
 const SEAR := 0.42 # seconds between two bites of the fire
 const LOW := 0.3 # share of health at which the heart is heard
@@ -84,6 +87,9 @@ func _ready() -> void:
 	var world := World.new()
 	world.sound = sound
 	add_child(world)
+	var anka := Anka.new()
+	anka.sound = sound
+	add_child(anka)
 	_heart = sound.looper(self, "low_health")
 	_burning = sound.looper(self, "hurt_burn")
 	for i in LAMPS:
@@ -437,7 +443,7 @@ func _ended(p: Player, s: Dictionary, same: bool) -> void:
 func _landed(p: Player, what: String, a: Ability) -> void:
 	if LANDS.has(what):
 		_say(LANDS[what], p)
-	if a is Swing and not p.is_local and _would_meet(p, a):
+	if a is Swing and not what in MET_THERE and not p.is_local and _would_meet(p, a):
 		_say(MEETS.get(what, "swing_hit"), p)
 
 
@@ -454,7 +460,7 @@ func _on_did(slot: int, moment: int, met: bool, p: Player) -> void:
 	var a: Ability = p.hero.abilities[slot]
 	if moment == Ability.Moment.LAND:
 		_landed(p, _name(a), a)
-		if a is Swing and met:
+		if a is Swing and met and not a.sound in MET_THERE:
 			_say(MEETS.get(a.sound, "swing_hit"), p)
 	elif moment == Ability.Moment.BREAK:
 		_broken(p, _name(a))

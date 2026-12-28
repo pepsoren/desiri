@@ -11,6 +11,7 @@ const Draw := preload("res://vfx/kit.gd")
 const Look := preload("res://ui/look.gd")
 const Desiri := preload("res://desiri_look/look.gd")
 const Figure := preload("res://desiri_look/figure.gd")
+const Aim := preload("res://abilities/aim.gd")
 const Lob := preload("res://abilities/lob.gd")
 const Shape := preload("res://abilities/shape.gd")
 const Gun := preload("res://player/gun.gd")
@@ -19,6 +20,9 @@ const Mushroom := preload("res://abilities/sella_mushroom.gd")
 const Seed := preload("res://abilities/sella_seed.gd")
 const Player := preload("res://player/player.gd")
 
+const FLOWN := 0.8 # how big a pod is in the air
+const RAINED := 1.15
+const MIDDLE := Vector3(0, 0.12, 0) # of a pod, from its foot
 const JOINS := 9.0 # ticks in which a pod drawn from her hand joins the line it really flies
 
 var view: Node3D # things_view.gd
@@ -80,7 +84,7 @@ func _throw(data: Array) -> void:
 	var own := mine and not rain
 	var friend: bool = Session.local != null and Session.local.crew == p.crew
 	var node := Figure.thing("sella", "res://art/sella_pod.glb", Desiri.FRIEND if friend else Desiri.ENEMY)
-	node.scale = Vector3.ONE * (1.15 if rain else 0.8)
+	node.scale = Vector3.ONE * (RAINED if rain else FLOWN)
 	node.visible = false
 	for m: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -88,15 +92,20 @@ func _throw(data: Array) -> void:
 	var from: Vector3 = data[2]
 	# out of her hand, not out of her eye: it joins its true line within a moment
 	var off := Vector3.ZERO
+	var held := Transform3D(Basis.IDENTITY, Vector3.INF) # the very one in her own hand: its place, turn and size go on from there
 	if not rain:
-		if own and p.camera:
+		if own:
+			held = _let_go(p)
+		if held.origin != Vector3.INF:
+			off = held * MIDDLE - from
+		elif own and p.camera:
 			off = p.camera.global_basis * Vector3(0.22, -0.20, -0.45)
 		elif p.view:
 			var hand := _hand(p)
 			off = hand - from if hand != Vector3.INF else p.view.global_basis * Vector3(0.25, -0.35, -0.3)
 	_pods.append({slot = data[0], born = data[1], from = from, way = data[3], speed = data[5], start = float(data[4]), own = own, mine = mine, rain = rain,
 			node = node, off = off, end = Vector3.INF, end_at = 0.0, met = "", normal = Vector3.UP, was = Vector3.INF, side = view._color(p.crew), hidden = false,
-			first = float(data[4]), hops = 0, seen = 0.0, told = []})
+			first = float(data[4]), hops = 0, seen = 0.0, told = [], held = held})
 	var at := from + off
 	if rain:
 		Vfx.play("sella_rain", at, {"way": data[3], "own": mine})
@@ -111,6 +120,12 @@ func _throw(data: Array) -> void:
 func _hand(p: Player) -> Vector3:
 	var look: Node = p.view.find_child("ShowSella", true, false)
 	return look.hand() if look else Vector3.INF
+
+
+## What lies in her own hand leaves it. INF where there is none, seen from outside.
+func _let_go(p: Player) -> Transform3D:
+	var look: Node = p.view.find_child("ShowSella", true, false)
+	return look.let_go() if look else Transform3D(Basis.IDENTITY, Vector3.INF)
 
 
 func _fly() -> void:
@@ -134,6 +149,7 @@ func _fly() -> void:
 			var thrower: Node = Session.by_slot(r.slot)
 			if thrower:
 				met = met or Session.things.screen(thrower.crew, was, line, int(_now()), _now())[0] < INF
+				met = met or not r.rain and Aim.drawn_magnet(thrower.crew, was, line, Pod.RADIUS)[0] < INF
 				for q: Player in Session.players.values():
 					if q.crew != thrower.crew and q.view.visible and Gun.body_hit(was, line, q.view.global_position, q.hero.body_radius + Pod.RADIUS, q.hero.body_height) >= 0.0:
 						met = true
@@ -145,7 +161,7 @@ func _fly() -> void:
 			var come: bool = Vector2(line.x - r.from.x, line.z - r.from.z).length() >= there - 0.15 or there < 0.6
 			if come and r.hops > 0: # what goes nearly straight up has yet to come down
 				come = line.distance_to(r.end) < 0.8 or Lob.way_at(r.way, r.speed, Pod.GRAVITY, age).y < 0.0 and line.y <= r.end.y
-			if r.hidden or come \
+			if r.hidden or come or r.met == "magnet" \
 					or Time.get_ticks_msec() * 0.001 > r.end_at:
 				_ended(r.slot, r.end, r.met, r.normal, r.rain)
 				done = true
@@ -155,10 +171,17 @@ func _fly() -> void:
 			node.queue_free()
 			continue
 		var at: Vector3 = line + r.off * clampf(1.0 - age / JOINS, 0.0, 1.0)
-		node.visible = age >= 0.0 and not r.hidden and (not r.own or at.distance_to(r.from) > 0.5)
+		node.visible = age >= 0.0 and not r.hidden and (not r.own or r.held.origin != Vector3.INF or at.distance_to(r.from) > 0.5)
 		if node.visible:
-			node.position = at - Vector3(0, 0.12, 0) * node.scale.x
-			node.rotation = Vector3(age * 0.11, age * 0.07, 0.0)
+			var turned := Basis.from_euler(Vector3(age * 0.11, age * 0.07, 0.0))
+			if r.held.origin != Vector3.INF: # it grows as it goes: small in her hand, as big as everybody sees it once it is on its line
+				var k := smoothstep(0.0, JOINS, r.start + age - r.first)
+				turned = Basis((r.held.basis.orthonormalized().get_rotation_quaternion() * turned.get_rotation_quaternion()).normalized())
+				turned = turned.scaled_local((r.held.basis.get_scale() as Vector3).lerp(Vector3.ONE * FLOWN, k))
+				node.transform = Transform3D(turned, at - turned * MIDDLE)
+			else:
+				node.position = at - MIDDLE * node.scale.x
+				node.basis = turned.scaled_local(node.scale)
 			if r.was != Vector3.INF:
 				Vfx.play("sella_trail", at, {"from": r.was})
 			r.was = at

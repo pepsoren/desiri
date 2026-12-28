@@ -148,6 +148,11 @@ func _cut(server: RefCounted, s: Shot) -> void:
 			victim = 0, stopped = "cut", at = at})
 
 
+## Whether it can be taken out of the air: everything but what an ultimate sends.
+static func bends(s: Shot) -> bool:
+	return ability_of(s).cost == 0
+
+
 ## One tick of flight from a to b. True if it stopped there.
 func _judge(server: RefCounted, s: Shot, a: Vector3, b: Vector3) -> bool:
 	var session: Node = server.session()
@@ -160,9 +165,9 @@ func _judge(server: RefCounted, s: Shot, a: Vector3, b: Vector3) -> bool:
 	var wall := space.intersect_ray(query)
 	var end: Vector3 = wall.position if wall else b
 	var seen := s.seen + s.age
-	var shield := Aim.stop(session, shooter, a, end, s.born + s.age, seen, s.picture + s.age)
-	var nearest: float = shield[0]
 	var wide: float = ability_of(s).shot_radius
+	var shield := Aim.stop(session, shooter, a, end, s.born + s.age, seen, s.picture + s.age, true, bends(s), wide)
+	var nearest: float = shield[0]
 	if wide > 0.0: # a wide one also touches what it only brushes
 		for t in session.things.targets(s.crew, s.born + s.age):
 			var shape: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, s.born + s.age, seen))
@@ -189,7 +194,10 @@ func _judge(server: RefCounted, s: Shot, a: Vector3, b: Vector3) -> bool:
 	var met: String = "" if victim else (shield[1] if nearest < INF else ("wall" if wall else ""))
 	var thing: Object = shield[2] if met in ["bell", "thing", "screen", "ring"] else null # for a ring, whose it is
 	var off: Vector3 = wall.normal if met == "wall" and wall.normal != Vector3.ZERO else -s.direction
-	if not ability_of(s).shot_ends(server, s, end, off, victim, met, thing):
+	if met == "magnet":
+		server.caught(shield[2], s.damage, shooter, a)
+		ability_of(s).shot_caught(server, s)
+	elif not ability_of(s).shot_ends(server, s, end, off, victim, met, thing):
 		if victim:
 			server.damage(victim, s.damage, shooter.id, false, true)
 		elif met == "ring":
@@ -316,6 +324,7 @@ func _visibly_stopped(s: Shot, a: Vector3, b: Vector3, own: float, others: float
 	query.hit_from_inside = true
 	var wall := space.intersect_ray(query)
 	var nearest: float = a.distance_to(wall.position) if wall else INF
+	var taken := Vector3.INF # where the magnet that takes it is
 	var mine := Session.local.slot == s.owner
 	var cart: float = Session.cart.blocks(a, b, own)
 	if cart >= 0.0 and cart < nearest:
@@ -346,4 +355,9 @@ func _visibly_stopped(s: Shot, a: Vector3, b: Vector3, own: float, others: float
 		var d := Gun.body_hit(a, b, feet - Vector3(0, wide, 0), q.hero.body_radius + wide, q.hero.body_height + wide * 2.0)
 		if d >= 0.0 and d < nearest and not (mine and q.is_local):
 			nearest = d
-	return a + s.direction * nearest if nearest < INF else Vector3.INF
+	if bends(s):
+		var met := Aim.drawn_magnet(s.crew, a, b, wide)
+		if met[0] < nearest:
+			nearest = met[0]
+			taken = met[1]
+	return taken if taken != Vector3.INF else a + s.direction * nearest if nearest < INF else Vector3.INF

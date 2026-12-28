@@ -12,7 +12,7 @@ const Sound := preload("res://ui/sound.gd")
 const List := preload("res://ui/sound_list.gd")
 
 const Ears := preload("res://ui/ears.gd")
-const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda", "azza", "sella", "korda"]
+const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda", "azza", "sella", "korda", "anka"]
 
 const YARD := Vector3(-62, 0, 0)
 const FAR := YARD + Vector3(0, 0, -9)
@@ -32,6 +32,7 @@ var passed := 0
 var failed := 0
 var missing := []
 var every := {} # sound -> true, all that ever played
+var words := [] # {slot, line, at (ms)}: what the heroes said
 
 
 func _ready() -> void:
@@ -131,6 +132,9 @@ func _run() -> void:
 	check(missing.is_empty(), "every file is there: %s" % [missing])
 	_all_have_sounds(OS.get_cmdline_user_args())
 	main.ui.sound.played.connect(_on_played)
+	for n: Node in main.ui.find_children("*", "Node", true, false):
+		if n.has_signal("said") and n.has_method("shout"): # ui/hero_voices.gd, not the announcer
+			n.said.connect(func(p: Node, line: String, _text: String) -> void: words.append({slot = p.slot, line = line, at = Time.get_ticks_msec() - from}))
 	var only := OS.get_cmdline_user_args()
 	for hero: String in SCENES:
 		if only and not hero in only:
@@ -252,6 +256,7 @@ func _gap() -> void:
 func _start(what: String) -> void:
 	print("  - ", what)
 	heard.clear()
+	words.clear()
 	slowest = 0.0
 	last_frame = Time.get_ticks_msec()
 	from = Time.get_ticks_msec()
@@ -551,6 +556,15 @@ func _morra(p: Player, t: Player, _role: String) -> void:
 	Session.server.damage(p, 10000)
 	await _ticks(20)
 	_expect("fall_morra", p)
+
+
+## Seconds between where two loops are.
+func _loop_apart(a: String, b: String) -> float:
+	var at := {}
+	for n: Node in main.ui.find_children("*", "Node", true, false):
+		if n.get_meta("name", "") in [a, b] and n.playing:
+			at[n.get_meta("name")] = n.get_playback_position()
+	return absf(at.get(a, 99.0) - at.get(b, -99.0))
 
 
 func _loops(name: String) -> bool:
@@ -1112,25 +1126,31 @@ func _korda(p: Player, t: Player, role: String) -> void:
 	_never("korda_loop_break")
 	await _set_up("korda", role)
 	away.call()
+	if p != me:
+		_put(me, "", YARD + Vector3(0, 0, 16), YARD + Vector3(0, 1.2, 0)) # outside it
 	_start("the last reel")
 	await _hold(p, Command.ULTIMATE)
 	await _ticks(130)
 	_expect("korda_reel_wind", p, 20)
 	_expect("korda_reel_open", p, 1520)
 	check(_loops("korda_reel_play"), "korda_reel_play: heard while it stands")
+	check(_loops("korda_reel_man") == (p == me), "korda_reel_man: nobody hears him from outside")
 	_put(t, "", YARD + Vector3(0, 0, -6), YARD + Vector3(0, 1, 30))
-	if role == "enemy":
+	if p != me:
 		_put(me, "", YARD + Vector3(4, 0, 3), YARD + Vector3(0, 1.2, 0))
 	for x: RefCounted in Session.things.all: # nobody can shoot it: it has no health
 		if x.owner == p.slot and x.slot == Kit.ULTIMATE:
 			x.gone = int(NetworkTime.tick) + 70
-	await _ticks(100)
+	await _ticks(20)
+	check(_loops("korda_reel_man"), "korda_reel_man: heard in it, whichever crew you are")
+	check(_loop_apart("korda_reel_man", "korda_reel_play") < 0.12, "and in step with the noise round him (%.2f s)" % _loop_apart("korda_reel_man", "korda_reel_play"))
+	await _ticks(80)
 	_expect("korda_reel_end", p)
 	if role == "enemy":
 		check(_count("korda_grey") == 1, "korda_grey: once, for you who stand in it (%d)" % _count("korda_grey"))
 	else:
 		_never("korda_grey")
-	check(not _loops("korda_reel_play"), "and falls silent")
+	check(not _loops("korda_reel_play") and not _loops("korda_reel_man"), "and falls silent")
 	if role == "enemy":
 		await _korda_on_you(p)
 	await _set_up("korda", role)
@@ -1186,10 +1206,248 @@ func _korda_on_you(p: Player) -> void:
 	_heal(me)
 
 
+func _anka(p: Player, t: Player, role: String) -> void:
+	var away := func() -> void: _put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	var fresh := func() -> void:
+		p.kit.reset()
+		p.kit.charge = 0
+		_heal(p)
+		_heal(t)
+	_start("three swings into somebody, one a second")
+	await _hold(p, Command.FIRE, 130)
+	await _ticks(60)
+	check(_count("anka_swing") == 3 and _count("anka_sweep") == 3 and _count("anka_hit") == 3, "each drawn back, swung and met once: %d, %d, %d" % [_count("anka_swing"), _count("anka_sweep"), _count("anka_hit")])
+	_expect("anka_swing", p, 20, 3)
+	_expect("anka_sweep", p, 400, 3)
+	_expect("anka_hit", p, 400, 3)
+	_never("swing_hit")
+	_never("anka_wall")
+	_never("anka_hit_built")
+	away.call()
+	aims[p.id] = FAR + Vector3(0, 1.7, 0)
+	await _ticks(20)
+	_start("into the air, then into the ground")
+	await _hold(p, Command.FIRE)
+	await _ticks(58)
+	_expect("anka_sweep", p, 400)
+	_never("anka_hit")
+	_never("anka_wall")
+	aims[p.id] = YARD + Vector3(0, 0, -1)
+	await _ticks(5)
+	await _hold(p, Command.FIRE)
+	await _ticks(50)
+	_expect("anka_wall", p)
+	_never("anka_hit")
+	await _set_up("anka", role)
+	_put(t, "sunday", YARD + Vector3(0, 0, -2.6), YARD + Vector3(0, 1, 30))
+	aims[p.id] = t.center()
+	aims[t.id] = YARD + Vector3(0, 0, -2.0)
+	await _ticks(3)
+	await _hold(t, Command.ABILITY_2, 3)
+	await _ticks(70)
+	check(Session.things.of(t.slot, Kit.TWO, NetworkTime.tick) != null, "a bell stands before her")
+	_start("into something built")
+	await _hold(p, Command.FIRE)
+	await _ticks(50)
+	_expect("anka_hit_built", p)
+	await _set_up("anka", role)
+	fresh.call()
+	_put(t, "", FAR, p.center())
+	aims[p.id] = FAR + Vector3(0, 1.2, 0)
+	await _ticks(20)
+	_start("the magnet up, empty, let go; and again before it is back")
+	await _hold(p, Command.ALT, 40)
+	check(_loops("anka_magnet_hum") and not _loops("anka_magnet_load"), "it hums, and nothing strains on it")
+	await _ticks(25)
+	_expect("anka_magnet_up", p, 20)
+	_expect("anka_puff", p, 850, 1, 200)
+	_never("anka_blast")
+	_never("anka_dropped")
+	check(not _loops("anka_magnet_hum"), "and falls silent")
+	await _hold(p, Command.ALT, 8)
+	await _ticks(5)
+	if p == me:
+		_expect("anka_magnet_dead", p)
+	else:
+		_never("anka_magnet_dead")
+	fresh.call()
+	await _ticks(10)
+	_start("shot at with the magnet up, and a little blown out")
+	keys[p.id] |= Command.ALT
+	await _ticks(20)
+	await _hold(t, Command.FIRE, 40)
+	print("       load %.2f" % (p.kit.memory[1] / 160.0))
+	check(_loops("anka_magnet_load"), "what it holds strains on it")
+	keys[p.id] &= ~Command.ALT
+	await _ticks(30)
+	_expect("anka_caught", p, -1, -2)
+	check(_count("anka_blast") + _count("anka_blast_full") == 1, "one blast (%d small, %d great)" % [_count("anka_blast"), _count("anka_blast_full")])
+	_never("anka_puff")
+	fresh.call()
+	await _ticks(10)
+	_start("full, and all of it let go")
+	keys[p.id] |= Command.ALT
+	await _ticks(20)
+	p.kit.memory[1] = 150
+	await _hold(t, Command.FIRE, 40)
+	keys[p.id] &= ~Command.ALT
+	await _ticks(30)
+	_expect("anka_magnet_full", p)
+	_expect("anka_blast_full", p)
+	_never("anka_blast")
+	fresh.call()
+	await _ticks(10)
+	_start("broken off with half of it full")
+	keys[p.id] |= Command.ALT
+	await _ticks(20)
+	p.kit.memory[1] = 80
+	await _ticks(20)
+	p.kit.affect(Kit.SILENCE, 30)
+	await _ticks(20)
+	keys[p.id] &= ~Command.ALT
+	await _ticks(20)
+	_expect("anka_dropped", p)
+	_never("anka_blast")
+	_never("anka_puff")
+	await _set_up("anka", role)
+	away.call()
+	aims[p.id] = YARD + Vector3(0, 1.7, -40)
+	fresh.call()
+	await _ticks(10)
+	_start("a charge into nothing")
+	await _hold(p, Command.ABILITY_1)
+	await _ticks(90)
+	_expect("anka_charge_wind", p, 20)
+	_expect("anka_charge", p, 320)
+	_expect("anka_charge_stop", p, 1050, 1, 200)
+	_never("anka_slam")
+	_never("anka_slam_bare")
+	await _anka_into_a_wall(p, t, role, true)
+	await _anka_into_a_wall(p, t, role, false)
+	var who: Array = await _set_up("anka", role)
+	var third: Player = Session.players.values().filter(func(q: Player) -> bool: return q.crew == t.crew and q != t and q != me)[0]
+	_put(t, "", YARD + Vector3(0, 0, -4), YARD + Vector3(0, 1, 30))
+	_put(third, "", YARD + Vector3(0.7, 0, -6.5), YARD + Vector3(0, 1, 30))
+	aims[p.id] = YARD + Vector3(0, 1.7, -40)
+	fresh.call()
+	await _ticks(20)
+	_start("one taken along, another brushed aside")
+	await _hold(p, Command.ABILITY_1)
+	await _ticks(90)
+	_expect("anka_grab", p)
+	_expect("anka_aside", p)
+	if role != "you":
+		_never("anka_slam_bare")
+	await _anka_again(p, role)
+
+
+## Her charge along the yard to where a wall stands, with somebody before her or alone.
+func _anka_into_a_wall(p: Player, t: Player, role: String, taken: bool) -> void:
+	await _set_up("anka", role)
+	var space := p.get_world_3d().direct_space_state
+	var wall := {}
+	var way := Vector3.ZERO
+	for i in 16:
+		way = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+		var ray := PhysicsRayQueryParameters3D.create(YARD + Vector3(0, 1, 0), YARD + Vector3(0, 1, 0) + way * 40.0, 1)
+		wall = space.intersect_ray(ray)
+		if wall and absf(wall.normal.y) < 0.1 and wall.normal.dot(way) < -0.95:
+			var low := space.intersect_ray(PhysicsRayQueryParameters3D.create(YARD + Vector3(0, 0.15, 0), YARD + Vector3(0, 0.15, 0) + way * 40.0, 1))
+			if low and absf(low.position.distance_to(wall.position) - 0.85) < 0.1: # and no kerb before it
+				break
+		wall = {}
+	check(not wall.is_empty(), "there is a wall to run into")
+	if not wall:
+		return
+	var at: Vector3 = wall.position * Vector3(1, 0, 1) - way * 6.0
+	_put(p, "anka", at, at + way * 20.0 + Vector3(0, 1.7, 0))
+	if taken:
+		_put(t, "", at + way * 2.5, at)
+	else:
+		_put(t, "", FAR + Vector3(20, 0, 3), YARD)
+	if p != me:
+		_put(me, "", at + way.cross(Vector3.UP) * 5.0, at + Vector3(0, 1.2, 0))
+	await _ticks(25)
+	_start("a charge into a wall, %s" % ("with somebody" if taken else "alone"))
+	await _hold(p, Command.ABILITY_1)
+	await _ticks(80)
+	_expect("anka_charge", p, 320)
+	_expect("anka_slam" if taken else "anka_slam_bare", p)
+	_never("anka_slam_bare" if taken else "anka_slam")
+	_never("anka_charge_stop")
+	if taken:
+		_expect("anka_grab", p)
+
+
+## Restart: ready, the dull click alive, killed, the heart, pressed, up again; and once more with nobody pressing.
+func _anka_again(p: Player, role: String) -> void:
+	await _set_up("anka", role)
+	main.game.rules.phase = RoundRules.Phase.PLAY # only then can she get up
+	p.kit.charge = 0
+	await _ticks(20)
+	_start("Restart: charged, pressed alive, killed, pressed dead")
+	p.kit.charge = p.hero.charge
+	await _ticks(20)
+	if role == "you":
+		_never("anka_ready")
+	else:
+		_expect("anka_ready", p)
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(15)
+	if role == "you":
+		_expect("anka_click", p)
+	else:
+		_never("anka_click")
+	_never("anka_restart")
+	Session.server.damage(p, 10000)
+	await _ticks(100)
+	check(not p.alive, "she lies there")
+	_expect("fall_anka", p)
+	if role == "you":
+		check(_count("anka_beat") == 2, "her heart, for her alone (%d)" % _count("anka_beat"))
+	else:
+		_never("anka_beat")
+	check(words.filter(func(w: Dictionary) -> bool: return w.line.begins_with("ult")).is_empty(), "she says nothing of it yet")
+	heard.clear()
+	words.clear()
+	from = Time.get_ticks_msec()
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(20)
+	var line := "ult_foe" if role == "enemy" else "ult"
+	var said := words.filter(func(w: Dictionary) -> bool: return w.slot == p.slot and w.line == line)
+	check(not p.alive and said.size() == 1 and said[0].at < 200, "dead, and she says '%s' as she presses it: %s" % [line, words])
+	await _ticks(130)
+	_expect("anka_restart", p, 20)
+	_expect("anka_rise", p, 2020, 1, 160)
+	_never("anka_beat")
+	_never("ines_recall")
+	check(p.alive, "and she stands")
+	await _ticks(70)
+	check(not words.any(func(w: Dictionary) -> bool: return w.line == "back"), "and does not say 'I'm back' on top of it")
+	main.game.rules.phase = RoundRules.Phase.RESULT
+	await _set_up("anka", role)
+	_start("a jump, and killed with the magnet full; nobody presses")
+	await _hold(p, Command.JUMP)
+	await _ticks(55)
+	if role != "mate":
+		_expect("anka_coat", p)
+	keys[p.id] |= Command.ALT
+	await _ticks(20)
+	p.kit.memory[1] = 120
+	await _ticks(10)
+	Session.server.damage(p, 10000)
+	keys[p.id] &= ~Command.ALT
+	await _ticks(40)
+	_expect("fall_anka", p)
+	_expect("anka_dropped", p)
+	_never("anka_restart")
+	check(not _loops("anka_magnet_hum") and not _loops("anka_magnet_load"), "the magnet is silent")
+
+
 ## Feet, near misses, small blows, the heart, the ready ultimate, the plain gun.
 func _others() -> void:
 	print("== everybody")
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda"]:
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka"]:
 		var who: Array = await _set_up(hero, "enemy")
 		_start("steps, %s" % (hero if hero else "plain"))
 		walks[who[0].id] = Vector3(-1, 0, 0)
@@ -1200,7 +1458,7 @@ func _others() -> void:
 		print("      ", heard.map(func(h: Dictionary) -> String: return "%s@%d/%d" % [h.sound, h.at, h.who]))
 		var feet := Sound.feet(hero, "stone").trim_suffix("stone")
 		check(heard.any(func(h: Dictionary) -> bool: return h.sound.begins_with(feet) and h.who == who[0].slot), "their steps: %s" % feet)
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda"]: # every floor and landing there is
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka"]: # every floor and landing there is
 		for what: String in ["stone", "wood", "water", "land"]:
 			main.ui.sound.play(Sound.feet(hero, what))
 	var w: Array = await _set_up("", "enemy")

@@ -161,7 +161,7 @@ func _pose(s: Dictionary, world: Node3D, camera: Camera3D, view: SubViewport, fo
 		p.add_child(rope)
 		rope.position = (one + two) / 2.0
 		rope.quaternion = Quaternion(Vector3.UP, (two - one).normalized())
-	_plain(p)
+	_flat_look(p)
 	for c in world.get_children():
 		if c is DirectionalLight3D:
 			var way: Array = s.get("sun", [-38, 150])
@@ -280,11 +280,11 @@ static func _plate(to: Node3D, ring: Array, thick: float, m: Material) -> void:
 static func _dress(n: Node3D) -> void:
 	var Look: GDScript = load("res://desiri_look/look.gd")
 	Look.dress(n, true)
-	_plain(n)
+	_flat_look(n)
 
 
 ## No coloured rim: that is the game telling friend from foe.
-static func _plain(n: Node3D) -> void:
+static func _flat_look(n: Node3D) -> void:
 	for g: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
 		g.material_overlay = null
 		if g.material_override and g.material_override.next_pass:

@@ -21,7 +21,7 @@ const ACTIONS := {"move_forward": "Forward", "move_back": "Back", "move_left": "
 		"reload": "Reload", "scoreboard": "Scoreboard", "shop": "Shop", "abilities": "Abilities", "pause": "Menu", "vote_1": "Route 1", "vote_2": "Route 2",
 		"vote_3": "Route 3", "slot_1": "Shop 1", "slot_2": "Shop 2", "slot_3": "Shop 3", "slot_4": "Shop 4", "slot_5": "Shop 5",
 		"slot_6": "Shop 6", "slot_7": "Shop 7", "slot_8": "Shop 8",
-		"choose": "Change pick", "practice_panel": "Practice panel"}
+		"choose": "Loadout", "practice_panel": "Practice panel"}
 const WORDS := {
 	"low": "Low", "medium": "Medium", "high": "High", "custom": "Custom", "off": "Off", "on": "On", "adaptive": "Adaptive",
 	"windowed": "Window", "borderless": "Borderless", "fullscreen": "Fullscreen", "bilinear": "Off", "headphones": "Headphones", "speakers": "Speakers", "fsr1": "FSR 1", "fsr2": "FSR 2",
@@ -35,7 +35,9 @@ const PERCENT := ["volume", "effects_volume", "interface_volume", "announcer_vol
 ## The enemy colour that goes best with each colour set.
 const SET_ENEMY := {"standard": 0, "deuteranopia": 1, "protanopia": 1, "tritanopia": 0}
 const FPS := [30, 60, 90, 120, 144, 165, 240, 360, 0]
+const SURE := 3.0 ## Seconds a question waits for its second press.
 const WIDE := 1420.0 # of the rows
+const TOP := 160.0 # of the tabs and the rows, on the page
 const NARROW := 880.0 # beside the crosshair preview
 
 var settings: Settings
@@ -55,6 +57,7 @@ var _scroll := ScrollContainer.new()
 var _rows := VBoxContainer.new()
 var _waiting: Array = [] # [action, index] while the next key is wanted
 var _width := WIDE
+var _sure := 0.0 # seconds left in which a second press resets
 
 
 func _ready() -> void:
@@ -63,7 +66,7 @@ func _ready() -> void:
 	_page.size = Vector2(1920, 1080)
 	_page.draw.connect(_draw_page)
 	add_child(_page)
-	var y := 196.0
+	var y := TOP
 	for page: Array in PAGES:
 		var b := Button.new()
 		b.text = page[1].to_upper()
@@ -80,18 +83,18 @@ func _ready() -> void:
 	reset_button.text = "Reset"
 	reset_button.position = Vector2(1680, 56)
 	reset_button.size = Vector2(160, 60)
-	reset_button.pressed.connect(reset)
+	reset_button.pressed.connect(_ask_reset)
 	_page.add_child(reset_button)
-	_scroll.position = Vector2(440, 146)
-	_scroll.size = Vector2(1420, 736)
+	_scroll.position = Vector2(440, TOP)
+	_scroll.size = Vector2(1420, 708)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
 	_rows.add_theme_constant_override("separation", 4)
 	_scroll.add_child(_rows)
 	_page.add_child(_scroll)
 	preview = Preview.new()
-	preview.position = Vector2(1360, 166)
-	preview.size = Vector2(480, 706)
+	preview.position = Vector2(1360, TOP)
+	preview.size = Vector2(480, 708)
 	_page.add_child(preview)
 	back = WallButton.new("back", 50, "amber")
 	back.position = Vector2(780, 932)
@@ -116,6 +119,8 @@ func close() -> void:
 func show_section(which: String) -> void:
 	_close_popups()
 	_waiting = []
+	if _sure > 0.0:
+		_unask()
 	if which != section:
 		hero = ""
 	section = which
@@ -131,7 +136,34 @@ func show_section(which: String) -> void:
 	_scroll.scroll_vertical = 0
 
 
+## A whole page of choices goes with it: the first press only asks.
+func _ask_reset() -> void:
+	if _sure > 0.0:
+		reset()
+		return
+	_sure = SURE
+	reset_button.text = "Sure?"
+	reset_button.add_theme_color_override("font_color", Look.AMBER)
+	reset_button.add_theme_color_override("font_hover_color", Look.AMBER)
+	reset_button.add_theme_color_override("font_focus_color", Look.AMBER)
+
+
+func _unask() -> void:
+	_sure = 0.0
+	reset_button.text = "Reset"
+	for color: String in ["font_color", "font_hover_color", "font_focus_color"]:
+		reset_button.remove_theme_color_override(color)
+
+
+func _process(dt: float) -> void:
+	if _sure > 0.0:
+		_sure -= dt
+		if _sure <= 0.0:
+			_unask()
+
+
 func reset() -> void:
+	_unask()
 	if section == "controls" and hero:
 		settings.reset_keys(hero)
 		changed.emit("hero_binds")
@@ -312,7 +344,7 @@ func _build_match() -> void:
 func _row(title: String, widgets: Array) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
-	row.custom_minimum_size.y = 50
+	row.custom_minimum_size.y = 48
 	var label := Label.new()
 	label.text = title.to_upper()
 	label.custom_minimum_size.x = 340

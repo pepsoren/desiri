@@ -253,7 +253,7 @@ func own(p: Player, what: Dictionary) -> void:
 func _numbers() -> void:
 	await _open_way()
 	var h: RefCounted = Heroes.all()[KORDA]
-	check(h.key == "korda" and h.index == KORDA and KORDA == Heroes.all().size() - 1, "last in the hero list")
+	check(h.key == "korda" and h.index == KORDA and KORDA == 10, "eleventh in the hero list: no number may change")
 	check(h.health == 200 and near(h.speed, Tuning.RUN_SPEED, 0.001), "200 health, normal speed")
 	check(h.eye > 1.4 and h.body_height > 1.6 and h.body_radius >= 0.35, "an ordinary body (eyes at %.2f m, %.2f m high, %.2f m round)" % [h.eye, h.body_height, h.body_radius])
 	check(h.gun == null, "no gun")

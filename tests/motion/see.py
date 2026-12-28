@@ -28,6 +28,8 @@ def world(meshes, d, b):
                 A = np.einsum('ij,ijkl->ikl', we, M[bo]); p = np.einsum('ij,ijk->ik', v, A[:, :3]) + A[:, 3]; sets = [(p, np.einsum('ij,ijk->ik', no, A[:, :3]))]
             else: sets = [(v @ m[:3] + m[3], no @ m[:3]) for m in M]
             for p, q in sets: P.append(p); N.append(q); C.append(c); T.append(ix + base); G.append(np.full(len(p), glow)); base += len(p)
+    if not P: # nothing of them is shown: one crumb far below the floor
+        P, N, C, T, G = [np.full((3, 3), -99, np.float32)], [np.ones((3, 3), np.float32)], [np.zeros((3, 3), np.float32)], [np.array([[0, 1, 2]], np.int32)], [np.full(3, False)]
     return tuple(np.concatenate(x) for x in (P, N, C, T, G))
 def draw(w, cam, W, H, mark=''):
     P, N, C, T, G = w; a = np.array(cam['at']).reshape(4, 3); R, o = a[:3], a[3]; f = H / 2 / np.tan(np.radians(cam['fov']) / 2)

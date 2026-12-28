@@ -190,7 +190,7 @@ func _roles(mine: Array[Player]) -> Dictionary:
 		if not p.alive:
 			continue
 		match p.hero.key:
-			"sunday", "moda":
+			"sunday", "moda", "anka":
 				if out.front: # two of them: the second fights beside the first
 					out.damage.append(p)
 				else:
@@ -665,7 +665,7 @@ func _best_thief(mine: Array[Player], cart: Vector3) -> Player:
 	var best: Player = null
 	var score := INF
 	for p in mine:
-		if p.alive and not p.hero.key in ["sunday", "moda"]: # who go there anyway
+		if p.alive and not p.hero.key in ["sunday", "moda", "anka"]: # who go there anyway
 			var s := _flat(p.global_position, cart) - p.health * 0.04
 			if s < score:
 				score = s

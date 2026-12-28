@@ -1,6 +1,6 @@
 extends RefCounted
 ## What Korda's own hands do in their own view: one performer with a length of tape between two hands. This says only
-## where hands, elbows and fingers should be; korda_arms.gd takes them there on springs, shoulder first and fingers
+## where hands, elbows and fingers should be; motion/arms.gd takes them there on springs, shoulder first and fingers
 ## last, and korda_strand.gd is the tape. First side: exact and even. Far side: thrown, swinging past, never still.
 ## heroes/korda_body.gd tells it what they do. All places in metres from the eyes (right, up, back).
 
@@ -9,7 +9,7 @@ const Keys := preload("res://motion/curve.gd")
 const Turns := preload("res://motion/turns.gd")
 const Springs := preload("res://motion/springs.gd")
 const Rig := preload("res://motion/rig.gd")
-const Arms := preload("res://heroes/korda_arms.gd")
+const Arms := preload("res://motion/arms.gd")
 const Strand := preload("res://heroes/korda_strand.gd")
 
 const AIMING := 0.45 # seconds the hands stay up after a needle

@@ -1,5 +1,5 @@
 extends "res://motion/own.gd"
-## Korda's own arms as arms: a shoulder that stands still, a forearm that comes from it, a wrist and every finger on
+## Your own arms as arms, for any hero whose hands have a bone for every finger joint: a shoulder that stands still, a forearm that comes from it, a wrist and every finger on
 ## a spring of its own. Whoever poses them only says where they should be (`goal`); how they get there is carried on
 ## from the place and the speed they have, so no move has a seam. What is further from the shoulder comes later.
 
@@ -48,7 +48,11 @@ var lift := [0.0, 0.0] ## 1: that elbow is held out to the side
 var quick := [0.0, 0.0] ## 1: as fast as it goes, 0: coming to rest
 var loose := 0.0 ## 0: exact, hardly past the goal, 1: thrown, swings past it
 var middle := [Vector3.ZERO, Vector3.ZERO] ## where a hand is at home: its shoulder leans out from there
+var stands := SHOULDER ## the right shoulder, for those with others
 var pump := 0.0 ## metres each hand goes forward and back with the steps
+var soften := 0.0 ## seconds a kick, a step or a landing takes to arrive in the arms
+var tied := [0.0, 0.0] ## 1: that hand is where `tied_at` says, to a hair: on a thing that is moved by itself, see gun_arms.gd
+var tied_at := [Transform3D(), Transform3D()] ## from the eyes, all liveliness in it
 
 var _root := [Springs.Spring.new(7.0, 0.8), Springs.Spring.new(7.0, 0.8)]
 var _pole := [Springs.Spring.new(5.0, 0.8), Springs.Spring.new(5.0, 0.8)]
@@ -59,10 +63,16 @@ var _pushed := [Vector3.ZERO, Vector3.ZERO]
 var _spun := [Vector3.ZERO, Vector3.ZERO]
 var _bends := [PackedFloat32Array(), PackedFloat32Array()]
 var _bends_v := [PackedFloat32Array(), PackedFloat32Array()]
+var softness := 0.035 ## how early the shoulder comes along with a far reach
+var tips := [0.55, 0.55] ## how much the last joint of a finger bends with the middle one
 var _drag := [0.0, 0.0] # degrees all fingers trail
 var _rolled := [0.0, 0.0]
 var _dt := 0.0
 var _fresh := true
+var _soft_moved := Transform3D()
+var _was_tied := [0.0, 0.0]
+var _let := [Vector3.ZERO, Vector3.ZERO] # from where a tied hand would be by itself: what fades as it lets go
+var _let_turn := [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var _knuckles := [[], []] # per finger: [its three bones, the axis it bends about, the one it spreads about, along its last bone]
 var _thumb := [[], []]
 
@@ -122,12 +132,19 @@ func step(player: Node, dt: float, dying := 0.0) -> void:
 	super(player, dt, dying)
 
 
+func _liven(player: Node, dt: float) -> void:
+	super(player, dt)
+	if soften > 0.0:
+		_soft_moved = moved if _fresh else _soft_moved.interpolate_with(moved, 1.0 - exp(-dt / soften))
+		moved = _soft_moved
+
+
 ## The shoulder comes along before the arm is straight, more and more: an elbow never snaps shut or open.
 func _follow(i: int, to: Vector3) -> void:
 	var root: int = _arms[i][0]
 	var way := to - rig.at[root]
 	var full: float = _arms[i][3] + _arms[i][4]
-	var soft := full * 0.035
+	var soft := full * softness
 	var need := soft * log(1.0 + exp((way.length() - full * 0.90) / soft))
 	rig.put(root, rig.at[root] + way.normalized() * need)
 
@@ -155,7 +172,13 @@ func _bare(fall: Transform3D) -> void:
 	for i in 2:
 		_arm(i, fall, back, dt)
 	_fresh = false
+	_hold(back)
 	rig.finish()
+
+
+## What is held is put where it goes, after both hands. For those who hold something.
+func _hold(_back: Transform3D) -> void:
+	pass
 
 
 func _arm(i: int, fall: Transform3D, back: Transform3D, dt: float) -> void:
@@ -169,6 +192,7 @@ func _arm(i: int, fall: Transform3D, back: Transform3D, dt: float) -> void:
 		p.v = Vector3.ZERO
 		turned.x = facing[i]
 		turned.v = Vector3.ZERO
+		_root[i].x = _side(i, stands)
 		_spot[i] = Vector3.INF
 		_led[i] = goal[i]
 		_pushed[i] = Vector3.ZERO
@@ -186,8 +210,13 @@ func _arm(i: int, fall: Transform3D, back: Transform3D, dt: float) -> void:
 	var own := Vector3(sin(ph) * pump * 0.22, sin(ph) * (0.008 + pump * 0.36) - cos(ph * 2.0) * (0.003 + pump * 0.10), cos(ph) * (0.018 + pump)) * going
 	own.y += 0.004 * sin(_time * 1.7 + i * 2.0)
 	var spot := fall * (moved * (p.x + own))
+	var fast: float = tied[i]
+	if fast > 0.0:
+		if fast >= float(_was_tied[i]):
+			_let[i] = (tied_at[i] as Transform3D).origin - spot
+		spot += (_let[i] as Vector3) * fast
 	# the shoulder goes first and a part of the way
-	var root: Vector3 = _side(i, SHOULDER) + ((goal[i] as Vector3) - (middle[i] as Vector3)) * SHARE
+	var root: Vector3 = _side(i, stands) + ((goal[i] as Vector3) - (middle[i] as Vector3)) * SHARE
 	var from: Vector3 = _root[i].step(root, dt) + moved.origin * 0.45 + own * 0.25
 	var wing: float = lift[i]
 	var pole: Vector3 = _pole[i].step(_side(i, POLE.lerp(WING, wing)), dt)
@@ -200,10 +229,15 @@ func _arm(i: int, fall: Transform3D, back: Transform3D, dt: float) -> void:
 	# the hand trails behind its wrist, and swings past when that stops
 	var palm := rig.palm(i)
 	var along: Vector3 = turned.x * palm.x
-	var trail := along.cross(-v) * lerpf(0.060, 0.085, loose)
+	var trail := along.cross(-v) * lerpf(0.060, 0.085, loose) * (1.0 - fast)
 	var flop: Vector3 = _flop[i].step(trail.limit_length(0.55), dt)
-	_drag[i] = clampf(-v.dot(turned.x * palm.y) * 9.0, -24.0, 24.0)
+	_drag[i] = clampf(-v.dot(turned.x * palm.y) * 9.0, -24.0, 24.0) * (1.0 - fast)
 	var held := ((fall.basis * moved.basis).get_rotation_quaternion() * Rig.euler(flop + c[Mover.RR + i]) * (turned.x as Quaternion)).normalized()
+	if fast > 0.0:
+		if fast >= float(_was_tied[i]):
+			_let_turn[i] = ((tied_at[i] as Transform3D).basis.get_rotation_quaternion() * held.inverse()).normalized()
+		held = Quaternion.IDENTITY.slerp(_let_turn[i], fast) * held
+	_was_tied[i] = fast
 	# no further than a wrist goes, and half of its turning done by the forearm
 	var fore: int = _arms[i][1]
 	var arm := rig.bent[fore]
@@ -257,7 +291,7 @@ func _bend(i: int, dt: float) -> void:
 		var mid := clampf(p[f * 2 + 1], -4.0, 96.0)
 		more[its[0][0]] = Quaternion(its[2], fan) * Quaternion(axis, deg_to_rad(root))
 		more[its[0][1]] = Quaternion(axis, deg_to_rad(mid))
-		more[its[0][2]] = Quaternion(axis, deg_to_rad(mid * 0.55))
+		more[its[0][2]] = Quaternion(axis, deg_to_rad(mid * tips[i]))
 	var thumb: Array = _thumb[i]
 	more[thumb[0][0]] = Quaternion(thumb[1], deg_to_rad(p[9])) * Quaternion(thumb[2], deg_to_rad(p[10] * 0.65))
 	more[thumb[0][1]] = Quaternion(thumb[2], deg_to_rad(p[10] * 0.35)) * Quaternion(thumb[3], deg_to_rad(p[11] * 0.7))

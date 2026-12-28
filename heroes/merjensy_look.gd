@@ -24,10 +24,13 @@ const Show := preload("res://vfx/show_merjensy.gd")
 const Glow := preload("res://vfx/lamp.gd")
 
 const TALL := 2.1 # a lantern opens to this many times its size when it is planted: 0.7 m
+const HELD := 0.2 # of its flight a lantern of one's own is still seen in the hand: 0.1 s, Own.GONE
 const FOOT := 0.03 # the edge of its light lies this far above the floor
 
 var beam_on := "" ## what the beam does on this screen just now: beam_burn, beam_heal (a lamp drinks it) or nothing. For ui/ears.gd
 var player: Node
+
+static var _let_go := Vector3.INF # on this screen the lantern swings in his own hand before it flies: where it leaves it
 
 var _body := Body.new()
 var _effects := Node3D.new()
@@ -110,6 +113,8 @@ func show_act(act: int, now: float) -> void:
 	beaming = beaming and slot == Kit.WEAPON and (phase == Ability.Phase.ACTIVE or phase == Ability.Phase.RECOVER)
 	if beaming:
 		_draw_beam(now, dt)
+	if player.is_local:
+		_let_go = _body.lantern_at()
 	_draw_ghost(now)
 
 
@@ -173,6 +178,10 @@ func _draw_ghost(now: float) -> void:
 	if _ghost_at == 0.0:
 		return
 	var f := (now - _ghost_at) / 30.0
+	if f >= 0.0 and f < HELD: # still in his hand
+		_ghost_from = _body.lantern_at()
+		return
+	f = (f - HELD) / (1.0 - HELD)
 	if f < 0.0 or f > 2.0:
 		_ghost_at = 0.0
 		return
@@ -257,6 +266,11 @@ static func thing_draw(view: Node3D, drawn: Array, t: Things.Thing, at: float) -
 	parts.clock = at
 	if flying:
 		var f := 1.0 - (t.lands - at) / maxf(1.0, t.lands - t.born)
+		if me and t.owner == me.slot and _let_go != Vector3.INF:
+			if f < HELD:
+				parts.from = _let_go
+				parts.flight.visible = false
+			f = maxf(0.0, (f - HELD) / (1.0 - HELD))
 		parts.flight.position = arc(parts.from, t.pos, f)
 		parts.flight.scale = Vector3.ONE * lerpf(1.0, TALL, f * f)
 		parts.glow.fly(parts.flight.position, dt)

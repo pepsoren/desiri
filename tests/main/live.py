@@ -375,8 +375,8 @@ def join():
 
 def picks():
     # join order sets the crews: Ana and Cy on one, Bo and Di on the other
-    server, clients = play("picks", 8835, "picks", 38, [("Ana", ["--wait=0.5"]), ("Bo", ["--wait=0.7"]), ("Cy", ["--wait=0.9", "--life=10"]),
-                                                       ("Di", ["--wait=1.1"]), ("Ed", ["--wait=29", "--life=36"])])
+    server, clients = play("picks", 8835, "picks", 58, [("Ana", ["--wait=0.5"]), ("Bo", ["--wait=0.7"]), ("Cy", ["--wait=0.9", "--life=10"]),
+                                                       ("Di", ["--wait=1.1"]), ("Ed", ["--wait=45", "--life=58"])])
     ana, bo, cy, di, ed = clients
     check(server["art"] == [], f"the headless server loaded no interface art {server['art'][:5]}")
     check(ana["crew"] == cy["crew"] != bo["crew"] == di["crew"], f"crews {[c['crew'] for c in clients]}")
@@ -385,8 +385,8 @@ def picks():
     check(got(ana, "taken")[0] != 2, f"a crew mate asking for the same is refused {got(ana, 'taken')}")
     check(got(ana, "high")[0] not in (99, -3) and got(ana, "low")[0] not in (99, -3) and not got(ana, "low")[1], f"heroes that don't exist are refused {got(ana, 'low')}")
     check(got(ana, "freed") == [2, True], f"and it is free again once they leave {got(ana, 'freed')}")
-    check(got(ana, "locked") == [0, True], f"behind the doors a locked pick can be traded for another lock {got(ana, 'locked')}")
-    check(got(ana, "playing") == [0, True], f"but not during play {got(ana, 'playing')}")
+    check(got(ana, "locked") == [2, True], f"a locked hero cannot be traded, even behind the doors {got(ana, 'locked')}")
+    check(got(ana, "playing") == [2, True], f"nor during play {got(ana, 'playing')}")
     check(got(di, "other_crew") == [2, True], f"the other crew may have the same hero {got(di, 'other_crew')}")
     check(got(bo, "look") == [3, False], f"only looked at {got(bo, 'look')}")
 
@@ -394,8 +394,8 @@ def picks():
         return [m for k, m in c["record"] if k == "picks"][-1]
 
     check(last(bo).get(str(bo["id"]), [None, None])[:2] == [3, True], f"time runs out: you get what you looked at {last(bo).get(str(bo['id']))}")
-    check(ed.get("dealt") and ed["dealt"][0] >= 0 and not ed["dealt"][1] and 0 < ed["dealt"][2] <= 8.1, f"joining late: a free hero and a short time {ed.get('dealt')}")
-    check(got(ed, "taken")[0] != 0 and got(ed, "keep") == [ed["dealt"][0], True] and got(ed, "again") == [ed["dealt"][0], True],
+    check(ed.get("dealt") and ed["dealt"][0] >= 0 and not ed["dealt"][1] and 0 < ed["left_to_pick"] <= 20.1, f"joining late: a free hero and a while to choose, counted from being in {ed.get('dealt')} {ed.get('left_to_pick')}")
+    check(got(ed, "taken")[0] != 2 and got(ed, "keep") == [ed["dealt"][0], True] and got(ed, "again") == [ed["dealt"][0], True],
           f"late: taken refused, lock once {got(ed, 'taken')} {got(ed, 'keep')} {got(ed, 'again')}")
     for name, c in zip(["Ana", "Bo", "Di"], [ana, bo, di]):
         # the one message that may name the enemy is the whole table, locked, sent as the vote closes;

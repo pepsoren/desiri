@@ -27,11 +27,11 @@ var _next := 0.0
 
 # the pick: when each person does what (seconds of their own life), for live.py's `picks`
 const PICK_PLAN := {
-	Ana = [[7.0, "taken", 2, true], [8.0, "high", 99, true], [8.5, "low", -3, true], [15.0, "freed", 2, true], [17.0, "locked", 0, true], [31.0, "playing", 1, true]],
+	Ana = [[7.0, "taken", 2, true], [8.0, "high", 99, true], [8.5, "low", -3, true], [15.0, "freed", 2, true], [17.0, "locked", 0, true], [48.0, "playing", 1, true]],
 	Bo = [[6.0, "look", 3, false]],
 	Cy = [[5.0, "first", 2, true]],
 	Di = [[8.0, "other_crew", 2, true]],
-	Ed = [[0.0, "taken", 0, true], [0.0, "keep", -1, true], [0.0, "again", 2, true]],
+	Ed = [[0.0, "taken", 2, true], [0.0, "keep", -1, true], [0.0, "again", 0, true]],
 }
 var _picked := 0
 var _asked := [] # [step name, seconds, hero before, locked before]
@@ -143,6 +143,8 @@ func _pick_plan(p: Player) -> void:
 			result.dealt = [picks.hero_of(p.id), picks.locked(p.id), picks.late_left()]
 		due = _late_at >= 0 and age >= _late_at + 1.0 + _picked * 1.3
 	if due:
+		if args.role == "Ed" and _picked == 0:
+			result.left_to_pick = picks.late_left() # by now the server knows this machine is in
 		_picked += 1
 		var hero: int = step[2] if step[2] != -1 else picks.hero_of(p.id)
 		_asked.append([step[1], age, picks.hero_of(p.id), picks.locked(p.id)])

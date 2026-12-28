@@ -1,5 +1,6 @@
 // Drawn on the ground: a box laid through the floor. Each pixel under it is found from the depth picture,
-// so a circle follows steps and slopes. It never lands on people (they mark the stencil) nor on walls.
+// so a circle follows steps and slopes. It never lands on people (they mark the stencil) nor on walls,
+// unless the box itself is turned onto one, see mark_on() in kit.gd.
 //   form 0 an area you should read: a hard rim, hatching, filling up as `fill` goes 0..1
 //        1 cracks spreading from the middle     2 a torn burst (scorch, wet)     3 a ring of sound
 //        4 a place that does you good: rim and slow petals     5 a pit
@@ -20,10 +21,12 @@ instance uniform float slope = 0.0; // metres up or down for each metre out that
 instance uniform float inner = 0.0; // metres left empty in the middle (your own feet)
 
 varying flat vec3 centre;
+varying flat mat3 upright; // from the world to the axes of the box: turned, it lies on a wall
 varying flat mat4 world_from_clip;
 
 void vertex() {
 	centre = MODEL_MATRIX[3].xyz;
+	upright = transpose(mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)));
 	world_from_clip = INV_VIEW_MATRIX * INV_PROJECTION_MATRIX;
 }
 
@@ -31,8 +34,8 @@ void fragment() {
 	float depth = textureLod(depth_tex, SCREEN_UV, 0.0).r;
 	vec4 w = world_from_clip * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	vec3 at = w.xyz / w.w;
-	vec3 nrm = normalize(cross(dFdy(at), dFdx(at)));
-	vec3 d = at - centre;
+	vec3 nrm = upright * normalize(cross(dFdy(at), dFdx(at)));
+	vec3 d = upright * (at - centre);
 	float r = length(d.xz);
 	float px = max(fwidth(r), 0.0005);
 	if (r > radius || abs(d.y) > 0.75 + r * slope || abs(nrm.y) < 0.45) {

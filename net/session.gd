@@ -337,6 +337,7 @@ func _added(id: int, slot: int, crew: int, at: Vector3, hero: int) -> void:
 ## Server: gives a player a hero, whole and with everything ready. Who may have which is up to the caller.
 func set_hero(p: Player, index: int) -> void:
 	if server and p.hero.index != index:
+		server._leave(p)
 		if server.veil.on: # their own crew sees it at once, the other when the doors open
 			p.set_hero(index)
 			for q: Player in players.values():
@@ -479,6 +480,6 @@ func died(victim_id: int, killer_id: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func respawned(id: int, facing: float) -> void:
 	if players.has(id):
-		if players[id].is_local:
+		if players[id].is_local and not is_nan(facing): # up again where they lay: they look where they were looking
 			players[id].look = Vector2(facing, 0)
 		players[id].respawned.emit()

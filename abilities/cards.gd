@@ -49,7 +49,7 @@ const ALL := {
 		{key = "afterglow", title = "Afterglow", icon = "merjensy-lamp", text = "Enemies stay seen %s longer after the light", step = 0.25, unit = " s"},
 		{key = "strong_feed", title = "Strong Feed", icon = "merjensy-beam", text = "A lamp you feed heals %s a second more", step = 1.5, unit = ""},
 		{key = "quick_overload", title = "Quick Overload", icon = "merjensy-overload", text = "Overload is back %s sooner", step = 0.25, unit = " s", wait = 2},
-		{key = "long_watch", title = "Long Watch", icon = "merjensy-alllights", text = "All lights lasts %s longer", step = 0.3, unit = " s", active = 5},
+		{key = "long_watch", title = "Long Watch", icon = "merjensy-alllights", text = "Every light lasts %s longer", step = 0.3, unit = " s", active = 5},
 	],
 	"morra": [
 		{key = "strong_cloth", title = "Strong Cloth", icon = "morra-kite", text = "The kite has %s more health", step = 10.0, unit = ""},
@@ -111,6 +111,16 @@ const ALL := {
 		{key = "quick_playback", title = "Quick Playback", icon = "korda-playback", text = "Playback is back %s sooner", step = 0.35, unit = " s", wait = 3},
 		{key = "long_echo", title = "Long Echo", icon = "korda-playback", text = "The echo lasts %s longer", step = 0.25, unit = " s"},
 	],
+	"anka": [
+		{key = "quick_lift", title = "Quick Magnet", icon = "anka-magnet", text = "Magnet is back %s sooner", step = 0.3, unit = " s", wait = 1},
+		{key = "deep_iron", title = "Deep Iron", icon = "anka-magnet", text = "The hammer holds %s more damage", step = 12.0, unit = ""},
+		{key = "long_hold", title = "Long Hold", icon = "anka-magnet", text = "The magnet stays up %s longer", step = 0.25, unit = " s", active = 1},
+		{key = "steady_walk", title = "Steady Walk", icon = "anka-magnet", text = "Walk %s faster behind the magnet", step = 4.0, unit = "%"},
+		{key = "quick_charge", title = "Quick Charge", icon = "anka-charge", text = "Charge is back %s sooner", step = 0.4, unit = " s", wait = 2},
+		{key = "hard_wall", title = "Hard Wall", icon = "anka-charge", text = "Running them into a wall hurts %s more", step = 4.0, unit = ""},
+		{key = "second_wind", title = "Second Wind", icon = "anka-restart", text = "Stand up with %s more health", step = 15.0, unit = ""},
+		{key = "loud", title = "Live Wire", icon = "anka-restart", text = "Shots you catch charge Restart %s more", step = 10.0, unit = "%"},
+	],
 }
 
 ## The set everyone starts with, in the order above.
@@ -125,6 +135,7 @@ const READY_MADE := {
 	"azza": [0, 3, 2, 0, 0, 3, 2, 2],
 	"sella": [3, 0, 0, 3, 2, 2, 2, 0],
 	"korda": [0, 3, 3, 2, 0, 0, 2, 2],
+	"anka": [3, 2, 0, 3, 2, 0, 2, 0],
 }
 
 

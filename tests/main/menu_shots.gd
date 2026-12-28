@@ -1,7 +1,7 @@
 extends Node
 ## Pictures of the pages outside a match. Needs a window:
-##   tests/motion/window.sh 60 <log> --audio-driver Dummy res://tests/main/menu_shots.tscn -- --out=<folder> [--size=1920x1080] [--map=hill] [--heroes=reva,sella,…] [--pages=menu,friends,solo,name,lobby] [--bare]
-## --bare leaves the interface away. --cam=x,y,z,x,y,z,fov looks from somewhere else (several, split by "/").
+##   tests/motion/window.sh 60 <log> --audio-driver Dummy res://tests/main/menu_shots.tscn -- --out=<folder> [--size=1920x1080] [--map=hill] [--heroes=reva,sella,…] [--pages=menu,friends,solo,name,lobby,loading,heroes,editor,rename,korda,morra,anka] [--bare] [--poster=anka]
+## --bare leaves the interface away, --poster is whose picture the loading page shows. --cam=x,y,z,x,y,z,fov looks from somewhere else (several, split by "/").
 
 const MAIN := preload("res://main/main.tscn")
 var main: Node3D
@@ -61,12 +61,41 @@ func _ready() -> void:
 			"solo": menu.solo_button.pressed.emit()
 			"name": menu.name_button.pressed.emit()
 			"settings": main.ui.options.open()
+			"heroes", "korda", "morra", "anka":
+				menu.hide()
+				main.ui.heroes_page.open()
+				await _wait(0.1) # the page takes the focus a moment after it opens
+				if page != "heroes":
+					main.ui.heroes_page.look(page)
+					main.ui.heroes_page.abilities[3].grab_focus()
+			"loading":
+				main.ui.loading.begin()
+				main.ui.loading._shown = 0.6
+				if args.has("poster"):
+					main.ui.loading._art.texture = load("res://ui/art/%s.webp" % args.poster)
+			"editor":
+				menu.hide()
+				main.ui.heroes_page.open()
+				main.ui.heroes_page.look("ines")
+				main.ui.heroes_page.make()
+				main.ui.heroes_page.take_point(0)
+				main.ui.heroes_page.mark_start()
+				main.ui.heroes_page.list.show_popup()
+			"rename":
+				menu.hide()
+				main.ui.heroes_page.open()
+				await _wait(0.1)
+				main.ui.heroes_page.rename()
 			"lobby":
 				main.ui.set_process(true)
 				main.ui.host(8861)
 		await _wait(0.7)
 		await _save(page)
 		main.ui.options.close()
+		main.ui.loading.close()
+		if main.ui.heroes_page.visible:
+			main.ui.heroes_page.close()
+			menu.show()
 		menu.close_boxes()
 	get_tree().quit()
 

@@ -70,6 +70,11 @@ func _run() -> void:
 		for v: Array in [["t1", 180.0], ["t2", 90.0], ["t3", 0.0]]:
 			hold.rotation_degrees.y = v[1]; cam.position = Vector3(0, tall * 0.55, tall * 5.6); cam.look_at(Vector3(0, tall * 0.5, 0))
 			await _save("%s-%s" % [key, v[0]])
+	if "trace" in what: # the same scale and framing as the designer's two close-ups of Anka
+		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; sun.rotation_degrees = Vector3(-40, -26, 0); view.size = Vector2i(1344, 756); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 756.0 / 1780.0 * 0.985
+		hold.rotation_degrees.y = 180.0; cam.position = Vector3(0.0011, 1.692 + 185.0 / 1780.0 * 0.985, 6); cam.rotation = Vector3.ZERO; await _save("%s-tf" % key)
+		cam.size = 756.0 / 1740.0 * 0.985; hold.rotation_degrees.y = 90.0; cam.position = Vector3(-0.034 - 18.0 / 1740.0 * 0.985, 1.692 + 169.0 / 1740.0 * 0.985, 6); await _save("%s-ts" % key)
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	if "face" in what:
 		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74
 		view.size = Vector2i(800, 800); cam.fov = 14

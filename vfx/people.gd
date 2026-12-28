@@ -8,8 +8,10 @@ const Stage := preload("res://vfx/stage.gd")
 const Husk := preload("res://vfx/husk.gd")
 const Act := preload("res://abilities/kit.gd")
 const Player := preload("res://player/player.gd")
+const Anka := preload("res://abilities/anka_state.gd")
+const HEAVY := ["anka"] # their steps and landings are felt
 
-const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA, "korda": Ink.KORDA}
+const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA, "korda": Ink.KORDA, "anka": Ink.ANKA}
 const BLOW := 0.13 # seconds the torn patches of a blow stay on them
 
 var view: Node3D # abilities/things_view.gd
@@ -75,9 +77,11 @@ func _one(p: Player, was: Dictionary, act: int, alive: bool, dt: float) -> void:
 	if was.alive and not alive:
 		_die(p, chest, side)
 	elif alive and not was.alive:
-		Vfx.play("spawn", at, {"side": side, "own": p.is_local})
+		if not was.get("rising", false): # Anka gets up by herself, see vfx/show_anka.gd
+			Vfx.play("spawn", at, {"side": side, "own": p.is_local})
 		was.step = at
 	if not alive:
+		was.rising = _rises(p)
 		_paint(p, was, 0.0, 0.0, side)
 		was.last = at
 		was.air = false
@@ -108,6 +112,11 @@ func _one(p: Player, was: Dictionary, act: int, alive: bool, dt: float) -> void:
 	_feet(p, was, at, dt)
 	_afflicted(p, act, was, at, side)
 	_water(p, was, at)
+
+
+## Dead, and about to stand up again by her own ultimate.
+static func _rises(p: Player) -> bool:
+	return p.hero.key == "anka" and (p.kit.shown() if p.is_local else p.track.shown) & Anka.SHOWN_RISING != 0
 
 
 ## Whose light or shadow they stand in, for the colour of their healing.
@@ -209,14 +218,14 @@ func _feet(p: Player, was: Dictionary, at: Vector3, dt: float) -> void:
 			if run.length() > 2.3:
 				was.foot = at
 				if run.length() < 4.0 and moved.length() / dt > 4.0 and at.distance_to(Vfx.stage.eye()) < 30.0:
-					Vfx.play("step", at, {"way": run.normalized()})
+					Vfx.play("step", at, {"way": run.normalized(), "heavy": p.hero.key in HEAVY})
 		return
 	was.fall = minf(was.fall, up)
 	if up < 0.8 and _on_floor(at):
 		was.air = false
 		was.foot = at
 		if not in_water(Vector3(at.x, minf(at.y, 0.0) if at.y < 0.6 else at.y, at.z)):
-			Vfx.play("land", at, {"size": clampf((-was.fall - 3.0) / 9.0, 0.1, 1.0), "own": p.is_local})
+			Vfx.play("land", at, {"size": clampf((-was.fall - 3.0) / 9.0 + (0.35 if p.hero.key in HEAVY else 0.0), 0.1, 1.0), "own": p.is_local})
 
 
 func _on_floor(at: Vector3) -> bool:

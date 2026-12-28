@@ -1,14 +1,14 @@
 extends "res://tests/main/shots.gd"
 ## A picture of every step of a match's loop, the choosing with one to five people in your crew.
 ##   tools/window_m.sh 100 <log> res://tests/main/flow_shots.tscn -- --height=1080
-## Saved to screens/flow/.
+## Saved to screens/flow/. With --map=hill only the choosing and the HUD there, to screens/flow_hill/.
 
 var rules: RoundRules
 var mates: Array[int] = [] # made-up people in your crew
 
 
 func _run() -> void:
-	folder = "res://screens/flow/"
+	folder = "res://screens/flow/" if where == "city" else "res://screens/flow_%s/" % where
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	await _wait(1.0)
 	main.ui.play(8725)
@@ -36,11 +36,11 @@ func _run() -> void:
 	await _wait(0.6)
 	await _save("03_route_0")
 	for i in 4:
-		rules.cast_vote(mates[i], me.crew, [1, 0, 1, 2][i])
+		rules.cast_vote(mates[i], me.crew, [1, 0, 1, 2][i] % MapData.route_count())
 		rules.time_left = 25.0
 		await _wait(0.4)
 		await _save("03_route_%d" % (i + 1))
-	var mouse := main.ui._routes.plate(2).get_center() as Vector2
+	var mouse := main.ui._routes.plate(MapData.route_count() - 1).get_center() as Vector2
 	_point(main.ui._routes._page.get_global_transform() * mouse)
 	await _wait(0.3)
 	await _save("03_route_hover")
@@ -55,9 +55,17 @@ func _run() -> void:
 	await _save("05_route_5")
 	main.ui._reopened = "hero"
 	await _wait(0.4)
-	await _save("05_hero_reopened")
+	await _save("05_loadout")
+	main.ui.shop.open("cards")
+	await _wait(0.4)
+	await _save("05_loadout_cards")
+	main.ui.shop.close()
 	main.ui._reopened = ""
 
+	if where != "city":
+		await _hill(me)
+		get_tree().quit()
+		return
 	# the crew in the base, in their heroes
 	var spots := [Vector3(-77.6, 0, -8.4), Vector3(-77.4, 0, -4.2), Vector3(-77.8, 0, -2.0), Vector3(-78.6, 0, -6.8)]
 	var mine := Session.players.values().filter(func(p: Player) -> bool: return p.crew == me.crew and p != me)
@@ -200,3 +208,19 @@ func _numbers(seed_: int) -> void:
 		main.game.flow.numbers[p.id] = {"assists": dice.randi_range(0, 12),
 				"damage": dice.randf_range(900, 24000), "taken": dice.randf_range(2000, 21000), "healed": dice.randf_range(4000, 17000) if heals else 0.0,
 				"shielded": dice.randf_range(0, 5000) if dice.randf() < 0.3 else 0.0, "cart": dice.randf_range(5, 240)}
+
+
+## The HUD on a terrain map: the picture as the small map, on the way with the cart and with the scores.
+func _hill(me: Player) -> void:
+	rules.debug_skip_vote()
+	await _wait(3.0)
+	await _save("20_play")
+	rules.debug_set_cart(me.crew, 0.4)
+	await _wait(1.0)
+	await _save("21_haul")
+	rules.debug_set_cart(1 - me.crew, 0.4)
+	await _wait(1.0)
+	await _save("22_chase")
+	rules._end_round(1 - me.crew, Tuning.POINTS_DELIVERED, "delivered")
+	await _wait(0.8)
+	await _save("23_result")

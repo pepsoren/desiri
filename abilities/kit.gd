@@ -322,7 +322,7 @@ func _busy(slot: int) -> bool:
 func break_off(dead: bool) -> void:
 	for slot: int in hero.used:
 		var a: Ability = hero.abilities[slot]
-		if phase[slot] == Phase.WINDUP and left[slot] > a.no_return and (dead or not _weapon(slot)):
+		if phase[slot] == Phase.WINDUP and left[slot] > a.no_return and (dead or a.breaks or not _weapon(slot)):
 			phase[slot] = Phase.READY
 			left[slot] = 0
 			if not _weapon(slot): # a stopped ability waits its time like a used one
@@ -473,6 +473,14 @@ func hidden_beyond() -> float:
 		if far > 0.0 and (out == 0.0 or far < out):
 			out = far
 	return out
+
+
+## Dead, but getting up by themselves, see Ability.rises().
+func rises() -> bool:
+	for slot: int in hero.used:
+		if hero.abilities[slot].rises(self):
+			return true
+	return false
 
 
 ## `bits` as in shown(): whether someone who shows them walks without a sound.

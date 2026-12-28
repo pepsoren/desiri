@@ -223,7 +223,41 @@ static func score(on: CanvasItem, box: Rect2, mine: bool, value: int) -> void:
 	plain(on, Vector2(box.get_center().x, box.position.y + box.size.y * (0.79 if mine else 0.62)), str(value), roundi(box.size.y * 0.62), TEAL, 0, "black")
 
 
+## Cuts `what` down until it is no wider than `room`, which only the longest names need.
+static func cut(what: String, size: int, room: float, kind := "text") -> String:
+	if width(what, size, kind) <= room:
+		return what
+	while what.length() > 1 and width(what + "..", size, kind) > room:
+		what = what.left(-1)
+	return what.strip_edges() + ".."
+
+
+## Smaller first, down to `least`, then cut: [words, size].
+static func fit(what: String, size: int, room: float, kind := "text", least := 18) -> Array:
+	while size > least and width(what, size, kind) > room:
+		size -= 1
+	return [cut(what, size, room, kind), size]
+
+
+## A number with its thousands apart.
+static func thousands(value: int) -> String:
+	return "%d %03d" % [value / 1000, value % 1000] if value >= 1000 else str(value)
+
+
 # ---- controls
+
+## The point down of everything that opens a list.
+static func arrow() -> Texture2D:
+	if not _cache.has("arrow"):
+		var image := Image.create(20, 13, false, Image.FORMAT_RGBA8)
+		for y in 13:
+			for x in 20:
+				var inside := 10.0 * (1.0 - y / 13.0) - absf(x + 0.5 - 10.0)
+				image.set_pixel(x, y, Color(1, 1, 1, clampf(inside + 0.5, 0.0, 1.0)))
+		_cache.arrow = ImageTexture.create_from_image(image)
+	return _cache.arrow
+
+
 
 static func box(color: Color, pad := 10) -> StyleBoxFlat:
 	var out := StyleBoxFlat.new()
@@ -249,6 +283,11 @@ static func theme() -> Theme:
 	for type: String in ["Button", "OptionButton"]:
 		for color: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			t.set_color(color, type, BONE)
+	t.set_icon("arrow", "OptionButton", arrow())
+	t.set_constant("arrow_margin", "OptionButton", 16)
+	t.set_constant("modulate_arrow", "OptionButton", 1)
+	t.set_constant("h_separation", "OptionButton", 14)
+	t.set_constant("h_separation", "PopupMenu", 14)
 	var line := box(Color(0, 0, 0, 0), 2)
 	line.border_width_bottom = 5
 	line.border_color = BONE

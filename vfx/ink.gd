@@ -22,6 +22,10 @@ const SELLA_PALE := Color("f6d3d8")
 const SELLA_BONE := Color("ece7de")
 const KORDA := Color("ff2fb0") # thin lines only: never soft, never round
 const KORDA_TAPE := Color("1e1512") # glossy brown-black tape, flat strips
+const ANKA := Color("7ff0c4") # thin light in cracks and arcs, always near iron: never a glow, never round
+const ANKA_IRON := Color("4b5257") # the scrap: dark plates, bolts and bent bars
+const ANKA_DARK := Color("262b2f") # the stroke of her hammer
+const ANKA_STONE := Color("8f9290") # her left arm, and the dust off it
 
 const DUST := Color("7d847b")
 const STONE := Color("938c80")

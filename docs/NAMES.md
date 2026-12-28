@@ -58,3 +58,14 @@ After the rules above:
 | Karyum | KAR-yoom | carry home | the haul (suggested) |
 | Undara | un-DAH-ra | undertow | the drowned lands (suggested) |
 | Lasla | LAHS-lah | last light | old tech that still glows (suggested) |
+
+# Colony names (the designer, 2026-12-28)
+He named the first two himself, and this is the way to do it: take the plain thing people called the place every day ("the area",
+"the ridge") and let it drift, "the" included. No label for what the colony does.
+
+| Now | Said | Then |
+|---|---|---|
+| **Theria** | THEH-ree-ah | the area |
+| **Derij** | DEH-rij | the ridge |
+| **Amon** | (after its founder) | the man who made a breakthrough in mechanics |
+| **Unowen** | | unknown (a colony nobody knows yet; also the far-gone mutants) |

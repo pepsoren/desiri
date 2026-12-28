@@ -7,6 +7,8 @@ const Items := preload("res://abilities/items.gd")
 const Player := preload("res://player/player.gd")
 const Binds := preload("res://player/binds.gd")
 
+const WIDE := 970.0 ## How far from the left edge what hud() draws beside the health reaches, with some air.
+
 
 ## A key drawn as a key, `at` its top left. Returns how wide it is.
 static func key(on: CanvasItem, at: Vector2, name: String, size := 36.0, ground := Look.BONE, ink := Look.TEAL) -> float:
@@ -37,12 +39,12 @@ static func row(on: CanvasItem, at: Vector2, items: PackedByteArray, size: float
 		slot(on, at + Vector2(i * (size + gap), 0), items[i], size, ink, ground, empty)
 
 
-## Beside the health: what you own, and what you have to spend.
-static func hud(on: Control, game: Node, me: Player) -> void:
+## Beside the health: what you own, and what you have to spend. `over`: above it, where there is no room beside it.
+static func hud(on: Control, game: Node, me: Player, over := false) -> void:
 	var mine: Array = game.shop.of(me.id)
 	if mine.is_empty():
 		return
-	var at := Vector2(640, on.size.y - 90)
+	var at := Vector2(48, on.size.y - 256) if over else Vector2(640, on.size.y - 90)
 	row(on, at, mine[1], 44, 6, Look.BONE, Look.PANEL)
 	Look.icon(on, "scrap", at + Vector2(14, -27), 28, Look.BONE)
 	var wide := Look.num(on, at + Vector2(36, -16), str(mine[0]), 32, Look.BONE, -1)

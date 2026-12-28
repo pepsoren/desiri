@@ -14,6 +14,7 @@ const Rules := preload("res://sim/shop_rules.gd")
 const Heroes := preload("res://main/heroes_link.gd")
 const Player := preload("res://player/player.gd")
 const Binds := preload("res://player/binds.gd")
+const PresetList := preload("res://ui/preset_list.gd")
 
 const COLUMN := 446.0
 const WIDE := 422.0
@@ -38,6 +39,7 @@ var cards: Array[Button] = []
 var tabs := {} ## "shop" and "cards" -> Button
 var undo_button: Button
 var reset_button: Button
+var preset_list := PresetList.new() ## Which of your presets, on the cards tab.
 var close_button: Button
 
 var _page := Control.new() # 1920x1080, centred
@@ -82,6 +84,9 @@ func _ready() -> void:
 	undo_button.pressed.connect(undo)
 	reset_button = _button(Rect2(LEFT - 10, 926, 180, 84))
 	reset_button.pressed.connect(reset_cards)
+	preset_list.position = Vector2(LEFT + 210, 938)
+	preset_list.size = Vector2(340, 60)
+	_page.add_child(preset_list)
 	close_button = _button(Rect2(1600, 926, 250, 84))
 	close_button.pressed.connect(close)
 	_face.size = _page.size
@@ -110,10 +115,10 @@ func _notification(what: int) -> void:
 
 # ---- open and shut
 
-## Whether cards can be changed now: until the round starts, and for someone choosing late.
+## Whether cards can be changed now: until a match's doors first open, and for someone still choosing late.
 func cards_open() -> bool:
 	return Session.local != null and not game.state.is_empty() \
-			and (game.state.phase == RoundRules.Phase.VOTE or game.picks.late_left() > 0.0)
+			and (game.state.phase == RoundRules.Phase.VOTE and game.state.round == 1 or game.picks.late_left() > 0.0)
 
 
 func open(at := "shop") -> void:
@@ -173,6 +178,10 @@ func mind(free: bool) -> void:
 	tabs.shop.position.x = LEFT - 10 + (Look.wall_width("cards", 52) + 60 if cards_open() else 0.0)
 	undo_button.visible = tab == "shop" and mine and game.shop.of(Session.local.id)[3]
 	reset_button.visible = tab == "cards" and _points() != Cards.ready_made(_hero())
+	preset_list.shop = game.shop
+	preset_list.visible = tab == "cards"
+	if tab == "cards":
+		preset_list.show_hero(_hero())
 	queue_redraw()
 	_face.queue_redraw()
 

@@ -71,14 +71,19 @@ func _step_out(slot: int, phase: int, t: float, dt: float) -> void:
 	var boring: bool = player.alive and slot == Kit.ULTIMATE and phase in [Ability.Phase.WINDUP, Ability.Phase.ACTIVE]
 	var was: bool = player.outside
 	player.outside = _shoulder.step(player, boring, dt)
+	_body.own.lower(boring and player.outside) # her rifle leaves her view downwards, and comes up in it again
 	if player.outside:
 		if not was:
 			_whole.wake()
 		_whole.show_act(slot, phase, t, dt)
-		_whole.figure.visible = _whole.figure.visible and player.camera.position.length() > 0.75 # not from inside her head
-		_body.figure.hide()
+		var clear: bool = player.camera.position.length() > 0.75 # not from inside her head
+		_whole.figure.visible = _whole.figure.visible and clear
+		if clear:
+			_body.figure.hide()
+		_body.figure.transform = player.camera.transform * (_body.figure.hands.base as Transform3D) # her arms stay with the eye until they are out of the picture
 	elif was:
 		_whole.figure.hide()
+		_body.figure.transform = _body.figure.hands.base
 
 
 ## Where a shot leaves the barrel that is seen.

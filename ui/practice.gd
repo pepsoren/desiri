@@ -6,9 +6,10 @@ const Look := preload("res://ui/look.gd")
 const Binds := preload("res://player/binds.gd")
 const Heroes := preload("res://main/heroes_link.gd")
 const WallButton := preload("res://ui/wall_button.gd")
+const PresetList := preload("res://ui/preset_list.gd")
 
-const BOX := Rect2(100, 150, 460, 700)
-const SWITCHES := [["no_waits", "no waits"], ["dummies_shoot", "dummies shoot"], ["cart_moves", "cart moves"]]
+const BOX := Rect2(100, 150, 460, 770)
+const SWITCHES := [["no_waits", "No waits"], ["dummies_shoot", "Dummies shoot"], ["cart_moves", "Cart moves"]]
 const HEAL := Color("7dffa6") ## Healing's green, as on the screen's edge when a lamp sees you.
 
 signal leave_pressed
@@ -17,6 +18,7 @@ var game: Node
 var settings: RefCounted ## The player's, for the size of the HUD.
 var open := false: set = set_open
 var hero_list := OptionButton.new()
+var preset_list := PresetList.new() ## The hero's card presets: any of them at any time.
 var switches := {} # name -> Button
 
 var _page := Control.new()
@@ -39,7 +41,14 @@ func _ready() -> void:
 		if game.practice:
 			game.practice.set_hero(Heroes.list()[i].key))
 	_page.add_child(hero_list)
-	var y := BOX.position.y + 186.0
+	preset_list.shop = game.shop
+	preset_list.position = BOX.position + Vector2(32, 180)
+	preset_list.size = Vector2(BOX.size.x - 64, 60)
+	preset_list.item_selected.connect(func(_i: int) -> void:
+		if game.practice:
+			game.practice.wear())
+	_page.add_child(preset_list)
+	var y := BOX.position.y + 256.0
 	for s: Array in SWITCHES:
 		var b := _row(s[1], y)
 		b.draw.connect(_draw_switch.bind(b, s[0]))
@@ -47,10 +56,10 @@ func _ready() -> void:
 		switches[s[0]] = b
 		y += 74.0
 	y += 12.0
-	_row("ultimate ready", y).pressed.connect(func() -> void:
+	_row("Ultimate ready", y).pressed.connect(func() -> void:
 		if game.practice:
 			game.practice.fill_ultimate())
-	_row("reset", y + 74.0).pressed.connect(func() -> void:
+	_row("Reset", y + 74.0).pressed.connect(func() -> void:
 		if game.practice:
 			game.practice.reset_all())
 	var leave := WallButton.new("leave", 48, "word")
@@ -75,6 +84,7 @@ func set_open(yes: bool) -> void:
 	_page.visible = open
 	if not open:
 		hero_list.get_popup().hide()
+		preset_list.get_popup().hide()
 	refresh()
 
 
@@ -87,6 +97,7 @@ func refresh() -> void:
 		for i in Heroes.list().size():
 			if Heroes.list()[i].key == Session.local.hero.key:
 				hero_list.select(i)
+		preset_list.show_hero(Session.local.hero.key)
 	for b: Button in switches.values():
 		b.queue_redraw()
 
@@ -133,7 +144,7 @@ func _draw() -> void:
 		var wide := maxf(34.0, Look.width(key, 20) + 18.0) * k
 		draw_rect(Rect2(32, 28, wide, 34 * k), Color(Look.TEAL, 0.8))
 		Look.plain(self, Vector2(32 + wide / 2, 28 + 24 * k), key, roundi(20 * k), Look.BONE, 0)
-		Look.text(self, Vector2(32 + wide + 12, 28 + 25 * k), "panel", roundi(22 * k), Look.DIM, -1)
+		Look.text(self, Vector2(32 + wide + 12, 28 + 25 * k), "Panel", roundi(22 * k), Look.BONE, -1)
 	# what the last burst did
 	var y := 76.0 * k
 	for row: Array in [[practice.dealt, Look.BONE], [practice.healed, HEAL]]:

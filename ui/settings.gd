@@ -46,7 +46,7 @@ var path := "user://settings.cfg" ## Tests point this somewhere else.
 var keep := true ## False for scripted runs: nothing is read or written.
 
 var name := "Player"
-var address := "127.0.0.1"
+var address := "" ## The last one joined.
 # controls
 var sensitivity := 1.0
 var aim_sensitivity := 1.0 ## Times the above, while an aimed ability is held.

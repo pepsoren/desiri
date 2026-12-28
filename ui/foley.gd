@@ -6,11 +6,13 @@ const Sound := preload("res://ui/sound.gd")
 const Player := preload("res://player/player.gd")
 const Gun := preload("res://player/gun.gd")
 const Seed := preload("res://abilities/sella_seed.gd")
+const Kit := preload("res://abilities/kit.gd")
+const Ability := preload("res://abilities/ability.gd")
 
 const SAMPLE := 1.0 / 30.0 # seconds between looks at everyone
 ## Metres between two sounds of someone's feet. One a stride, not one a foot: each hero then has their own
 ## pace (motion/styles.gd: fast), and ten people running are no longer a rattle.
-const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6, "azza": 2.9, "sella": 2.6, "korda": 3.2}
+const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6, "azza": 2.9, "sella": 2.6, "korda": 3.2, "anka": 3.4}
 const STRIDE := 3.2
 const HEARD_WITHIN := 22.0
 const OWN_DB := -22.0 # felt more than heard
@@ -96,7 +98,9 @@ func _footsteps(dt: float) -> void:
 			var stride: float = STRIDES.get(p.hero.key, STRIDE)
 			if along / dt > 2.0:
 				f.walked += along
-				if f.walked >= stride:
+				if f.walked >= stride and _charges(p):
+					f.walked = 0.0
+				elif f.walked >= stride:
 					f.walked = fmod(f.walked, stride) + randf_range(-0.06, 0.06) * stride
 					_step(p, "step_" + _surface(at), at)
 			else:
@@ -112,6 +116,11 @@ func _footsteps(dt: float) -> void:
 					_step(p, "step_" + _surface(at), at)
 			f.air += dt
 		f.grounded = grounded
+
+
+## Anka's charge is one sound, with her feet in it (ui/ears_anka.gd).
+static func _charges(p: Player) -> bool:
+	return p.hero.key == "anka" and (p.kit.act() if p.is_local else p.track.act) & Kit.ACT_WHAT == (Kit.ONE + 1 | Ability.Phase.ACTIVE << 3)
 
 
 ## Up, but not by their own legs: thrown off a mushroom, or a Sella under her seed head.
@@ -134,7 +143,7 @@ func _surface(at: Vector3) -> String:
 func _step(p: Player, what: String, at: Vector3) -> void:
 	if what == "jump" and p.hero.key == "azza": # her cape goes up with her
 		_step(p, "cape", at)
-	elif what == "jump" and p.hero.key in ["sella", "korda"]: # so does a coat
+	elif what == "jump" and p.hero.key in ["sella", "korda", "anka"]: # so does a coat, or armour
 		_step(p, "coat", at)
 	if what == "cape":
 		what = "azza_cape"

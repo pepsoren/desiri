@@ -41,6 +41,7 @@ var holds := {} ## how a weapon is held: "ready", "carry"
 var elbows := [Vector3(1.0, -0.35, 0.45), Vector3(-1.0, -0.35, 0.45)]
 var grips := [null, null] ## how a hand is turned instead of by its curve, see turns.gd
 var hang: Callable ## func(mover): the hero's own way to set the arms before the hands are moved
+var carry: Callable ## func(mover, pitch): the hero's own way to move both arms, once the body stands and the shoulders are where they are
 var world := Transform3D()
 
 var _arms: Array = []
@@ -52,6 +53,9 @@ var _joints := PackedInt32Array()
 var _off := PackedVector3Array() # what is left of the pose before, see ease_in()
 var _last := PackedVector3Array()
 var _easing := 0.0
+var _lowered := 0.0 # metres the body has come down to its feet
+var _dt := 0.0
+var afloat := 0.0 ## how much of being in the air is still in the arms, 0 to 1
 var _ease_time := 0.15
 var _was := Vector3.INF
 var _was_v := Vector3.ZERO
@@ -71,6 +75,9 @@ var _servo_wait := 0.0
 var _servo_spring := Springs.Spring.new(4.5, 0.4)
 var _cart_was: Variant = null
 var _ray := PhysicsRayQueryParameters3D.new()
+var _waking := 0.0 # seconds left of getting up, see wake()
+var _wake_time := 0.4
+var _woken := {}
 var _fall := {} # dying: {from turns, from place, t}
 
 
@@ -175,6 +182,8 @@ func reset() -> void:
 	_lean.stop()
 	_sit.stop()
 	air = 0.0
+	afloat = 0.0
+	_lowered = 0.0
 	_easing = 0.0
 
 
@@ -189,6 +198,7 @@ func step(pitch: float, dt: float) -> bool:
 	_wait = 0.0
 	if dt <= 0.0:
 		return false
+	_dt = dt
 	clock += dt
 	world = figure.global_transform
 	var here := _floor_space(dt)
@@ -213,6 +223,8 @@ func step(pitch: float, dt: float) -> bool:
 	_pose_body(pitch, yaw, change, dt)
 	_pose_legs(here)
 	_pose_arms(pitch, dt)
+	if _waking > 0.0:
+		_wake_on(dt)
 	if style.has("skirt"):
 		_skirt(false)
 	links.step(rig, world, dt)
@@ -390,7 +402,8 @@ func _pose_body(pitch: float, yaw: float, change: Vector3, dt: float) -> void:
 	var hurt := _jolt.step(Vector3.ZERO, dt)
 	var breath: Array = style.breath
 	var lung: float = sin(clock * TAU * breath[0]) * breath[1] * (1.0 - g * 0.6)
-	var float_ := clampf(air * 3.0, 0.0, 1.0)
+	afloat = maxf(clampf(air * 3.0, 0.0, 1.0), afloat * exp(-13.0 * dt)) # arms come down after a landing, not with it
+	var float_ := afloat
 	var wob := Vector3(sin(clock * 5.1) * 0.16 - 0.34, sin(clock * 3.7) * 0.22, sin(clock * 4.4) * 0.26) * daze
 	var fight := Vector3(sin(clock * 8.0) * 0.12 - 0.20, sin(clock * 5.5) * 0.46, sin(clock * 6.7) * 0.20) * stuck
 	_unsteady = Vector3(-0.42 * daze, 0, 0) + (wob + fight) * 0.55
@@ -483,8 +496,9 @@ func _pose_legs(here: Transform3D) -> void:
 			var out := Vector2(goal.x - hip.x, goal.z - hip.z).length()
 			var most: float = f.long * 0.997
 			lower = maxf(lower, hip.y - goal.y - sqrt(maxf(0.0, most * most - out * out)))
-	if lower > 0.0: # both feet on the floor: the body comes down to them
-		rig.shift.y -= minf(lower, 0.22)
+	_lowered = lerpf(_lowered, minf(lower, 0.22), 1.0 - exp(-20.0 * _dt)) # not all at once: a foot just leaving the floor would jerk the body down
+	if _lowered > 0.0005: # both feet on the floor: the body comes down to them
+		rig.shift.y -= _lowered
 		rig.run()
 		if style.has("spring_y"):
 			rig.below(1)
@@ -500,6 +514,9 @@ func _pose_legs(here: Transform3D) -> void:
 func _pose_arms(pitch: float, dt: float) -> void:
 	if not holds.is_empty():
 		_hold_weapon(pitch, dt)
+		return
+	if carry.is_valid():
+		carry.call(self, pitch)
 		return
 	var from := rig.at[3]
 	var turn := Quaternion(Vector3.RIGHT, pitch * 0.75)
@@ -581,6 +598,30 @@ func die(way: Dictionary) -> void:
 		var p := rig.up[b]
 		_fall.from.append(rig.turn[b] if b == 0 or b in rig.loose else (rig.bent[p].inverse() * rig.bent[b]).normalized())
 	_fall.from[0] = rig.bent[0]
+
+
+## On their feet again after a fall: from how they lie or kneel now, over `seconds`.
+func wake(seconds: float) -> void:
+	_woken = {"shift": rig.shift, "turns": []}
+	for b in rig.count:
+		var p := rig.up[b]
+		_woken.turns.append(rig.turn[b] if b == 0 or b in rig.loose else (rig.bent[p].inverse() * rig.bent[b]).normalized())
+	reset()
+	_waking = seconds
+	_wake_time = seconds
+
+
+func _wake_on(dt: float) -> void:
+	_waking = maxf(0.0, _waking - dt)
+	var k := smoothstep(0.0, 1.0, _waking / _wake_time)
+	var turns: Array[Quaternion] = []
+	for b in rig.count:
+		var p := rig.up[b]
+		turns.append(rig.turn[b] if b == 0 or b in rig.loose else (rig.bent[p].inverse() * rig.bent[b]).normalized())
+	for b in rig.count:
+		rig.turn[b] = turns[b].slerp(_woken.turns[b], k)
+	rig.shift = rig.shift.lerp(_woken.shift, k)
+	rig.run()
 
 
 func is_dying() -> bool:

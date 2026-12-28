@@ -29,7 +29,7 @@ var sound: Sound
 
 var _done := {} # Thing -> {name: true} already heard
 var _flying := {} # Shot -> {met: whether it was heard to stop, passed: whether it was heard to go by}
-var _going := {} # Thing or Shot -> its loop: {voice, on, db, pitch, seen}
+var _going := {} # Thing or Shot, or [Thing] for what is heard only within it -> its loop: {voice, on, db, pitch, from, wanted}
 var _in_frost := {} # frost -> {player id: true}
 
 
@@ -186,6 +186,12 @@ func _hear_pass(s: RefCounted, ability: RefCounted) -> void:
 
 ## What lies on the ground or flies home and goes on sounding: heard from the part of it that is nearest to you.
 func _hear_field(t: Things.Thing, at: float) -> void:
+	var within: Array = t.ability.thing_within(t, at, Session.local.view.global_position)
+	if within and Sound.List.LOOPS.has(within[0]):
+		if not _going.has([t]):
+			_going[[t]] = {voice = sound.looper(self, within[0]), on = 0.0, db = 0.0, pitch = 1.0}
+		_going[[t]].from = maxf(0.0, within[1])
+		_going[[t]].wanted = true
 	var goes: Array = t.ability.thing_loop(t, at)
 	if not goes:
 		return
@@ -194,6 +200,8 @@ func _hear_field(t: Things.Thing, at: float) -> void:
 		var to: Vector3 = Session.local.view.global_position - from
 		from += Vector3(to.x, 0, to.z).limit_length(goes[1]) + Vector3(0, 0.4, 0)
 	_keep(t, goes[0], from, t.owner)
+	if goes.size() > 3 and _going.has(t):
+		_going[t].from = maxf(0.0, goes[3])
 
 
 ## Somebody of the other crew sets foot in the frost.
@@ -220,7 +228,7 @@ func _keep(key: Object, name: String, at: Vector3, who: int, pitch := 1.0) -> vo
 		sound.unknown[name] = true
 		return
 	if not _going.has(key):
-		_going[key] = {voice = sound.looper(self, name, LOOPS[name]), on = 0.0}
+		_going[key] = {voice = sound.looper(self, name, LOOPS[name]), on = 0.0, from = -1.0}
 	var l: Dictionary = _going[key]
 	var p: Player = Session.by_slot(who)
 	var mate: bool = p != null and p.crew == Session.local.crew
@@ -232,7 +240,7 @@ func _keep(key: Object, name: String, at: Vector3, who: int, pitch := 1.0) -> vo
 
 
 func _hear_going(dt: float) -> void:
-	for key: Object in _going.keys():
+	for key: Variant in _going.keys():
 		var l: Dictionary = _going[key]
 		l.on = move_toward(l.on, 1.0 if l.wanted else 0.0, dt / (0.1 if l.wanted else 0.15))
 		if not l.wanted and l.on <= 0.0:
@@ -240,7 +248,7 @@ func _hear_going(dt: float) -> void:
 			_going.erase(key)
 			continue
 		l.wanted = false
-		sound.run(l.voice, l.on, l.db, l.pitch)
+		sound.run(l.voice, l.on, l.db, l.pitch, l.from)
 
 
 func _on_told(kind: String, data: Array) -> void:

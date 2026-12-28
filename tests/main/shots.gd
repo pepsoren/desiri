@@ -33,6 +33,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--height="):
 			height = int(a.get_slice("=", 1))
+		elif a.begins_with("--map="):
+			where = a.get_slice("=", 1)
 	folder = "res://screens/%d/" % height
 	# Drawn off screen at exactly this size, laid out as the game lays out a screen of this shape.
 	# The window manager picks the window's own size, so the window cannot be trusted for this.

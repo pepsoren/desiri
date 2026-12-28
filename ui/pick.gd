@@ -19,7 +19,7 @@ const Kit := preload("res://abilities/kit.gd")
 var game: Node
 var looking := -1 ## The hero you are looking at.
 var late := false ## Choosing after the vote.
-var changing := false ## The vote is on: a locked hero can still be traded for another.
+var loadout := false ## The first vote is on: locked, you can still come back here for your cards.
 var has_route := false ## The route tab is offered: you have been there.
 var role := "" ## The filter, "" for all.
 var doors := {} ## hero index -> Button
@@ -57,8 +57,8 @@ func _ready() -> void:
 	route_tab.pressed.connect(func() -> void: route_wanted.emit())
 	abilities_button = _clear_button(Rect2(80, 900, 660, 160))
 	abilities_button.pressed.connect(func() -> void: abilities_wanted.emit())
-	card_slot.position = Vector2(1440, 904)
-	card_slot.size = Vector2(432, 148)
+	card_slot.position = Vector2(1408, 900)
+	card_slot.size = Vector2(432, 136)
 	card_slot.mouse_filter = MOUSE_FILTER_IGNORE
 	_page.add_child(card_slot)
 	role_button = _clear_button(Rect2(1560, 40, 290, 68))
@@ -116,7 +116,7 @@ func _process(_dt: float) -> void:
 	if not visible:
 		looking = -1 # next time it opens on the hero you have
 		return
-	if picks.locked(me.id) and not changing or looking < 0:
+	if picks.locked(me.id) or looking < 0:
 		looking = picks.hero_of(me.id)
 	_lay_out()
 	route_tab.visible = has_route and not late
@@ -124,8 +124,9 @@ func _process(_dt: float) -> void:
 	var taken: bool = held != 0 and held != me.id and not game.roster.get(held, {}).get("bot", false)
 	var yours: bool = picks.locked(me.id) and looking == picks.hero_of(me.id)
 	# Yours already, and reopened: the button takes you back.
-	lock.disabled = looking < 0 or yours and not changing or picks.locked(me.id) and not changing or taken
-	var word := "back" if yours and changing else "locked" if picks.locked(me.id) and not changing else "lock"
+	var shut: bool = picks.locked(me.id) and not loadout
+	lock.disabled = looking < 0 or shut or taken
+	var word := "back" if yours and loadout else "locked" if picks.locked(me.id) else "lock"
 	if lock.word != word:
 		lock.word = word
 	queue_redraw()
@@ -148,8 +149,11 @@ func _lay_out() -> void:
 		var index: int = want[n]
 		var box: Rect2
 		if _many:
-			var row_top := 150.0 if want.size() > 10 else 333.0
-			box = Rect2(80 + n % 10 * 177, row_top + n / 10 * 366, 160, 310)
+			var a_row := ceili(want.size() / 2.0) # as many in the one row as in the other, both in the middle
+			var here := a_row if n < a_row else want.size() - a_row
+			var wide := minf(230.0, floorf((1780.0 - 17.0 * (a_row - 1)) / a_row))
+			var x0 := (1920.0 - (here * (wide + 17.0) - 17.0)) / 2.0
+			box = Rect2(x0 + n % a_row * (wide + 17.0), 150.0 + n / a_row * 366, wide, 310)
 		else: # one row, narrower from the sixth hero on, up to eight
 			var wide := minf(332.0, floorf((1780.0 - 25.0 * (want.size() - 1)) / want.size()))
 			var x0 := (1920.0 - (want.size() * (wide + 25.0) - 25.0)) / 2.0
@@ -163,11 +167,10 @@ func _lay_out() -> void:
 ## Click a door.
 func look(index: int) -> void:
 	var me: Player = Session.local
-	if not me or game.picks.locked(me.id) and not changing:
+	if not me or game.picks.locked(me.id):
 		return
 	looking = index
-	if not game.picks.locked(me.id): # locked already: only looking, until you lock the other
-		hero_chosen.emit(index)
+	hero_chosen.emit(index)
 
 
 func _draw() -> void:
@@ -180,7 +183,7 @@ func _draw_face() -> void:
 	var state: Dictionary = game.state
 	if not me or state.is_empty():
 		return
-	Look.wall(_face, Vector2(80, 46), "hero", 52)
+	Look.wall(_face, Vector2(80, 46), "loadout" if loadout else "hero", 52)
 	var left: float = game.picks.late_left() if late else state.time_left
 	Look.plain(_face, Vector2(960, 102), str(ceili(left)), 96, Look.BONE, 0, "black")
 	var filter: String = "All roles" if role == "" else Heroes.ROLES[role]
@@ -218,7 +221,7 @@ func _draw_door(me: Player, index: int, box: Rect2) -> void:
 	if hero.art:
 		var zoom := 1.0 if hero.focus.z >= 1.0 else 1.05 if _many else 1.08
 		Look.portrait(_face, hero, box, zoom)
-		if other != 0:
+		if other != 0 or game.picks.locked(me.id) and not mine:
 			_face.draw_colored_polygon(Look.arch(box), Color(0.031, 0.086, 0.102, 0.52))
 	else:
 		_face.draw_colored_polygon(Look.arch(box), Color("0a1a1e"))
@@ -236,7 +239,7 @@ func _draw_door(me: Player, index: int, box: Rect2) -> void:
 	elif mates[1]:
 		who = mates[1][0]
 		_dashes(Look.arch(box, -3))
-	if not mine and doors[index].is_hovered() and (changing or late and not game.picks.locked(me.id)):
+	if not mine and doors[index].is_hovered() and not game.picks.locked(me.id):
 		Look.outline(_face, Look.arch(box, -5), Color(Look.BONE, 0.55), 5.0, false) # it can be clicked
 	if who != 0:
 		var high := 38.0 if _many else 56.0
@@ -262,7 +265,11 @@ func _draw_door(me: Player, index: int, box: Rect2) -> void:
 		Look.plain(_face, Vector2(x + mark + 10, bar.get_center().y + size_of * 0.36), text, size_of, ink, -1, "black")
 
 	if _many:
-		Look.plain(_face, Vector2(box.get_center().x, box.end.y + 35), hero.title, 24, Look.BONE if hero.art else Look.FAINT, 0)
+		var ink := Look.BONE if hero.art else Look.FAINT
+		var whole := Look.width(hero.title, 24) + 26
+		var from := box.get_center().x - whole / 2.0
+		Look.icon(_face, "role-" + hero.role, Vector2(from + 9, box.end.y + 26), 18, Look.DIM)
+		Look.plain(_face, Vector2(from + 26, box.end.y + 35), hero.title, 24, ink)
 		return
 	var middle := box.get_center().x
 	Look.wall(_face, Vector2(middle, box.end.y + 16), hero.title, 38, Color(Look.BONE, 0.68 if other != 0 else 1.0), 0)

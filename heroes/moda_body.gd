@@ -7,6 +7,7 @@ extends "res://motion/actor.gd"
 const Minigun := preload("res://abilities/moda_minigun.gd")
 const Springs := preload("res://motion/springs.gd")
 const Rig := preload("res://motion/rig.gd")
+const Own := preload("res://heroes/moda_own.gd")
 const M := Mover
 const ENDS := {Kit.ALT: 0.8, Kit.ONE: 1.05, Kit.ULTIMATE: 1.75}
 # the gun as the model stands: along the barrels from the elbow, from them down to the shotgun, and the two mouths
@@ -20,7 +21,6 @@ const OWN_ELBOW := Vector3(0.51, -0.44, -0.38) # his own view: the motor, from t
 const OWN_UPPER := Vector3(-0.25, 0.20, -0.95) # and the arm comes to it from behind him
 const OWN_AIM := Vector3(0.035, 0.11, -0.32) # up and to the left, so the barrels look at what he looks at; and rolled
 const OWN_SIZE := 0.82
-const AWAY := Vector3(-0.50, -0.95, -0.25) # his left hand when it is not wanted
 
 static var _seen_moves := {}
 static var _own_moves := {}
@@ -28,18 +28,23 @@ static var _fall := {}
 static var _meshes := {} # the glb's mesh -> the same with the barrels marked
 
 var steaming := false
+var own: Own ## what his left hand does in his own view
 
 var _spin := 0.0 # how fast the barrels go, 0..1
 var _turned := 0.0 # and how far round they are
 var _raise := 0.0 # 1: the gun is up where he looks, 0: it hangs heavy
 var _sag := 0.0 # it steams
 var _kick := 0.0
+var _kicked := 0.0 # and as it arrives in his arm
 var _blast := 0.0 # seconds the shotgun's mouth is still the one in use
 var _load := 0.0 # pulled back before the shotgun goes
 var _roar := 0.0
 var _was_into := -1.0
 var _heat := 0.0 # how red the barrels are now
 var _firing := false
+var _shakes := 0.0
+var _heft := Springs.Spring.new(7.0, 0.85) # the gun goes where it should like the weight it is: place, and turn
+var _heft_turn := Springs.Spring.new(6.0, 0.80)
 var _swing := Springs.Spring.new(1.6, 0.36) # the gun comes after him: pitch, yaw
 var _yaw_was := INF
 var _pitch_was := 0.0
@@ -60,11 +65,7 @@ func _ready() -> void:
 	var back := sk.get_bone_global_rest(_bones.forearmR).affine_inverse()
 	_mouths = [back * MOUTH, back * UNDER_MOUTH]
 	if _own:
-		var h := figure.hands
-		h.base = Transform3D(Basis.from_scale(Vector3.ONE * OWN_SIZE), Vector3(0, -1.64, -0.02) * OWN_SIZE)
-		h.elbows = [Vector3(0.8, -0.7, 0.3), Vector3(-0.8, -0.7, 0.2)]
-		h.firm[1] = 1.0
-		h.shoulders[1] = Vector3(-0.80, -0.92, -0.38) # under the picture: the arm is huge, only its end is wanted
+		own = Own.new(figure, player, OWN_SIZE)
 	else:
 		figure.mover.hang = _arm
 	_learn()
@@ -137,19 +138,19 @@ static func _learn() -> void:
 		# the left hand up with the shield, and down with all of him: it stands when the hand is down
 		Kit.ONE: Keys.table({
 			M.WT: [[0, 0, 0, 0], [0.07, 0, 1, 0], [0.70, 0, 1, 0], [1.05, 0, 0, 0]],
-			M.HL: [[0, -0.75, -0.55, -0.15], [0.24, -0.55, 0.66, -0.12], [0.29, -0.52, 0.62, -0.35], [0.36, -0.36, -0.60, -0.72], [0.66, -0.38, -0.64, -0.68], [1.05, -0.75, -0.60, -0.15]],
+			M.HL: [[0, -0.75, -0.55, -0.15], [0.24, -0.55, 0.66, -0.12], [0.29, -0.52, 0.62, -0.35], [0.36, -0.36, -0.60, -0.72], [0.43, -0.37, -0.66, -0.70], [0.54, -0.38, -0.58, -0.70], [0.70, -0.42, -0.62, -0.64], [1.05, -0.75, -0.60, -0.15]],
 			M.RL: [[0, 0, 0, 0], [0.24, 1.3, 0, 0], [0.36, -0.2, 0, 0], [1.05, 0, 0, 0]],
 			M.TW: [[0, 0, 0, 0], [0.24, 0.24, -0.20, 0], [0.37, -0.40, 0.18, 0], [0.66, -0.30, 0.12, 0], [1.05, 0, 0, 0]],
-			M.HIP: [[0, 0, 0, 0], [0.24, 0, 0.04, 0.03], [0.37, 0, -0.17, -0.07], [0.66, 0, -0.14, -0.05], [1.05, 0, 0, 0]],
+			M.HIP: [[0, 0, 0, 0], [0.24, 0, 0.04, 0.03], [0.37, 0, -0.17, -0.07], [0.45, 0, -0.20, -0.07], [0.58, 0, -0.13, -0.05], [0.70, 0, -0.12, -0.04], [1.05, 0, 0, 0]],
 			M.HD: [[0, 0, 0, 0], [0.24, 0.18, 0, 0], [0.40, -0.10, 0, 0], [1.0, 0, 0, 0]],
 			M.FI: [[0, 0, 0, 0], [0.10, 0, 1, 0], [0.85, 0, 1, 0], [1.05, 0, 0, 0]]}),
-		# fist up, chest out, head back
+		# the fist made low, up, pulled down again with a bend of the knees, and up for good with chest and head
 		Kit.ULTIMATE: Keys.table({
 			M.WT: [[0, 0, 0, 0], [0.20, 0, 1, 0], [1.40, 0, 1, 0], [1.75, 0, 0, 0]],
-			M.HL: [[0, -0.75, -0.55, -0.15], [0.35, -0.85, 0.20, -0.20], [0.62, -0.62, 0.70, -0.10], [0.80, -0.70, 0.46, -0.16], [0.98, -0.60, 0.76, -0.08], [1.30, -0.62, 0.72, -0.08], [1.75, -0.75, -0.55, -0.15]],
-			M.TW: [[0, 0, 0, 0], [0.40, -0.18, -0.15, 0], [1.0, 0.44, 0.08, 0], [1.32, 0.40, 0.08, 0], [1.75, 0, 0, 0]],
-			M.HIP: [[0, 0, 0, 0], [0.40, 0, -0.12, 0], [1.0, 0, 0.03, -0.03], [1.75, 0, 0, 0]],
-			M.HD: [[0, 0, 0, 0], [0.40, -0.15, 0, 0], [1.0, 0.42, 0, 0], [1.32, 0.42, 0, 0], [1.75, 0, 0, 0]],
+			M.HL: [[0, -0.75, -0.55, -0.15], [0.31, -0.78, 0.02, -0.24], [0.54, -0.58, 0.60, -0.16], [0.66, -0.60, 0.54, -0.17], [0.94, -0.74, 0.18, -0.20], [1.15, -0.52, 0.70, -0.12], [1.26, -0.56, 0.62, -0.14], [1.40, -0.55, 0.64, -0.14], [1.75, -0.75, -0.55, -0.15]],
+			M.TW: [[0, 0, 0, 0], [0.31, -0.16, -0.18, 0], [0.56, 0.22, 0.05, 0], [0.94, -0.08, -0.12, 0], [1.16, 0.46, 0.10, 0], [1.28, 0.38, 0.08, 0], [1.42, 0.40, 0.08, 0], [1.75, 0, 0, 0]],
+			M.HIP: [[0, 0, 0, 0], [0.31, 0, -0.10, 0.01], [0.56, 0, 0.01, -0.02], [0.94, 0, -0.13, 0.02], [1.16, 0, 0.04, -0.04], [1.30, 0, 0.01, -0.03], [1.75, 0, 0, 0]],
+			M.HD: [[0, 0, 0, 0], [0.33, -0.18, 0, 0], [0.60, 0.18, 0, 0], [0.96, -0.14, 0, 0], [1.20, 0.46, 0, 0], [1.34, 0.36, 0.05, 0], [1.46, 0.40, -0.05, 0], [1.75, 0, 0, 0]],
 			M.FI: [[0, 0, 0, 0], [0.20, 0, 1, 0], [1.40, 0, 1, 0], [1.75, 0, 0, 0]]}),
 		# looks down at the gun, gives it a turn, rolls the stiff out of his neck
 		"idle": Keys.table({
@@ -162,12 +163,11 @@ static func _learn() -> void:
 			M.GP: [[0, 0, 0, 0], [0.22, 0.02, -0.01, 0.12], [0.30, 0.02, 0.02, 0.10], [0.8, 0, 0, 0]],
 			M.GR: [[0, 0, 0, 0], [0.22, -0.02, -0.02, 0.06], [0.8, 0, 0, 0]]}),
 		Kit.ONE: Keys.table({
-			M.HL: [[0, -0.60, -1.0, -0.50], [0.24, -0.46, -0.02, -0.80], [0.29, -0.44, -0.04, -0.88], [0.36, -0.30, -0.38, -0.92], [0.66, -0.31, -0.40, -0.90], [1.05, -0.60, -1.0, -0.50]],
-			M.GP: [[0, 0, 0, 0], [0.24, 0.05, -0.02, 0], [0.38, 0.06, -0.10, 0], [0.66, 0.05, -0.08, 0], [1.05, 0, 0, 0]]}),
+			M.GP: [[0, 0, 0, 0], [0.20, 0.06, 0.01, 0.05], [0.31, 0.06, -0.02, 0.04], [0.39, 0.07, -0.13, 0.02], [0.52, 0.06, -0.08, 0.02], [0.70, 0.05, -0.08, 0], [1.05, 0, 0, 0]],
+			M.GR: [[0, 0, 0, 0], [0.22, 0.06, -0.10, 0.04], [0.39, -0.10, -0.06, -0.05], [0.56, 0.01, -0.06, 0], [1.05, 0, 0, 0]]}),
 		Kit.ULTIMATE: Keys.table({
-			M.HL: [[0, -0.60, -1.0, -0.50], [0.35, -0.62, -0.34, -0.70], [0.62, -0.46, -0.05, -0.72], [0.80, -0.49, -0.15, -0.70], [0.98, -0.44, -0.01, -0.72], [1.30, -0.46, -0.03, -0.72], [1.75, -0.60, -1.0, -0.50]],
-			M.GP: [[0, 0, 0, 0], [0.62, 0.10, -0.08, 0], [1.30, 0.10, -0.08, 0], [1.75, 0, 0, 0]],
-			M.GR: [[0, 0, 0, 0], [0.62, 0.22, -0.30, 0], [1.30, 0.22, -0.30, 0], [1.75, 0, 0, 0]]}),
+			M.GP: [[0, 0, 0, 0], [0.24, 0.05, -0.12, 0.04], [0.60, 0.11, -0.05, 0.02], [0.92, 0.10, -0.13, 0.05], [1.16, 0.12, -0.03, 0], [1.36, 0.11, -0.07, 0], [1.75, 0, 0, 0]],
+			M.GR: [[0, 0, 0, 0], [0.24, -0.06, -0.10, 0], [0.60, 0.20, -0.28, -0.05], [0.92, 0.04, -0.22, 0], [1.16, 0.30, -0.34, -0.10], [1.36, 0.22, -0.30, -0.05], [1.75, 0, 0, 0]]}),
 	}
 
 
@@ -210,6 +210,7 @@ func show_act(slot: int, phase: int, t: float, dt: float, shown := 0) -> void:
 	_raise = move_toward(_raise, 1.0 if spinning or _clip == Kit.ALT and into >= 0.0 else 0.0, dt * (6.0 if spinning or winding else 2.0))
 	_sag = move_toward(_sag, 1.0 if steaming else 0.0, dt * 3.0)
 	_kick = move_toward(_kick, 0.0, dt * 4.5)
+	_kicked = lerpf(_kicked, _kick, 1.0 - exp(-dt / 0.035))
 	_load = smoothstep(0.0, 0.2, t) if winding else move_toward(_load, 0.0, dt * 12.0)
 	_blast = 0.45 if winding else maxf(0.0, _blast - dt)
 	if _clip == Kit.ALT and into >= 0.25 and _was_into >= 0.0 and _was_into < 0.25:
@@ -222,8 +223,7 @@ func show_act(slot: int, phase: int, t: float, dt: float, shown := 0) -> void:
 	if not _live(dt, _falls()):
 		if _own:
 			var down := clampf(_fallen * 2.0, 0.0, 1.0)
-			c[M.HL] = AWAY
-			figure.hands.step(player, dt, down)
+			own.fall(dt, down)
 			_draw_gun(down)
 		else:
 			_on_floor()
@@ -231,7 +231,7 @@ func show_act(slot: int, phase: int, t: float, dt: float, shown := 0) -> void:
 	if into >= 0.0 and moves.has(_clip):
 		_play(c, moves[_clip], into)
 	if _own:
-		_draw_own(c, into, dt)
+		_draw_own(into, dt)
 	else:
 		_seen(c, dt)
 
@@ -253,28 +253,16 @@ func _on_floor() -> void:
 func _thrown() -> void:
 	_kick = 1.0
 	if _own:
-		figure.hands.kick(Vector3(0.1, 0.35, 1.3), Vector3(1.6, 0.3, -0.5))
+		figure.hands.kick(Vector3(0.14, 0.48, 1.8), Vector3(2.2, 0.4, -0.7))
 	else:
 		figure.mover.shove(Vector3(2.4, -1.2, 0), 0.5)
 
 
-func _draw_own(c: PackedVector3Array, into: float, dt: float) -> void:
-	var h := figure.hands
-	var wanted := into >= 0.0 and (_clip == Kit.ONE or _clip == Kit.ULTIMATE)
-	h.rig.show_bone("upperarmL", 1.0 if wanted else 0.0)
-	if not wanted:
-		c[M.HL] = AWAY
-	c[M.HR] = Vector3(0.5, -0.8, -0.3) # not seen: the gun is set after
-	# the palm out with the shield, then down on it; a fist for the war cry
-	if _clip == Kit.ULTIMATE:
-		h.fist(1, 80, 98, 58, 66)
-		c[M.FI] = Vector3(0, 1, 0)
-		h.grip(1, Vector3(0.15, 1.0, -0.10), Vector3(1.0, -0.1, 0.25))
-	else:
-		h.fist(1, 0, 0, 0, 0)
-		var down := smoothstep(0.27, 0.36, into) if _clip == Kit.ONE else 0.0
-		h.grip(1, Vector3(0.15, 1.0, -0.3).lerp(Vector3(0.2, 0.1, -1.0), down), Vector3(-1.0, 0.15, 0.0))
-	h.step(player, dt)
+func _draw_own(into: float, dt: float) -> void:
+	own.show(_clip, into, dt)
+	_shakes = move_toward(_shakes, float(_firing), dt * 7.0)
+	_heft.step(own.arms.c[M.GP], dt)
+	_heft_turn.step(own.arms.c[M.GR], dt)
 	_draw_gun(0.0)
 
 
@@ -282,14 +270,13 @@ func _draw_own(c: PackedVector3Array, into: float, dt: float) -> void:
 func _draw_gun(dying: float) -> void:
 	var h := figure.hands
 	var r := h.rig
-	var c := h.c
 	var d := dying * dying
 	var fall := Transform3D(Basis.from_euler(Vector3(-0.9 * d, 0.3 * d, 0.7 * d)), Vector3(0.05, -0.75, 0.12) * d)
-	var shake := Vector3(sin(_clock * 71.0), sin(_clock * 93.0), 0) * (0.006 if _firing else 0.0)
-	var spot := fall * (h.moved * (OWN_ELBOW + c[M.GP] + shake + Vector3(0.0, -0.07 * _sag, 0.04 * _kick)))
+	var shake := Vector3(sin(_clock * 67.0), sin(_clock * 83.0), 0) * 0.0052 * _shakes
+	var spot := fall * (h.moved * (OWN_ELBOW + _heft.x + shake + Vector3(0.0, -0.07 * _sag, 0.04 * _kicked)))
 	var carried := (fall.basis * h.moved.basis).get_rotation_quaternion()
 	var back := h.base.basis.get_rotation_quaternion().inverse()
-	var turn := back * carried * Rig.euler(c[M.GR] + OWN_AIM + Vector3(-0.20 * _sag, 0, 0)) * _along_front()
+	var turn := back * carried * Rig.euler(_heft_turn.x + OWN_AIM + Vector3(-0.20 * _sag, 0, 0)) * _along_front()
 	var upper := Quaternion(_rest_upper(r), back * (carried * OWN_UPPER.normalized()))
 	var a: int = _bones.upperarmR
 	var f: int = _bones.forearmR
@@ -355,12 +342,12 @@ func _seen(c: PackedVector3Array, dt: float) -> void:
 func _arm(m: Mover) -> void:
 	var r := m.rig
 	var pitch: float = player.head.rotation.x
-	var up := lerpf(pitch * 0.6 - 0.30, pitch, _raise) - 0.45 * _sag + 0.07 * _kick + _swing.x.x * (1.0 - 0.7 * _raise) + 0.55 * _roar
+	var up := lerpf(pitch * 0.6 - 0.30, pitch, _raise) - 0.45 * _sag + 0.07 * _kicked + _swing.x.x * (1.0 - 0.7 * _raise) + 0.55 * _roar
 	var side := _swing.x.y * (1.0 - 0.7 * _raise) - 0.55 * _roar - 0.04 * (1.0 - _raise)
 	var shake := Vector2(sin(_clock * 71.0), sin(_clock * 93.0)) * (0.012 if _firing else 0.0)
 	var aim := Quaternion(Vector3.UP, side + shake.x) * Quaternion(Vector3.RIGHT, clampf(up, -1.15, 1.25) + shake.y) * _along_front()
 	# the upper arm goes with it a little: forward when he aims up, back before the blast, out for the war cry
-	var way := UPPER + Vector3(0.45 * _roar, 0.30 * _roar, -0.35 * maxf(0.0, up) - 0.25 * _raise + 0.45 * _load + 0.12 * _kick)
+	var way := UPPER + Vector3(0.45 * _roar, 0.30 * _roar, -0.35 * maxf(0.0, up) - 0.25 * _raise + 0.45 * _load + 0.12 * _kicked)
 	var upper := Quaternion(_rest_upper(r), way.normalized())
 	var a: int = _bones.upperarmR
 	var over := r.turn[0] * r.turn[1] * r.turn[2] * r.turn[_bones.shoulderR]

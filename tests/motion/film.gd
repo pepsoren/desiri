@@ -99,7 +99,7 @@ func _abilities(hero: RefCounted) -> void:
 		var part := []
 		for p: Array in [[W, a.windup], [A, a.active], [R, a.recover]]:
 			if p[1] > 0 and not (p[0] == A and a.free_hands):
-				part.append([minf(p[1] / 60.0, 1.6), {"slot": slot, "phase": p[0]}])
+				part.append([minf(p[1] / 60.0, 3.0), {"slot": slot, "phase": p[0]}])
 		if slot == Kit.WEAPON:
 			for i in (12 if a.active == 1 else 2): # and again, for the other hand
 				list.append_array(part)
@@ -125,8 +125,15 @@ func _abilities(hero: RefCounted) -> void:
 		moves["aimfire"] = [[0.3, {"shown": 3}], [0.7, {"shown": 3, "pitch": 1.3}], [0.7, {"shown": 3, "pitch": -1.3}], [0.4, {"shown": 3}]]
 		moves["steam"] = [[0.4, {"shown": 3}], [1.4, {"shown": 4}], [0.6, {}]]
 	if hero.key == "sella": # hangs under the seed head after her ultimate, and fills her bag
-		moves.ult[-1][1]["floating"] = true
-		moves["fill"] = [[0.3, {}], [1.2, {"filling": true}], [0.6, {}]]
+		var under := {"floating": true}
+		for k in range(2, moves.ult.size()):
+			moves.ult[k][1].merge(under)
+		moves.ult += [[0.5, {"floating": true, "move": Vector2(1, 0)}], [0.7, {"floating": true, "move": Vector2(-1, 0)}], [0.8, {}]]
+		moves["fill"] = [[0.3, {}], [1.3, {"filling": true}], [0.7, {}]]
+		moves["runfill"] = [[0.5, {"move": Vector2(0, 1)}], [1.2, {"filling": true, "move": Vector2(0, 1)}], [0.7, {"move": Vector2(0, 1)}]]
+		var toss: Array = moves.weapon.slice(1)
+		moves["fillweapon"] = [[0.3, {}], [0.8, {"filling": true}]] + toss
+		moves["altweapon"] = moves.alt.slice(0, 2) + toss
 	if hero.key == "korda": # needles leave without an ability's phase; the other side of the tape; winding it back
 		var there := {"far": true}
 		var over := func(list: Array, more: Dictionary) -> Array: return list.map(func(q: Array) -> Array: return [q[0], q[1].merged(more)])
@@ -145,6 +152,16 @@ func _abilities(hero: RefCounted) -> void:
 			moves["far" + m] = over.call(moves[m], there)
 		for m: String in ["weapon", "runweapon", "alt", "one", "two"]:
 			moves.erase(m)
+	if hero.key == "anka": # blow after blow, the magnet held and let go, the ram, and her heart turned over
+		var blow := [[0.3833, {"slot": Kit.WEAPON, "phase": W}], [0.6167, {"slot": Kit.WEAPON, "phase": R}]]
+		moves["weapon"] = [[0.2, {}]] + blow + blow + blow + [[0.9, {}]]
+		moves["blow"] = [[0.2, {}]] + blow + [[0.9, {}]]
+		moves["blows"] = [[0.2, {}]] + blow + blow + [[0.8, {}]]
+		moves["runweapon"] = moves.weapon.map(func(q: Array) -> Array: return [q[0], q[1].merged({"move": Vector2(0, 1)})])
+		moves["alt"] = [[0.2, {}], [0.2, {"slot": Kit.ALT, "phase": W}], [0.6, {"slot": Kit.ALT, "phase": A}], [0.5, {"slot": Kit.ALT, "phase": A, "caught": 0.6, "load": 0.6}], [0.5, {"slot": Kit.ALT, "phase": A, "caught": 1.0, "load": 1.0}], [1.2, {}]]
+		moves["charge"] = [[0.2, {}], [0.3, {"slot": Kit.ONE, "phase": W}], [0.6, {"slot": Kit.ONE, "phase": A, "move": Vector2(0, 2)}], [0.8, {}]]
+		moves["restart"] = [[0.2, {}], [1.6, {"die": true}], [2.0, {"die": true, "restart": true}], [1.6, {"back": true}]]
+		moves.erase("one"); moves.erase("two"); moves.erase("ult")
 	if hero.key == "reva": # his hand waits while the blade is away, and takes it back; dashing and Rush
 		moves.weapon = [[0.3, {}], [0.12, {"slot": Kit.WEAPON, "phase": W}], [0.8, {"out": true}], [0.8, {}]]
 		moves.runweapon = moves.weapon.duplicate(true)
@@ -187,7 +204,7 @@ func _run() -> void:
 	var views: Array[SubViewport] = []
 	var cameras: Array[Camera3D] = []
 	var wide := float(opts.get("fov", "75"))
-	var angles: PackedStringArray = ["own"] if own else PackedStringArray(opts.from.split(","))
+	var angles: PackedStringArray = ["own"] if own and opts.from == "side,front" else PackedStringArray(opts.from.split(","))
 	for i in angles.size():
 		var v := SubViewport.new()
 		v.size = size
@@ -200,7 +217,7 @@ func _run() -> void:
 		else:
 			v.world_3d = views[0].find_world_3d()
 		var c := Camera3D.new()
-		c.fov = wide if own else 30
+		c.fov = wide if own and angles[i] == "own" else 30
 		v.add_child(c)
 		c.current = true
 		views.append(v)
@@ -223,6 +240,11 @@ static func side_of_tape(body: Node3D, how: Dictionary, f: int) -> void:
 		body.turn_to(how.get("far", false))
 	if how.has("needle") and f % 10 == 0:
 		body.muzzle()
+
+
+static func _spot(of: String) -> Vector3:
+	var n := of.split_floats("_")
+	return Vector3(n[0], n[1], n[2])
 
 
 ## A floor with squares half a metre wide, so a sliding foot shows.
@@ -296,6 +318,9 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 		feet[s] = {"f_rest": rest, "at": figure.mark("foot" + s), "toe": toe, "heel": heel, "was": Vector3.INF, "slid": 0.0, "steps": 0, "down": false, "worst": 0.0, "this": 0.0, "drift": 0.0, "downs": 0, "stood": false, "ball": Vector3.INF, "ball_at": Vector3.INF, "f": body.figure.mover.gait.feet[0 if s == "R" else 1] if not whole and not own else null}
 	var every := int(opts.every)
 	var lead := 30
+	var hands := [] # how evenly each goes, in the body's own axes: [where, where, worst change of speed, when]
+	for s: String in ["R", "L"]:
+		hands.append([figure.skeleton.find_bone("hand" + s), Vector3.INF, Vector3.INF, 0.0, 0.0])
 	var segments: Array = [[lead / 60.0, moves[m][0][1] if m in ["run", "back", "left", "right", "diag", "diagback", "slowed"] or m.begins_with("far") else {"far": moves[m][0][1].get("far", false)}]] + moves[m]
 	var died := false
 	for si in segments.size():
@@ -314,6 +339,18 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 					p.alive = false
 					p.track.alive = false
 					p.died.emit(0)
+			if how.has("back") and f == 0:
+				p.alive = true
+				p.track.alive = true
+				body.restarting = -1.0
+			if how.has("restart") and f == 0:
+				body.restarting = 0.0
+			if "load" in body and how.has("load"):
+				body.load = how.load
+				if f == 0:
+					body.caught(how.caught)
+			elif "load" in body:
+				body.load = 0.0
 			if how.has("lift") and f == 0:
 				y = how.lift
 			if how.has("jump") and f == 0:
@@ -325,6 +362,8 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 			for state: String in ["out", "dashing", "rushing", "floating", "filling", "winding"]:
 				if state in body:
 					body.set(state, how.get(state, false))
+			if "home" in body: # the blade is back in his hand as this part ends
+				body.home = (ticks - f) * DT if how.get("out", false) else 9.0
 			if key == "korda":
 				side_of_tape(body, how, f)
 			if how.has("bumped") and f == 0:
@@ -369,6 +408,10 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 				var b := p.view.global_basis if single and not m in ["turn"] else Basis.IDENTITY
 				match angles[i]:
 					"own": c.global_transform = p.head.global_transform
+					"zoom", "over", "under", "atleft", "atright": # what they hold themselves, from near by: at=right,up,back from the eyes, away=times as far
+						var spot := p.head.global_transform * _spot(opts.get("at", "0.12_-0.25_-0.55"))
+						var off: Vector3 = {"zoom": Vector3(-0.12, 0.25, 0.55), "over": Vector3(0, 0.8, 0.02), "under": Vector3(0, -0.8, 0.02), "atleft": Vector3(-0.8, 0.0, 0.0), "atright": Vector3(0.8, 0.0, 0.0)}[angles[i]]
+						c.look_at_from_position(spot + p.head.global_basis * off * float(opts.get("away", "1")), spot)
 					"side": c.look_at_from_position(focus + b * Vector3(5.0, 0.35, 0), focus)
 					"front": c.look_at_from_position(focus + b * Vector3(-1.6, 0.35, -4.7), focus)
 					"rear": c.look_at_from_position(focus + b * Vector3(2.6, 0.7, 4.3), focus)
@@ -376,6 +419,14 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 			await process_frame
 			if not own:
 				_feet(feet, p, frame >= lead)
+				for h: Array in hands:
+					var at: Vector3 = p.view.global_transform.affine_inverse() * (figure.skeleton.global_transform * figure.skeleton.get_bone_global_pose(h[0]).origin)
+					var v: Vector3 = (at - h[1]) / DT if h[1] != Vector3.INF else Vector3.INF
+					if h[2] != Vector3.INF and frame > lead and (v - h[2]).length() > h[3]:
+						h[3] = (v - h[2]).length()
+						h[4] = (frame - lead) * DT
+					h[1] = at
+					h[2] = v
 			if dump and frame >= lead and (frame - lead) % every == 0:
 				var eyes := {}
 				for i in cameras.size():
@@ -399,6 +450,7 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 		steps += feet[s].steps
 		worst = maxf(worst, feet[s].worst)
 	if not own:
+		print("HANDS %s %s  change of speed in one picture at most: right %.1f m/s at %.2f, left %.1f at %.2f" % [key, m, hands[0][3], hands[0][4], hands[1][3], hands[1][4]])
 		print("%s  slide per step %.1f cm, worst %.1f cm, steps %d%s" % [line, total * 100.0 / maxf(1, steps), worst * 100.0, steps, _planted(feet)])
 	if not single and not headless and shots[0]:
 		var cols := int(opts.cols)

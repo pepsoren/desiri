@@ -88,6 +88,11 @@ func shot_ends(server: RefCounted, s: RefCounted, _at: Vector3, _off: Vector3, v
 	return true
 
 
+## Into a magnet: a miss like any other.
+func shot_caught(server: RefCounted, s: RefCounted) -> void:
+	shot_ends(server, s, Vector3.ZERO, Vector3.ZERO, null, "magnet", null)
+
+
 ## The echo that marks `p` at `tick`, or null.
 static func marked(things: RefCounted, p: Node, tick: int) -> RefCounted:
 	for t in things.all:

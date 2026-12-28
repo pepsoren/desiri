@@ -165,9 +165,7 @@ func _draw() -> void:
 		if n <= 0:
 			return
 		if n > 3:
-			_label(Vector2(mid.x, 130), "DOORS")
-			if n <= 10:
-				_number(Vector2(mid.x, 222), n, 110, Look.BONE, into, 0.18)
+			_label(Vector2(mid.x, 130), "DOORS") # the clock over it has the seconds, until they are the last
 		else:
 			_number(Vector2(mid.x, mid.y - 40), n, 380, Look.BONE, into, 0.3)
 	elif state.phase == RoundRules.Phase.PLAY:

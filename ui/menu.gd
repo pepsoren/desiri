@@ -8,6 +8,7 @@ signal practice_pressed ## The practice yard.
 signal tutorial_pressed
 signal join_pressed
 signal host_pressed
+signal heroes_pressed
 signal settings_pressed
 signal quit_pressed
 signal map_chosen(key: String) ## For a match on this machine.
@@ -33,6 +34,7 @@ var name_box: Control
 var play_button: WallButton
 var friends_button: WallButton
 var solo_button: WallButton
+var heroes_button: WallButton
 var bots_button: WallButton
 var practice_button: WallButton
 var tutorial_button: WallButton
@@ -54,11 +56,14 @@ func _ready() -> void:
 	play_button = _wall(self, "play", 78, "amber", PLAY, func() -> void: play_pressed.emit())
 	friends_button = _wall(self, "friends", WORD, "word", Vector2(320, 66), func() -> void: _open(join_box, address))
 	solo_button = _wall(self, "solo", WORD, "word", Vector2(320, 66), func() -> void: _open(solo_box))
+	heroes_button = _wall(self, "heroes", WORD, "word", Vector2(320, 66), func() -> void:
+		close_boxes()
+		heroes_pressed.emit())
 	_settings = _wall(self, "settings", WORD, "word", Vector2(320, 66), func() -> void:
 		close_boxes()
 		settings_pressed.emit())
 	_quit = _wall(self, "quit", 26, "word", Vector2(96, 44), func() -> void: quit_pressed.emit())
-	_quit.modulate.a = 0.6
+	_quit.modulate.a = 0.8
 
 	name_button.flat = true
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
@@ -118,7 +123,7 @@ func _place() -> void:
 	play_button.position = Vector2(LEFT, y)
 	message.position = Vector2(LEFT, y + PLAY.y + 12)
 	y += PLAY.y + 76.0
-	for b: WallButton in [friends_button, solo_button, _settings]:
+	for b: WallButton in [friends_button, solo_button, heroes_button, _settings]:
 		b.position = Vector2(LEFT, y)
 		y += STEP
 	_quit.position = Vector2(LEFT, size.y - 92)
@@ -136,7 +141,7 @@ func _go(what: Signal) -> void:
 
 ## The shared server is there or not: under the big button, and in which one is the best to press.
 func _heard() -> void:
-	play_button.word = "update" if door.state == Door.State.OLD else "play"
+	play_button.word = "update" if door.state == Door.State.OLD and door.link else "play"
 	play_button.disabled = door.state in [Door.State.AWAY, Door.State.FULL] or door.state == Door.State.OLD and door.link == ""
 	solo_button.hot = play_button.disabled
 	queue_redraw()
@@ -250,7 +255,7 @@ func _process(dt: float) -> void:
 	if _come < COME + 0.4:
 		_come += dt
 		var i := 0
-		for b: Control in [play_button, friends_button, solo_button, _settings]:
+		for b: Control in [play_button, friends_button, solo_button, heroes_button, _settings]:
 			var t := ease(clampf((_come - i * 0.06) / COME, 0.0, 1.0), 0.3)
 			b.modulate.a = t
 			b.position.x = LEFT - (1.0 - t) * 60.0
@@ -270,7 +275,9 @@ func _draw_name() -> void:
 	Look.icon(name_button, "crew", Vector2(28, 32), 44, Look.BLUE)
 	var wide := Look.text(name_button, Vector2(64, 42), _shown_name, 32, Look.WHITE if lit else Look.BONE, -1)
 	var x := 64 + wide + 16
-	name_button.draw_colored_polygon(PackedVector2Array([Vector2(x, 27), Vector2(x + 20, 27), Vector2(x + 10, 40)]), Look.BONE if lit else Look.DIM)
+	var down := PackedVector2Array([Vector2(x, 27), Vector2(x + 20, 27), Vector2(x + 10, 40)])
+	Look.outline(name_button, down, Color(Look.TEAL, 0.8), 6.0)
+	name_button.draw_colored_polygon(down, Look.WHITE if lit else Look.BONE)
 
 
 ## The shade over the live picture, for every page outside a match: dark on the left where the words are, clear on the right.
@@ -293,7 +300,7 @@ static func ground(on: Control, over := 0.0) -> void:
 		on.draw_rect(Rect2(1040, 0, page.x - 1040, page.y), clear)
 	# and a little at the foot and the top, for the small things in the corners
 	var none := Color(Look.TEAL, 0.0)
-	for edge: Array in [[page.y, page.y - 220.0, 0.5], [0.0, 180.0, 0.35]]:
+	for edge: Array in [[page.y, page.y - 220.0, 0.5], [0.0, 200.0, 0.6]]:
 		var dark := Color(Look.TEAL, edge[2])
 		on.draw_polygon(PackedVector2Array([Vector2(0, edge[1]), Vector2(page.x, edge[1]), Vector2(page.x, edge[0]), Vector2(0, edge[0])]),
 				PackedColorArray([none, none, dark, dark]))

@@ -21,6 +21,7 @@ const SKILLS := {
 	"listen_plant": "skill1", "hole_open": "skill2", "lamp_on": "skill1", "overload_start": "skill2", "moda_wall_up": "skill1", "moda_overheat": "skill2",
 	"reva_dash": "skill1", "reva_rush": "skill2", "azza_frost_windup": "skill1", "azza_drain_windup": "skill2",
 	"sella_harvest": "skill1", "sella_mushroom_cast": "skill2", "korda_flip_far": "skill1", "korda_flip_first": "skill2",
+	"anka_magnet_up": "skill1", "anka_charge_wind": "skill2",
 }
 const DROP := "bell_land" # Sunday's, said only when it stands over a friend
 const DROP_OVER := 3.0 # metres
@@ -29,6 +30,7 @@ const KINDS := {
 	"kill": [1, 1.2, 0.6, 0.35, 11.0], "skill": [1, 0.5, 0.45, 0.3, 24.0], "low": [2, 0.8, 1.0, 0.8, 35.0], "healed": [1, 1.5, 0.8, 0.5, 60.0],
 	"back": [1, 2.0, 0.7, 0.2, 45.0], "pick": [2, 2.5, 1.0, 0.6, 3.0],
 	"start": [2, 1.5, 1.0, 1.0, 1.0], "talk": [2, 1.5, 1.0, 1.0, 1.0], # one of the crew for all of it, see _spokesman()
+	"answer": [3, 4.0, 1.0, 1.0, 1.0], # what follows a "talk": it waits for no pause, and goes on if the doors open meanwhile
 	"cart": [2, 5.0, 1.0, 1.0, 1.0], "steal": [2, 5.0, 1.0, 1.0, 1.0], "won": [2, 5.0, 1.0, 1.0, 1.0], "lost": [2, 5.0, 1.0, 1.0, 1.0], "match": [2, 8.0, 1.0, 1.0, 1.0],
 }
 const NEAR := 32.0 # metres: small talk of others carries this far
@@ -45,6 +47,7 @@ const HEALERS := ["morra", "merjensy", "sunday"] # a mate one of these mends say
 const MENDED := 0.35 # share of health, given back within a few seconds
 const STARTS := [16.0, 9.3] # seconds before the doors
 const LAST_WORD := 7.0 # and none begins after this
+const BREATH := 0.35 # seconds between what one says to another and the answer
 
 signal said(p: Player, line: String, text: String)
 
@@ -69,6 +72,7 @@ var _seen := {} # slot -> {act, health, alive, hurt, gained, since}
 var _locked := {}
 var _phase := [] # [round, phase]
 var _before := 99.0 # seconds before the doors, a moment ago
+var _told := [] # which of Words.CHATS this crew has had, so the others come first
 
 
 func _ready() -> void:
@@ -104,6 +108,7 @@ func clear() -> void:
 	_locked = {}
 	_phase = []
 	_before = 99.0
+	_told = []
 	_loud_until = 0.0
 	_speaking = null
 	for v: Node in _small + _big:
@@ -140,8 +145,8 @@ func shout(p: Player) -> void:
 	said.emit(p, line, Words.WORDS[p.hero.key][line])
 
 
-## `p` may say something of `kind`, in `delay` seconds. `line` if it is not one of several.
-func small(p: Player, kind: String, line := "", delay := 0.0) -> void:
+## `p` may say something of `kind`, in `delay` seconds. `line` if it is not one of several; `after`: what was said in this talk before it.
+func small(p: Player, kind: String, line := "", delay := 0.0, after := []) -> void:
 	var k: Array = KINDS[kind]
 	var near: bool = kind in ["kill", "skill", "low", "healed", "back"]
 	if not p or not Session.local or p.crew != Session.local.crew or _now - _when.get([p.slot, kind], -1000.0) < k[4]:
@@ -153,11 +158,15 @@ func small(p: Player, kind: String, line := "", delay := 0.0) -> void:
 	if not line:
 		line = _one_of(p, kind)
 	_waiting = _waiting.filter(func(w: Dictionary) -> bool: return w.who != p or w.kind != kind)
-	_waiting.append({"who": p, "slot": p.slot, "hero": p.hero.key, "line": line, "kind": kind, "near": near, "from": _now + delay, "until": _now + delay + k[1]})
+	_waiting.append({"who": p, "slot": p.slot, "hero": p.hero.key, "line": line, "kind": kind, "after": after, "near": near, "from": _now + delay, "until": _now + delay + k[1]})
 
 
 func _one_of(p: Player, kind: String) -> String:
-	var lines: Array = {"kill": ["kill1", "kill2", "kill3"], "start": ["start1", "start2"], "pick": ["pick1", "pick2"]}.get(kind, [kind])
+	var lines: Array = {"kill": ["kill1", "kill2", "kill3"], "start": ["start1", "start2"], "pick": ["pick1", "pick2"],
+		"back": ["back", "back2"], "won": ["won", "won2"], "lost": ["lost", "lost2"]}.get(kind, [kind])
+	lines = lines.filter(func(l: String) -> bool: return _streams.has(p.hero.key + "_" + l))
+	if lines.is_empty():
+		return kind
 	if kind == "kill" and p.hero.key == "korda": # two of them are the far side's
 		lines = ["kill2", "kill3"] if (Korda.far(p.kit) if p.is_local else p.track.shown & Korda.SHOWN_FAR != 0) else ["kill1"]
 	var last: String = _last.get([p.hero.key, kind], "")
@@ -181,7 +190,7 @@ func _speak(dt: float) -> void:
 	for w in _waiting:
 		if w.from <= _now and (not best or KINDS[w.kind][0] > KINDS[best.kind][0] or KINDS[w.kind][0] == KINDS[best.kind][0] and w.who.is_local and not best.who.is_local):
 			best = w
-	if not best or _now < _quiet_from + PAUSE and KINDS[best.kind][0] <= _weight:
+	if not best or _now < _quiet_from + PAUSE and KINDS[best.kind][0] <= _weight and best.kind != "answer":
 		return
 	_waiting.erase(best)
 	var p: Player = best.who
@@ -198,6 +207,33 @@ func _speak(dt: float) -> void:
 	_speaking.play()
 	sound.make_room_for(stream.get_length() - 0.2, Sound.CHAT)
 	said.emit(p, best.line, Words.WORDS[best.hero][best.line])
+	if best.kind == "talk" or best.kind == "answer":
+		var so_far: Array = best.after + [best.hero, best.line]
+		var n := so_far.size()
+		for c: Array in Words.CHATS:
+			if c.size() > n and c.slice(0, n) == so_far:
+				small(_wearing(c[n]), "answer", c[n + 1], stream.get_length() + BREATH, so_far)
+
+
+## Whoever of my crew plays this hero, or null.
+func _wearing(hero: String) -> Player:
+	for p: Player in Session.players.values():
+		if p.crew == Session.local.crew and p.hero.key == hero:
+			return p
+	return null
+
+
+## What two of this crew have to say to each other: never the same again while there is another.
+func _chat() -> Array:
+	var able: Array = Words.CHATS.filter(func(c: Array) -> bool:
+		return range(0, c.size(), 2).all(func(i: int) -> bool: return _wearing(c[i]) and _streams.has(c[i] + "_" + c[i + 1])))
+	if able.is_empty():
+		return []
+	var fresh := able.filter(func(c: Array) -> bool: return not c in _told)
+	if fresh.is_empty():
+		_told = _told.filter(func(c: Array) -> bool: return not c in able)
+		fresh = able
+	return fresh[posmod(hash([game.state.round, game.state.scores, Session.players.keys().max()]), fresh.size())]
 
 
 func _place(v: Node) -> void:
@@ -239,7 +275,7 @@ func _watch(p: Player) -> void:
 	var act: int = p.kit.act() if p.is_local else p.track.act
 	var share := float(p.health) / p.max_health()
 	if not _seen.has(p.slot) or _seen[p.slot].hero != p.hero.key:
-		_seen[p.slot] = {"hero": p.hero.key, "act": act, "health": share, "alive": p.alive, "hurt": -100.0, "gained": 0.0, "low": false}
+		_seen[p.slot] = {"hero": p.hero.key, "act": act, "health": share, "alive": p.alive, "hurt": -100.0, "gained": 0.0, "low": false, "rises": false}
 		return
 	var s: Dictionary = _seen[p.slot]
 	var was: int = s.act
@@ -252,9 +288,10 @@ func _watch(p: Player) -> void:
 		s.health = share
 		s.low = false
 		s.gained = 0.0
-		if game.state.get("phase", -1) == RoundRules.Phase.PLAY:
+		if game.state.get("phase", -1) == RoundRules.Phase.PLAY and not s.rises: # Anka has just said so herself
 			small(p, "back", "", 0.7)
 	s.alive = p.alive
+	s.rises = not p.alive and act & Kit.ACT_WHAT == (Kit.ULTIMATE + 1 | Ability.Phase.WINDUP << 3) or s.rises and not p.alive
 	var more: float = share - s.health
 	s.health = share
 	if not p.alive:
@@ -282,13 +319,13 @@ func _healer_near(p: Player) -> bool:
 		return q != p and q.crew == p.crew and q.alive and q.hero.key in HEALERS and q.view.global_position.distance_to(p.view.global_position) < 30.0)
 
 
-## Before the doors open: something from one of them, and between two who know each other if both are here.
+## Before the doors open: something from one of them, or two who know each other talk if both are here.
 func _doors() -> void:
 	var state: Dictionary = game.state
 	var now := [state.round, state.phase]
 	if now != _phase:
 		if state.phase == RoundRules.Phase.VOTE or state.phase == RoundRules.Phase.PLAY:
-			_waiting.clear()
+			_waiting = _waiting.filter(func(w: Dictionary) -> bool: return w.kind == "answer")
 		_phase = now
 		_before = 99.0
 	if state.phase != RoundRules.Phase.VOTE:
@@ -296,11 +333,10 @@ func _doors() -> void:
 	var left := Countdown.phase_left(state)
 	for i in STARTS.size():
 		if _before > STARTS[i] and left <= STARTS[i] and left > LAST_WORD and (_before < 90.0 or i == STARTS.size() - 1):
-			var pairs: Array = Session.players.values().filter(func(p: Player) -> bool:
-				return p.crew == Session.local.crew and Session.players.values().any(func(q: Player) -> bool: return q.crew == p.crew and q.hero.key == Words.TALKS_TO.get(p.hero.key, "")))
-			pairs.sort_custom(func(a: Player, b: Player) -> bool: return a.slot < b.slot)
-			if i == STARTS.size() - 1 and pairs and hash([state.round, "talk"]) % 3 > 0:
-				small(pairs[posmod(hash([state.round, state.scores]), pairs.size())], "talk")
+			var chat: Array = _chat() if i == 0 and hash([state.round, "talk"]) % 3 > 0 else [] # the first one only: two need the time
+			if chat:
+				_told.append(chat)
+				small(_wearing(chat[0]), "talk", chat[1])
 			else:
 				small(_spokesman(i), "start")
 	_before = left

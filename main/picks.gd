@@ -29,6 +29,7 @@ func start(seed_value: int) -> void:
 	reset()
 	var all := Heroes.list()
 	rules = Rules.new(all.size(), int(Tuning.LATE_PICK_TIME * Rules.TICKS), seed_value)
+	rules.roles = all.map(func(h: Dictionary) -> String: return h.role)
 	for i in all.size():
 		if all[i].many:
 			rules.many[i] = true
@@ -38,7 +39,7 @@ func start(seed_value: int) -> void:
 func add(id: int, crew: int, bot: bool) -> void:
 	if rules:
 		_follow()
-		rules.add(id, crew, bot, game.now)
+		rules.add(id, crew, bot, game.now, game.LOAD_PATIENCE if not bot and game.still_loading(id) else 0)
 
 
 func remove(id: int) -> void:

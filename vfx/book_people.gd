@@ -190,6 +190,9 @@ func step(at: Vector3, m: Dictionary) -> void:
 	var way: Vector3 = m.get("way", Vector3.ZERO)
 	for i in 2:
 		on.bit(Kit.PUFF + i, at + Vector3(randf_range(-0.12, 0.12), 0.06, randf_range(-0.12, 0.12)), -way * randf_range(0.3, 0.9) + Vector3(0, randf_range(0.3, 0.6), 0), Vector2(0.08, randf_range(0.22, 0.34)), randf_range(0.28, 0.42), Ink.DUST, 0.0, {drag = 3.0, spin = 0.8})
+	if m.get("heavy", false): # steel boots: grit jumps
+		on.bit(Kit.PUFF, at + Vector3(0, 0.08, 0), -way * 0.5 + Vector3(0, 0.4, 0), Vector2(0.15, 0.5), 0.5, Ink.DUST, 0.0, {drag = 3.0, spin = 0.6})
+		on.rubble(at + Vector3(0, 0.03, 0), 3, 0.045, 1.9, Ink.STONE, at.y, 0.8)
 
 
 ## The cart rolls. way: where to

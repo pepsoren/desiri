@@ -87,7 +87,7 @@ func picture(root: Node3D, move: String, cameras: Dictionary, mark := "") -> voi
 			items.append([n, "one"])
 			blobs.append(_floats([mi.global_transform]))
 	for mi: MultiMeshInstance3D in root.find_children("*", "MultiMeshInstance3D", true, false):
-		if not mi.is_visible_in_tree() or mi.multimesh == null:
+		if not mi.is_visible_in_tree() or mi.multimesh == null or mi.name == &"Under": # the soft shadow: a box that only its shader makes one
 			continue
 		var many := mi.multimesh
 		var list := []

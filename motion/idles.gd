@@ -38,12 +38,8 @@ static func of(hero: String) -> Dictionary:
 			"moda": {"long": 2.8, "move": Keys.table({
 				M.GP: [[0, 0, 0, 0], [0.5, -0.07, 0.05, 0.02], [1.7, -0.07, 0.055, 0.02], [2.2, 0.0, -0.035, 0.0], [2.5, 0, 0.01, 0], [2.8, 0, 0, 0]],
 				M.GR: [[0, 0, 0, 0], [0.5, 0.04, 0.20, 0.45], [1.1, 0.05, 0.22, 0.30], [1.7, 0.04, 0.20, 0.45], [2.2, -0.05, 0, -0.03], [2.8, 0, 0, 0]]})},
-			# turns the blade over to look at both faces of it, and flexes the other claw
-			"reva": {"long": 2.6, "move": Keys.table({
-				M.HR: [[0, 0, 0, 0], [0.45, -0.08, 0.07, -0.02], [1.7, -0.08, 0.07, -0.02], [2.3, 0.01, -0.02, 0], [2.6, 0, 0, 0]],
-				M.RR: [[0, 0, 0, 0], [0.45, 0.2, 0.3, 0.5], [1.0, 0.2, 0.3, 0.55], [1.35, 0.1, -0.2, -0.4], [1.75, 0.1, -0.2, -0.4], [2.6, 0, 0, 0]],
-				M.HL: [[0, 0, 0, 0], [0.9, 0.08, 0.08, 0], [1.9, 0.08, 0.08, 0], [2.6, 0, 0, 0]],
-				M.RL: [[0, 0, 0, 0], [0.9, 0.5, 0.3, 0], [1.9, 0.5, 0.3, 0], [2.6, 0, 0, 0]]})},
+			# Reva's hands have joints of their own too: heroes/reva_own.gd
+			"reva": {"long": 1.0, "move": {}},
 			# lifts the fire a little and turns it, breathing with it
 			"azza": {"long": 4.8, "move": Keys.table({
 				M.HR: [[0, 0, 0, 0], [1.3, -0.030, 0.045, 0.010], [2.8, -0.030, 0.050, 0.010], [4.8, 0, 0, 0]],
@@ -52,10 +48,8 @@ static func of(hero: String) -> Dictionary:
 				M.RL: [[0, 0, 0, 0], [1.6, 0.12, 0.10, 0.10], [3.0, 0.14, 0.12, 0.12], [4.8, 0, 0, 0]]})},
 			# Korda's hands have joints of their own: what they do at rest is in heroes/korda_body.gd
 			"korda": {"long": 1.0, "move": {}},
-			# lifts the pod in her palm to look at it from one side and the other
-			"sella": {"long": 3.6, "move": Keys.table({
-				M.HR: [[0, 0, 0, 0], [0.8, -0.055, 0.050, 0.030], [1.6, -0.060, 0.056, 0.032], [2.6, -0.052, 0.050, 0.030], [3.6, 0, 0, 0]],
-				M.RR: [[0, 0, 0, 0], [0.8, 0.10, 0.05, 0.22], [1.6, 0.16, 0.30, -0.20], [2.6, 0.10, -0.10, 0.16], [3.6, 0, 0, 0]],
-				M.HL: [[0, 0, 0, 0], [1.1, 0.030, 0.015, 0.010], [2.8, 0.030, 0.015, 0.010], [3.6, 0, 0, 0]]})},
+			"anka": {"long": 1.0, "move": {}}, # the same: heroes/anka_own.gd
+			# and so have Sella's: heroes/sella_own.gd
+			"sella": {"long": 1.0, "move": {}},
 		}
 	return _all[hero]

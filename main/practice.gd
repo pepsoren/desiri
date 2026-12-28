@@ -13,11 +13,13 @@ const Kit := preload("res://abilities/kit.gd")
 const Ability := preload("res://abilities/ability.gd")
 const Gun := preload("res://player/gun.gd")
 const Gunner := preload("res://heroes/gunner.gd")
+const Items := preload("res://abilities/items.gd")
 const Heroes := preload("res://heroes/list.gd")
 const Hero := preload("res://heroes/hero.gd")
 const Lamp := preload("res://abilities/merjensy_lamp.gd")
 const Pod := preload("res://abilities/sella_pod.gd")
 const Minigun := preload("res://abilities/moda_minigun.gd")
+const Restart := preload("res://abilities/anka_restart.gd")
 
 const BACK_AFTER := 180 # ticks after the last hit: whole again, and where they belong
 const GONE_FOR := 120 # ticks a dead one is away
@@ -132,7 +134,15 @@ func set_hero(key: String) -> void:
 	if not here() or not Session.local or index < 0:
 		return
 	Session.set_hero(Session.local, index)
+	wear()
 	changed.emit()
+
+
+## The cards of the preset in use, for the hero stood in. The tutorial teaches without cards.
+func wear() -> void:
+	if not here() or not Session.local or not allows_panel:
+		return
+	Session.local.kit.mods.own(Items.none(), game.shop.presets.points(Session.local.hero.key))
 
 
 func set_no_waits(on: bool) -> void:
@@ -325,8 +335,10 @@ func tick(now: int) -> void:
 		var d: Dummy = dummies.get(p.id)
 		if d:
 			_look_after(p, d, now)
-		elif no_waits:
+			continue
+		if no_waits:
 			_no_waits(p)
+		_try_heart(p)
 	_turn_cart(now)
 
 
@@ -369,6 +381,19 @@ func _no_waits(p: Player) -> void:
 	if p.reload_end >= 0:
 		p.reload_end = -1
 		p.ammo = p.hero.gun.mag
+
+
+## Anka's ultimate only works dead and nothing in here kills anybody quickly: with it charged, letting go of its key drops her
+## where she stands, and she has the time she has in a match to press it again.
+func _try_heart(p: Player) -> void:
+	var a := p.hero.abilities[Kit.ULTIMATE] as Restart
+	if not a:
+		return
+	if not p.alive:
+		if a.can_press(p.kit):
+			_server.keep_down(p, 2)
+	elif p.kit.refused_slot == Kit.ULTIMATE and p.kit.refused_tick == p._tick - 1 and p.kit.charge >= p.kit.mods.cost(a):
+		_server.damage(p, p.max_health() * 4)
 
 
 ## The cart stands on its loop, or goes round it at a match's pace.

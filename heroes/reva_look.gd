@@ -18,6 +18,9 @@ const Figure := preload("res://desiri_look/figure.gd")
 const Eyes := preload("res://motion/eyes.gd")
 const WIDE := 11.0 # degrees more to be seen at the start of a dash
 const WIDE_RUSH := 5.0 # and all through Rush
+const TURNS := 24.0 # radians a second the blade spins
+const LEAVES := 4.0 # metres in which the blade he sees comes from his hand onto its true line
+const COMES := 5.0 # and leaves it again for his hand
 const LURCH := 9.0 # fewer as he runs into something
 
 var player: Node
@@ -49,6 +52,13 @@ var _whirl := 0.0
 var _streak := Vector3.ZERO # where the last bit of its streak ended
 var _falling := 0.0 # seconds left of dropping to the floor
 var _fall := Vector3.ZERO
+# his own: it flies out of his very hand and back into it, though the rules have it start at his eye
+var _bank := Quaternion.IDENTITY # how it lies in the air
+var _turn := 0.0 # how far it has spun, round its own middle
+var _tilt := Quaternion.IDENTITY # how it lay in the hand, over and above that
+var _size := Vector3.ONE
+var _off := Vector3.ZERO # from the rules' place to where it left the hand
+var _flown := 0.0 # seconds since then
 # his own eye: how much wider it sees, and how it rolls
 var _eyes := Eyes.new()
 var _hit := 9.0 # seconds since he ran into something
@@ -212,6 +222,50 @@ func _hand() -> Vector3:
 	return player.view.global_position + Vector3(0, Blade.HAND, 0)
 
 
+## His own blade leaves the hand: where it is, how it lies and how big it is drawn go on from there.
+func _let_go() -> void:
+	var at: Transform3D = _body.held.global_transform
+	_bank = _flying.basis.get_rotation_quaternion()
+	_off = at.origin - _from
+	_flown = 0.0
+	_size = at.basis.get_scale()
+	var its := _spun(at)
+	_turn = its[0]
+	_tilt = its[1]
+
+
+## A place of the blade as its spin round its own middle and the tilt that is left: [radians, Quaternion].
+func _spun(at: Transform3D) -> Array:
+	var q := _bank.inverse() * at.basis.orthonormalized().get_rotation_quaternion()
+	var spin := Quaternion(0, q.y, 0, q.w)
+	spin = spin.normalized() if spin.length() > 0.01 else Quaternion.IDENTITY
+	return [2.0 * atan2(spin.y, spin.w), spin.inverse() * q]
+
+
+## His own blade in the air, `at` where the rules have it: off the hand in the first metres, on the way back into it.
+func _fly(at: Vector3, coming: bool, dt: float) -> void:
+	_flown += dt
+	_turn += dt * TURNS
+	var tilt := _tilt.slerp(Quaternion.IDENTITY, smoothstep(0.0, 0.14, _flown))
+	var size := _size.lerp(Vector3.ONE, smoothstep(0.0, 0.16, _flown))
+	at += _off * (1.0 - smoothstep(0.0, LEAVES, at.distance_to(_from)))
+	_body.home = 9.0
+	if coming:
+		var far := at.distance_to(_hand())
+		var speed := maxf(20.0, _last.distance_to(_next) * 60.0)
+		_body.home = far / speed
+		var held: Transform3D = _body.held.global_transform
+		var its := _spun(held)
+		# it comes round just so that the grip meets the hand
+		_turn += wrapf(its[0] - TURNS * _body.home - _turn, -PI, PI) * (1.0 - exp(-dt * 14.0))
+		var near := 1.0 - smoothstep(0.0, COMES, far)
+		at = at.lerp(held.origin + (at - _hand()) * 0.35, near)
+		var last := 1.0 - smoothstep(0.0, 0.11, _body.home)
+		tilt = tilt.slerp(its[1], last)
+		size = size.lerp(held.basis.get_scale(), 1.0 - smoothstep(0.0, 0.15, _body.home))
+	_flying.global_transform = Transform3D(Basis(_bank * Quaternion(Vector3.UP, _turn) * tilt) * Basis.from_scale(size), at)
+
+
 ## Out of the hand, not out of the eye: the first metres are drawn from low on the right.
 func _off_hand(at: Vector3, from: Vector3) -> Vector3:
 	var near := clampf(1.0 - at.distance_to(from) / 4.0, 0.0, 1.0)
@@ -239,6 +293,11 @@ func _blade(bits: int, now: float, dt: float, own: bool, alive: bool, gone: bool
 		_flying.basis = Basis(Vector3.UP, atan2(-_way.x, -_way.z)) * Basis(Vector3.RIGHT, 0.55) * Basis(Vector3.BACK, 0.3)
 		_flying.global_position = _off_hand(_from, _from)
 		_streak = _flying.global_position
+		_spin.basis = Basis.IDENTITY if own else _spin.basis
+		if own:
+			_let_go()
+			_flying.global_position = _from + _off
+			_streak = _flying.global_position
 		_flying.show()
 		Vfx.play("blade_throw", _flying.global_position, {"way": _way, "side": _side, "own": own})
 	if out:
@@ -260,12 +319,17 @@ func _blade(bits: int, now: float, dt: float, own: bool, alive: bool, gone: bool
 		else:
 			at = _turned.move_toward(_hand(), 30.0 * (now - _turned_at) / 60.0)
 			_next = at
-		_flying.global_position = _off_hand(at, _from) if not coming else at
-		_spin.rotate_y(dt * 24.0)
+		if own:
+			_fly(at, coming, dt)
+		else:
+			_flying.global_position = _off_hand(at, _from) if not coming else at
+			_spin.rotate_y(dt * TURNS)
+			_body.home = at.distance_to(_hand()) / 30.0 if coming else 9.0
 		_whirl += dt
 		if _whirl > 0.035:
 			_whirl = 0.0
-			Vfx.play("blade_whirl", _flying.global_position, {"side": _side, "from": _streak})
+			if not own or at.distance_to(_eye()) > 2.6: # not before his own eyes: there it is a blade, not a whirl
+				Vfx.play("blade_whirl", _flying.global_position, {"side": _side, "from": _streak})
 			_streak = _flying.global_position
 	elif _shown & Blade.OUT:
 		if alive and not gone:
@@ -293,8 +357,10 @@ func _blade(bits: int, now: float, dt: float, own: bool, alive: bool, gone: bool
 func hud(on: Control) -> void:
 	if not player.kit.unseen():
 		return
-	var mid := Vector2(on.size.x / 2, on.size.y / 2 + 150)
+	var mid := Vector2(on.size.x / 2, on.size.y / 2)
 	var left: int = ceili(player.kit.left[Kit.ULTIMATE] / 60.0)
 	var showing: bool = player.kit.shown() & Blade.FLICKER != 0
 	on.draw_rect(Rect2(Vector2.ZERO, on.size), Color(Blade.COLOR, 0.05))
-	Look.text(on, mid + Vector2(-Look.width("UNSEEN %d" % left, 26) / 2.0, 0), "SEEN" if showing else "UNSEEN %d" % left, 26, Look.RED if showing else Blade.COLOR)
+	on.draw_set_transform(mid, 0.0, Vector2.ONE * on.settings.hud_size)
+	Look.text(on, Vector2(0, 132), "SEEN" if showing else "UNSEEN %d" % left, 26, Look.pale(Look.foe) if showing else Blade.COLOR)
+	on.draw_set_transform(Vector2.ZERO)

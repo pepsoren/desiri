@@ -91,8 +91,13 @@ func thing_sounds(t: RefCounted, tick: float) -> Array:
 
 
 func thing_loop(t: RefCounted, tick: float) -> Array:
-	return ["korda_reel_play", RADIUS, t.pos + Vector3(0, 1.5, 0)] if t.stands(int(tick)) else []
+	return ["korda_reel_play", RADIUS, t.pos + Vector3(0, 1.5, 0), (tick - t.lands) / 60.0] if t.stands(int(tick)) else []
+
+
+## The tape itself has only the noise. In here you hear what Korda hears in it: a man, whichever crew you are.
+func thing_within(t: RefCounted, tick: float, feet: Vector3) -> Array:
+	return ["korda_reel_man", (tick - t.lands) / 60.0] if t.stands(int(tick)) and inside(t, feet) else []
 
 
 func other_sounds() -> PackedStringArray:
-	return ["korda_reel_open", "korda_reel_play", "korda_reel_end", "korda_grey"]
+	return ["korda_reel_open", "korda_reel_play", "korda_reel_man", "korda_reel_end", "korda_grey"]

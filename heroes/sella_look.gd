@@ -62,6 +62,13 @@ func hand() -> Vector3:
 	return _body.hand() if _body.figure and player.view.visible else Vector3.INF
 
 
+## The seed in her own hand flies: where it lies, INF seen from outside or with nothing of her drawn.
+func let_go() -> Transform3D:
+	if not _body.held or not _body.figure.is_visible_in_tree():
+		return Transform3D(Basis.IDENTITY, Vector3.INF)
+	return _body.let_go()
+
+
 func _feet() -> Vector3:
 	return player.view.global_position
 
@@ -212,7 +219,9 @@ func _watch(now: float) -> void:
 func hud(on: Control) -> void:
 	if not Seed.up(player.kit):
 		return
-	var mid := Vector2(on.size.x / 2, on.size.y / 2 + 150)
+	on.draw_set_transform(on.size / 2.0, 0.0, Vector2.ONE * on.settings.hud_size)
+	var mid := Vector2(0, 118)
 	var left := clampf(1.0 - player.kit.memory[Seed.HURT] / float(Seed.TEAR), 0.0, 1.0)
 	on.draw_rect(Rect2(mid + Vector2(-90, 0), Vector2(180, 10)), Color(Look.INK, 0.7))
 	on.draw_rect(Rect2(mid + Vector2(-90, 0), Vector2(180 * left, 10)), Color("f29aa5"))
+	on.draw_set_transform(Vector2.ZERO)

@@ -17,6 +17,8 @@ const Options := preload("res://ui/options.gd")
 const ShopPage := preload("res://ui/shop.gd")
 const KitPage := preload("res://ui/kit_page.gd")
 const CardStrip := preload("res://ui/card_strip.gd")
+const Loading := preload("res://ui/loading.gd")
+const HeroesPage := preload("res://ui/heroes_page.gd")
 const WallButton := preload("res://ui/wall_button.gd")
 const Settings := preload("res://ui/settings.gd")
 const Sound := preload("res://ui/sound.gd")
@@ -36,6 +38,7 @@ const Binds := preload("res://player/binds.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Ability := preload("res://abilities/ability.gd")
 
+const ASK_FOR := 3.0 ## Seconds "sure?" waits for the second press.
 const JOIN_PATIENCE := 12.0
 
 var game: Node
@@ -58,9 +61,15 @@ var _skip: WallButton
 var _yard_hero := "sunday" ## Who was last tried out there.
 
 var _menu: Menu
+var loading: Loading
+var _arrived := false # this session is past its loading screen
+var heroes_page: HeroesPage
 var _lobby: LobbyPage
 var _map: Minimap
 var _pause: Control
+var _goodbyes: Array[WallButton] = [] # leave and quit
+var _asked := 0 # which of them waits for its second press
+var _asked_for := 0.0 # and for how much longer
 var _vote: Pick
 var _routes: Routes
 var _corner: CornerMark
@@ -154,7 +163,7 @@ func _ready() -> void:
 	_address = _menu.address
 	_message = _menu.message
 	_name.text = settings.name
-	_address.text = settings.address
+	_address.text = "" if settings.address == "127.0.0.1" else settings.address # what it once began with, no friend's
 	_menu.play_pressed.connect(play_online)
 	_menu.bots_pressed.connect(practice)
 	_menu.practice_pressed.connect(yard)
@@ -168,7 +177,12 @@ func _ready() -> void:
 	_menu.host_pressed.connect(func() -> void: host(port))
 	_menu.join_pressed.connect(func() -> void: join(_address.text, port))
 	_menu.settings_pressed.connect(func() -> void: options.open())
+	_menu.heroes_pressed.connect(func() -> void: heroes_page.open())
 	_menu.quit_pressed.connect(_quit)
+	heroes_page = HeroesPage.new()
+	heroes_page.game = game
+	_full(heroes_page)
+	heroes_page.hide()
 	_lobby = LobbyPage.new()
 	_lobby.lobby = game.lobby
 	_lobby.sound = sound
@@ -207,6 +221,15 @@ func _ready() -> void:
 			game.lobby.choose(settings.map, settings.bots)
 		settings.save())
 	options.closed.connect(settings.save)
+	loading = Loading.new()
+	loading.game = game
+	_full(loading)
+	loading.cancelled.connect(func() -> void:
+		Session.leave()
+		say(""))
+	loading.failed.connect(func(why: String) -> void:
+		Session.leave()
+		say(why))
 	var foley := Foley.new()
 	foley.game = game
 	foley.sound = sound
@@ -298,7 +321,9 @@ func play_online() -> void:
 	_remember()
 	say("")
 	_waiting = 0.0
+	await _cover()
 	if game.join_house(door) != OK:
+		loading.close()
 		say("Offline" if door.state == Door.State.AWAY else "One moment")
 
 
@@ -314,6 +339,7 @@ func yard(hero := "") -> void:
 	say("")
 	if game.practice:
 		return
+	await _cover()
 	var made := Practice.new()
 	made.game = game
 	game.add_child(made)
@@ -326,6 +352,7 @@ func tutorial() -> void:
 	say("")
 	if game.practice:
 		return
+	await _cover()
 	var made := Tutorial.new()
 	made.game = game
 	made.won.connect(sound.play.bind("vote"))
@@ -347,7 +374,9 @@ func _after_tutorial(next: Callable) -> void:
 func play(port: int = Session.DEFAULT_PORT, bind := "*") -> void:
 	_remember()
 	say("")
+	await _cover()
 	if game.start(port, true, bind) != OK:
+		loading.close()
 		say("Port %d is in use" % port)
 
 
@@ -371,8 +400,21 @@ func join(address: String, port: int = Session.DEFAULT_PORT) -> void:
 		return
 	say("")
 	_waiting = 0.0
+	await _cover()
 	if game.join(to, port) != OK:
+		loading.close()
 		say("Bad address")
+
+
+## The loading screen goes up before anything heavy, and is on the glass before it starts. Without a
+## machine to draw on, and in scripted runs, nothing is waited for.
+func _cover() -> void:
+	Session.leave()
+	_arrived = false
+	loading.begin()
+	if not loading.quick and DisplayServer.get_name() != "headless":
+		for i in 2:
+			await RenderingServer.frame_post_draw
 
 
 func _quit() -> void:
@@ -385,6 +427,8 @@ func _quit() -> void:
 func _on_left(reason: String) -> void:
 	get_tree().paused = false
 	paused = false
+	_arrived = false
+	loading.close()
 	hud.clear()
 	_vote.clear()
 	_countdown.clear()
@@ -464,18 +508,42 @@ func _build_pause() -> Control:
 				set_paused(false)
 				show_kit(true)],
 			["settings", "word", func() -> void: options.open()], ["leave", "word", func() -> void:
-				set_paused(false)
-				game.flow.leave()],
-			["quit", "word", _quit]]:
+				if _sure_of(0):
+					set_paused(false)
+					game.flow.leave()],
+			["quit", "word", func() -> void:
+				if _sure_of(1):
+					_quit()]]:
 		var amber: bool = item[1] == "amber"
 		var b := WallButton.new(item[0], 60 if amber else 56, item[1])
 		b.position = Vector2(100, y)
 		b.size = Vector2(420, 130) if amber else Vector2(330, 76)
 		b.pressed.connect(item[2])
 		root.add_child(b)
+		if item[0] in ["leave", "quit"]:
+			_goodbyes.append(b)
 		y += 200.0 if amber else 104.0
 	root.add_child(_skip) # after the others, so that resume stays the first
 	return root
+
+
+## Out of a match that others are in, or that has a score, only on a second press. True: go.
+func _sure_of(which: int) -> bool:
+	if game.practice or _asked == which and _asked_for > 0.0:
+		return true
+	_unask()
+	_asked = which
+	_asked_for = ASK_FOR
+	_goodbyes[which].word = "sure?"
+	_goodbyes[which].hot = true
+	return false
+
+
+func _unask() -> void:
+	_asked_for = 0.0
+	for i in _goodbyes.size():
+		_goodbyes[i].word = ["leave", "quit"][i]
+		_goodbyes[i].hot = false
 
 
 func show_kit(yes: bool) -> void:
@@ -487,6 +555,7 @@ func show_kit(yes: bool) -> void:
 ## The world only stops when nobody else is playing on it.
 func set_paused(yes: bool) -> void:
 	paused = yes and Session.local != null
+	_unask()
 	get_tree().paused = paused and Session.server != null and multiplayer.get_peers().is_empty()
 	if not paused:
 		if options.visible:
@@ -550,7 +619,8 @@ func _on_shot(from: Vector3, to: Vector3, p: Player) -> void:
 			sound.threat.shot_at(p.slot, to.distance_to(me.center()) < 1.0)
 		if near.distance_to(me.center()) < 1.2:
 			hud.shot_from(from)
-			if to.distance_to(me.center()) > 1.0 and (p.hero.key != "moda" or randf() < 0.3): # past you, not into you; of his eleven a second, some
+			var caught: bool = me.hero.catcher and to.distance_to(me.hero.catcher.catch_point(me.global_position, me.yaw)) < 0.6
+			if to.distance_to(me.center()) > 1.0 and not caught and (p.hero.key != "moda" or randf() < 0.3): # past you, not into you; of his eleven a second, some
 				sound.heard("near_miss", near)
 
 
@@ -594,10 +664,17 @@ func _process(dt: float) -> void:
 			say("No answer")
 	if paused and not me:
 		paused = false
+	if _asked_for > 0.0:
+		_asked_for -= dt
+		if _asked_for <= 0.0:
+			_unask()
 	if options.visible and me and not paused: # opened on the menu, and then the game began
 		options.close()
 	_lobby.visible = me == null and game.lobby.on
-	_menu.visible = me == null and not _lobby.visible
+	_cover_the_way_in()
+	if heroes_page.visible and (me != null or game.lobby.on or connecting):
+		heroes_page.close()
+	_menu.visible = me == null and not _lobby.visible and not heroes_page.visible
 	door.looking = _menu.visible and not connecting
 	var practising: bool = in_game and game.practice != null
 	var touring: bool = practising and game.practice is Tutorial
@@ -629,6 +706,22 @@ func _process(dt: float) -> void:
 	_mouse()
 
 
+## A lobby's match begins, or anything else brings a game without a button of this machine: cover that too.
+func _cover_the_way_in() -> void:
+	if game.lobby.on: # in the lobby: no world yet, and nothing to wait behind
+		loading.close()
+		_arrived = false
+	elif not Session.client and not Session.server:
+		_arrived = false
+	elif loading.up:
+		_arrived = true
+	elif not _arrived:
+		if Session.local and not game.state.is_empty():
+			_arrived = true # already standing there
+		else:
+			loading.begin()
+
+
 ## Which screen is up. Read from what the server says, so someone who joins in the middle of anything
 ## is put where they belong.
 func _screens(me: Player) -> void:
@@ -647,7 +740,7 @@ func _screens(me: Player) -> void:
 	var scores: bool = Input.is_action_pressed("scoreboard") and not paused and not (ended and game.flow.table) # the last page has its own
 	var free := not paused and not scores
 	_vote.late = not voting and step == "hero"
-	_vote.changing = voting
+	_vote.loadout = voting and game.state.round == 1 and locked
 	_vote.has_route = voting and voted
 	_vote.visible = step == "hero" and free
 	_routes.visible = step == "route" and free
@@ -662,7 +755,7 @@ func _screens(me: Player) -> void:
 
 
 func _screen_up() -> bool:
-	return _vote.visible or _routes.visible or _finish.visible or shop.visible or yard_panel.open or tutorial_page.visible and tutorial_page.ended()
+	return loading.up or _vote.visible or _routes.visible or _finish.visible or shop.visible or yard_panel.open or tutorial_page.visible and tutorial_page.ended()
 
 
 ## The yard has no round: none of a match's screens, and the panel.
@@ -690,7 +783,8 @@ func _yard_screens(me: Player) -> void:
 ## The key that brings the choice back, and puts it away again.
 func _rechoose() -> void:
 	var me: Player = Session.local
-	if game.state.get("phase", -1) != RoundRules.Phase.VOTE or not (game.picks.locked(me.id) or _reopened != ""):
+	# the first vote only: afterwards neither hero nor cards can change
+	if game.state.get("phase", -1) != RoundRules.Phase.VOTE or game.state.round != 1 or not (game.picks.locked(me.id) or _reopened != ""):
 		return
 	_reopened = "" if _reopened != "" else "hero"
 	sound.play("click")
@@ -712,6 +806,12 @@ func _mouse() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if loading.up: # nothing under it can be pressed
+		if (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")) and not event.is_echo():
+			loading.cancel()
+		if not event is InputEventMouse and not event.is_action("ui_accept"):
+			get_viewport().set_input_as_handled()
+		return
 	if game.practice and game.practice.allows_panel and Session.local and event.is_action_pressed("practice_panel") and not event.is_echo():
 		if not paused and not options.visible:
 			show_kit(false)
@@ -720,6 +820,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if Session.local and not paused and (not game.practice or game.practice.allows_shop) and shop.key(event):
+		get_viewport().set_input_as_handled()
+		return
+	if heroes_page.visible and not options.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")) and not event.is_echo():
+		heroes_page.close()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") and not event.is_echo():

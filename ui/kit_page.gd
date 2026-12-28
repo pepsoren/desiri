@@ -19,8 +19,9 @@ const Lamp := preload("res://abilities/merjensy_lamp.gd")
 const Pod := preload("res://abilities/sella_pod.gd")
 const Tape := preload("res://abilities/korda_tape.gd")
 const Marks := preload("res://abilities/korda_marks.gd")
+const Restart := preload("res://abilities/anka_state.gd")
 
-const TIMES := ["windup", "active", "wait", "cost", "stay", "hold", "stagger", "STAKED_TICKS", "HANG", "LIFE", "HEAT_FULL", "LASTS", "CUT", "STAND", "FLOAT", "PLAYS"]
+const TIMES := ["windup", "active", "wait", "cost", "stay", "hold", "stagger", "STAKED_TICKS", "HANG", "LIFE", "HEAT_FULL", "LASTS", "CUT", "STAND", "FLOAT", "PLAYS", "WINDOW"]
 const TEXTS := {
 	"sunday": {
 		Kit.WEAPON: "Swing the clapper on its chain. {damage} damage to everyone in front of you.",
@@ -75,9 +76,14 @@ const TEXTS := {
 		Kit.ONE: "Thread side. A tape machine plays for {PLAYS} s. Your crew's waits run faster there; enemies are caught once.",
 		Kit.TWO: "Lash side. Mark an enemy and an echo stands where they were. Shoot it to hurt them.",
 		Kit.ULTIMATE: "A dome for {active} s. Enemies see grey. Inside it your Lash is quicker, ties and never runs out."},
+	"anka": {
+		Kit.WEAPON: "Slow, wide swings. {DAMAGE} damage to everyone in front of you, double to anything built.",
+		Kit.ALT: "Hold to catch shots from the front, {active} s at most. Let go to blast the scrap back out. The fuller, the harder.",
+		Kit.ONE: "Run {METRES} m straight ahead with the first enemy you meet. {DAMAGE} damage, {SLAM} more against a wall.",
+		Kit.ULTIMATE: "Only just after you die: press within {WINDOW} s. You stand up again with {HEALTH} health and a blast of {WIDE} m."},
 }
 ## What a text needs from somewhere else than its own ability.
-static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG, "LASH_DAMAGE": Tape.LASH_DAMAGE, "GUARD": Marks.GUARD_HEALTH}
+static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG, "LASH_DAMAGE": Tape.LASH_DAMAGE, "GUARD": Marks.GUARD_HEALTH, "WINDOW": Restart.WINDOW}
 
 var up := false
 var index := -1 ## The hero shown.

@@ -3,13 +3,14 @@ extends "res://motion/actor.gd"
 ## heroes/morra_look.gd owns it and adds the kite, its line and everything else. How she moves: MOTION.md
 
 const Kite := preload("res://abilities/morra_kite.gd")
+const Own := preload("res://heroes/morra_own.gd")
 const M := Mover
-const REST := Vector3(0.20, -0.31, -0.46) # where her own view wants the machine, from the eyes
 const ENDS := {Kit.ONE: 1.2, Kit.ULTIMATE: 2.4}
 
 static var _seen_moves := {}
-static var _own_moves := {}
 
+var own: Own ## what her own hands do
+var staked := false ## The peg stands: heroes/morra_look.gd draws it now.
 var gun: Node3D
 var charge := 0.0 ## 0..1, how much the kite has gathered: the window in the machine shows it.
 
@@ -17,8 +18,10 @@ var _shot := 9.0
 var _spent := 0.0 # just after a shot the charge between the rails is gone
 var _was := false
 var _raise := 1.0
+var _winds := 1.0
 var _ride := 0.0
 var _peg: Node3D
+var _left := Transform3D() # how the peg was as it left her hand
 var _lights: Array[ShaderMaterial] = []
 var _pull := Vector3.ZERO # which way the kite draws her, in her own axes
 var _tug := 0.0
@@ -27,12 +30,10 @@ var _spin := 0.0
 
 func _ready() -> void:
 	_make("morra")
-	gun = figure.hold("res://art/morra_charge.glb")
 	if _own:
-		figure.hands.learn_hold(figure.clip("ready"))
-		figure.hands.shoulders[1] = Vector3(-0.02, -0.64, -0.44)
-		figure.hands.elbows[1] = Vector3(-0.8, -0.6, 0.2)
-	else:
+		own = Own.new(figure, player)
+	gun = figure.hold("res://art/morra_charge.glb")
+	if not _own:
 		var m := figure.mover
 		m.learn_hold("ready", figure.clip("ready"))
 		var low: Dictionary = m.holds.ready.duplicate(true)
@@ -44,7 +45,8 @@ func _ready() -> void:
 			m.links.add(m.rig, "cloth1" + s, Vector3(0.07 * x, -0.23, 0.06), 1.05, 0.30, 3.2, 1.2, 1.2, 0.05)
 			m.links.add(m.rig, "cloth2" + s, Vector3(0.11 * x, -0.27, 0.10), 0.65, 0.35, 3.6, 0.8, 1.2, 0.05)
 			m.links.add(m.rig, "cloth3" + s, Vector3(0.06 * x, -0.27, 0.10), 0.45, 0.40, 3.8, 0.5, 1.3, 0.05)
-	_line_sleeves()
+	if not _own:
+		_line_sleeves()
 	_peg = Figure.thing("morra", "res://art/morra_peg.glb", Desiri.FRIEND, _own)
 	add_child(_peg)
 	flies = {Kit.TWO: [6.2, 0.0]}
@@ -55,7 +57,7 @@ func _ready() -> void:
 
 ## Her gloves are wider than her sleeves, and at a bent wrist one looks in between: the glove goes on inside.
 func _line_sleeves() -> void:
-	var rig: Mover.Rig = figure.hands.rig if _own else figure.mover.rig
+	var rig: Mover.Rig = figure.mover.rig
 	for s: String in ["L", "R"]:
 		var fore: int = rig.id["forearm" + s]
 		var way: Vector3 = rig.home[rig.id["hand" + s]] - rig.home[fore]
@@ -66,7 +68,7 @@ func _line_sleeves() -> void:
 		tube.rings = 2
 		var lining := MeshInstance3D.new()
 		lining.mesh = tube
-		lining.material_override = Figure.paint("glove", Color("20222e"), Desiri.FRIEND, _own)
+		lining.material_override = Figure.paint("glove", Color("20222e"), Desiri.FRIEND)
 		lining.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		figure.mark("forearm" + s).add_child(lining)
 		var turn := Basis(rig.rest[fore].inverse())
@@ -98,11 +100,11 @@ static func _learn() -> void:
 		# takes the line high, and hauls the cloth open hand under hand with her whole weight
 		Kit.ULTIMATE: Keys.table({
 			M.WT: [[0, 0, 0, 0], [0.22, 0, 1, 0], [1.9, 0, 1, 0], [2.4, 0, 0, 0]],
-			M.HL: [[0, -0.2, -0.3, -0.3], [0.30, -0.12, 0.46, -0.14], [0.52, -0.18, -0.10, -0.24], [0.76, -0.10, 0.48, -0.12], [0.98, -0.18, -0.14, -0.22], [1.24, -0.08, 0.52, -0.08], [1.36, -0.08, 0.54, -0.06], [1.52, -0.30, -0.50, 0.06], [1.80, -0.30, -0.46, 0.04], [2.4, -0.2, -0.25, -0.3]],
-			M.RL: [[0, 0, 0, 0], [0.3, 2.0, 0, 0], [0.52, 1.2, 0, 0], [0.76, 2.0, 0, 0], [0.98, 1.2, 0, 0], [1.3, 2.1, 0, 0], [1.52, 0.2, 0, 0], [2.3, 0, 0, 0]],
-			M.TW: [[0, 0, 0, 0], [0.30, 0.16, -0.20, 0], [0.52, -0.12, 0.20, 0], [0.76, 0.18, -0.20, 0], [0.98, -0.14, 0.22, 0], [1.34, 0.30, -0.28, 0], [1.53, -0.48, 0.45, 0], [1.78, -0.36, 0.38, 0], [2.4, 0, 0, 0]],
+			M.HL: [[0, -0.2, -0.3, -0.3], [0.30, -0.12, 0.46, -0.14], [0.56, -0.18, -0.10, -0.24], [0.68, -0.32, 0.00, -0.24], [0.80, -0.24, 0.26, -0.16], [0.94, -0.08, 0.44, -0.14], [1.10, -0.08, 0.52, -0.08], [1.38, -0.12, 0.42, -0.10], [1.52, -0.30, -0.50, 0.06], [1.80, -0.30, -0.46, 0.04], [2.4, -0.2, -0.25, -0.3]],
+			M.RL: [[0, 0, 0, 0], [0.3, 2.0, 0, 0], [0.56, 1.2, 0, 0], [0.68, 0.9, 0, 0], [0.82, 2.4, 0, 0], [1.0, 2.0, 0, 0], [1.3, 2.1, 0, 0], [1.52, 0.2, 0, 0], [2.3, 0, 0, 0]],
+			M.TW: [[0, 0, 0, 0], [0.30, 0.16, -0.20, 0], [0.56, -0.14, 0.22, 0], [0.80, 0.04, 0.02, 0.05], [1.04, 0.20, -0.22, 0], [1.38, 0.26, -0.10, 0.08], [1.53, -0.48, 0.45, 0], [1.78, -0.36, 0.38, 0], [2.4, 0, 0, 0]],
 			M.HD: [[0, 0, 0, 0], [0.3, 0.50, 0, 0], [1.4, 0.55, 0, 0], [1.6, 0.35, 0, 0], [1.9, 0.60, 0, 0], [2.4, 0, 0, 0]],
-			M.HIP: [[0, 0, 0, 0], [0.30, 0, 0.03, 0], [0.52, 0, -0.13, 0.08], [0.76, 0, 0.03, 0.02], [0.98, 0, -0.15, 0.10], [1.34, 0, 0.08, 0], [1.54, 0, -0.30, 0.14], [1.80, 0, -0.24, 0.10], [2.4, 0, 0, 0]],
+			M.HIP: [[0, 0, 0, 0], [0.30, 0, 0.03, 0], [0.56, 0, -0.14, 0.08], [0.80, 0, -0.05, 0.04], [1.04, 0, 0.06, 0], [1.38, 0, -0.06, 0.10], [1.54, 0, -0.30, 0.14], [1.80, 0, -0.24, 0.10], [2.4, 0, 0, 0]],
 			M.GP: [[0, 0, 0, 0], [0.4, 0.06, -0.08, 0.08], [1.8, 0.06, -0.10, 0.08], [2.4, 0, 0, 0]],
 			M.GR: [[0, 0, 0, 0], [0.4, -0.4, -0.3, 0], [1.8, -0.4, -0.3, 0], [2.4, 0, 0, 0]]}),
 		# shades her eyes and looks for the kite, then winds in a little
@@ -113,29 +115,6 @@ static func _learn() -> void:
 			M.HD: [[0, 0, 0, 0], [0.45, 0.42, 0.10, 0], [1.0, 0.46, -0.30, 0], [1.5, 0.46, -0.34, 0], [2.3, -0.30, 0, 0], [3.0, -0.28, 0, 0], [3.4, 0, 0, 0]],
 			M.TW: [[0, 0, 0, 0], [0.45, 0.12, 0.05, 0], [1.5, 0.14, -0.10, 0], [2.3, -0.05, 0, 0], [3.4, 0, 0, 0]],
 			M.HIP: [[0, 0, 0, 0], [0.5, 0, 0.02, 0.02], [1.5, -0.02, 0.02, 0.02], [2.2, 0.02, 0, 0], [3.4, 0, 0, 0]]}),
-	}
-	_own_moves = {
-		Kit.ONE: Keys.table({
-			M.WT: [[0, 0, 0, 0], [0.10, 0, 1, 0], [0.84, 0, 1, 0], [1.2, 0, 0, 0]],
-			M.FI: [[0, 1, 1, 0], [0.12, 1, 1.8, 0], [0.62, 1, 1.8, 0], [0.75, 1, 0.4, 0], [1.2, 1, 1, 0]],
-			M.HL: [[0, -0.14, -0.36, -0.46], [0.12, -0.26, -0.40, -0.44], [0.32, -0.26, 0.10, -0.50], [0.38, -0.25, 0.12, -0.50], [0.51, -0.18, -0.46, -0.56], [0.58, -0.18, -0.38, -0.56], [0.80, -0.2, -0.40, -0.54], [1.2, -0.14, -0.34, -0.46]],
-			M.RL: [[0, 0, 0, 0], [0.32, 0.5, 0, 0], [0.52, -0.3, 0, 0], [1.2, 0, 0, 0]],
-			M.GP: [[0, 0, 0, 0], [0.32, 0.05, 0.03, 0.06], [0.52, 0.07, -0.12, 0.05], [0.62, 0.05, -0.05, 0.04], [0.9, 0.01, -0.02, 0], [1.2, 0, 0, 0]],
-			M.GR: [[0, 0, 0, 0], [0.32, 0.18, -0.10, 0.06], [0.52, -0.20, -0.10, -0.24], [0.9, 0, 0, 0], [1.2, 0, 0, 0]]}),
-		Kit.TWO: Keys.table({
-			M.WT: [[0, 0, 0, 0], [0.12, 0, 1, 0]],
-			M.FI: [[0, 1, 1, 0], [0.2, 1, 0.3, 0], [0.27, 1, 1.8, 0]],
-			M.HL: [[0, -0.14, -0.36, -0.46], [0.22, -0.22, 0.10, -0.50], [0.38, -0.22, 0.03, -0.46], [0.50, -0.22, 0.14, -0.52]],
-			M.RL: [[0, 0, 0, 0], [0.22, 0.7, 0, 0]],
-			M.GP: [[0, 0, 0, 0], [0.36, 0.02, -0.08, 0.04], [0.5, 0.03, -0.02, 0]],
-			M.GR: [[0, 0, 0, 0], [0.36, 0.06, 0, -0.10], [0.5, -0.05, 0, -0.10]]}),
-		Kit.ULTIMATE: Keys.table({
-			M.WT: [[0, 0, 0, 0], [0.18, 0, 1, 0], [1.85, 0, 1, 0], [2.3, 0, 0, 0]],
-			M.FI: [[0, 1, 1, 0], [0.24, 1, 0.3, 0], [0.32, 1, 1.8, 0], [0.52, 1, 1.8, 0], [0.62, 1, 0.3, 0], [0.78, 1, 1.8, 0], [0.98, 1, 1.8, 0], [1.1, 1, 0.3, 0], [1.28, 1, 1.8, 0], [1.75, 1, 1.8, 0], [2.3, 1, 1, 0]],
-			M.HL: [[0, -0.14, -0.36, -0.46], [0.30, -0.22, 0.13, -0.52], [0.52, -0.24, -0.26, -0.40], [0.76, -0.21, 0.14, -0.52], [0.98, -0.24, -0.28, -0.38], [1.26, -0.20, 0.16, -0.52], [1.36, -0.20, 0.17, -0.50], [1.52, -0.28, -0.40, -0.26], [1.80, -0.26, -0.36, -0.30], [2.3, -0.14, -0.34, -0.46]],
-			M.RL: [[0, 0, 0, 0], [0.3, 0.7, 0, 0], [0.52, 0.1, 0, 0], [0.76, 0.7, 0, 0], [0.98, 0.1, 0, 0], [1.3, 0.8, 0, 0], [1.52, -0.2, 0, 0], [2.3, 0, 0, 0]],
-			M.GP: [[0, 0, 0, 0], [0.30, 0.02, 0.01, 0], [0.52, 0.04, -0.05, 0.02], [0.76, 0.02, 0.01, 0], [0.98, 0.04, -0.05, 0.02], [1.34, 0.02, 0.03, 0], [1.53, 0.06, -0.13, 0.05], [1.8, 0.05, -0.08, 0.03], [2.3, 0, 0, 0]],
-			M.GR: [[0, 0, 0, 0], [0.4, 0.02, 0, -0.14], [1.34, 0.05, 0, -0.16], [1.53, -0.16, 0, -0.25], [1.8, -0.06, 0, -0.18], [2.3, 0, 0, 0]]}),
 	}
 
 
@@ -165,6 +144,20 @@ func spool() -> Vector3:
 	return gun.global_transform * Vector3(-0.066, 0.09, -0.045)
 
 
+## Where it ends in her own view: in her fist, or somewhere low beside her, at `else_at`. It slips down into the hand
+## and whips up out of it, so it never sweeps across what she looks at.
+func line_end(else_at: Vector3) -> Vector3:
+	if not own or own.line <= 0.0:
+		return else_at
+	var up := 1.0 - smoothstep(0.0, 1.0, own.line)
+	return player.head.global_transform * own.fist + Vector3(0, up * 1.2, 0)
+
+
+## How much of its loose end hangs out of her fist, in metres.
+func line_tail() -> float:
+	return 0.17 * smoothstep(0.5, 1.0, own.line) if own else 0.0
+
+
 func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	var shooting := slot == Kit.WEAPON and phase == R
 	_shot += dt
@@ -175,43 +168,54 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 		_shot = fmod(_shot, again) if _was and _shot < again * 2.0 else 0.0
 		_spent = 1.0
 		if _own:
-			figure.hands.kick(Vector3(0.05, 0.8, 3.2), Vector3(5.2, -1.2, 2.2))
+			own.shoot()
+			figure.hands.kick(Vector3(0.05, 0.65, 2.5), Vector3(4.5, -1.1, 1.9))
 		elif _alive:
 			figure.mover.shove(Vector3(5.4, -2.6, 0), 0.3)
 	_was = shooting
 	var into := _follow_act(-1 if shooting else slot, 0 if shooting else phase, t, dt, ENDS)
 	_peg.hide()
+	if _clip != Kit.ONE or into < Own.DRIVEN:
+		_left = Transform3D()
 	if not _live(dt, _falls()):
 		if _own:
-			figure.hands.step(player, dt, clampf(_fallen * 2.0, 0.0, 1.0))
+			own.fall(dt, clampf(_fallen * 2.0, 0.0, 1.0))
 		return
 	for g in _lights:
 		g.set_shader_parameter("energy", float(g.get_meta("energy")) * (1.0 + 0.45 * charge) * (1.0 - 0.6 * _spent))
 	_find_kite(dt)
 	var c := figure.hands.c if _own else figure.mover.c
 	c.fill(Vector3.ZERO)
-	var moves := _own_moves if _own else _seen_moves
-	if into >= 0.0 and moves.has(_clip):
-		_play(c, moves[_clip], into)
+	if _own:
+		own.show(_clip, into, clampf(_tug, -1.0, 1.0), dt)
+		if _clip == Kit.ONE and into > Own.PICKED and into < 0.90 and not staked:
+			_peg.visible = figure.visible
+			_peg.global_transform = _driven(player.head.global_transform * own.peg, into)
+		return
+	if into >= 0.0 and _seen_moves.has(_clip):
+		_play(c, _seen_moves[_clip], into)
 	var riding := _clip == Kit.TWO and into >= 0.5
 	_ride = move_toward(_ride, 1.0 if riding else 0.0, dt * 5.0)
-	if _own:
-		c[M.GP] += REST + Vector3(0, 0.010, 0) * _tug
-		c[M.GR] += Vector3(0.05 * _tug, 0, 0)
-		if c[M.FI] == Vector3.ZERO:
-			c[M.FI] = Vector3(1, 1, 0)
-		if riding:
-			c[M.HL] += Vector3(0.012 * sin(_clock * 3.1), 0.010 * sin(_clock * 4.3), 0)
-		var off := c[M.WT].y
-		figure.hands.shoulders[1] = Vector3(-0.02, -0.64, -0.44).lerp(Vector3(-0.32, -0.56, -0.22), off)
-		figure.hands.step(player, dt)
-	else:
-		_seen(c, into, dt)
+	_seen(c, into, dt)
 	if _clip == Kit.ONE and into > 0.10 and into < 0.60:
 		_peg.visible = figure.visible
 		var hand := figure.mark("fingersL").global_position
 		_peg.global_basis = global_basis * Basis.from_euler(Vector3(-0.12, 0.6, 0.10))
 		_peg.global_position = hand - _peg.global_basis.y * 0.62
+
+
+## Where her own peg is: in her hand, and after that on its way into the ground, where the ability wants it.
+func _driven(held: Transform3D, into: float) -> Transform3D:
+	if into < Own.DRIVEN:
+		return held
+	if _left == Transform3D():
+		_left = held
+	var spot := global_position + global_basis * Vector3(0, 0, -1.4)
+	var wants: Variant = player.kit.get("spot") if player.get("kit") else null
+	if wants is Vector3 and (wants as Vector3).is_finite():
+		spot = wants
+	var k := clampf((into - Own.DRIVEN) / 0.06, 0.0, 1.0)
+	return Transform3D(Basis(_left.basis.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, 0.0), k)), _left.origin.lerp(spot, k))
 
 
 ## The line is never slack: it draws her towards the kite, harder in gusts.
@@ -257,17 +261,24 @@ func _seen(c: PackedVector3Array, into: float, dt: float) -> void:
 	c[M.HD] += Vector3(0.16, 0.10 * sin(_clock * 0.7), 0.05) * (1.0 - 0.7 * _raise)
 	c[M.GP] += Vector3(0, 0.015, 0) * _tug * (1.0 - _raise)
 	# the left hand winds the spool while it has nothing better to do
-	if c[M.WT].y <= 0.0 and _raise < 0.5 and idle < 0.0:
-		var w := (0.5 - _raise) * 2.0
+	var winds := c[M.WT].y <= 0.0 and _raise < 0.5 and idle < 0.0
+	_winds = move_toward(_winds, 1.0 if winds else 0.0, dt * 6.0)
+	if _winds > 0.0: # and leaves it for something else on a path, not in one picture
+		var w := smoothstep(0.0, 1.0, _winds)
+		var both := 1.0 - (1.0 - clampf(c[M.WT].y, 0.0, 1.0)) * (1.0 - w)
 		_spin += dt * (6.0 + 5.0 * g + 3.0 * _tug)
 		var spot: Vector3 = m.rig.at[m.rig.id["weapon"]] - m.rig.at[3]
-		c[M.HL] = spot + Vector3(-0.13, 0.06 + 0.05 * sin(_spin), 0.02 + 0.05 * cos(_spin))
-		c[M.WT].y = w
+		var spool := spot + Vector3(-0.13, 0.06 + 0.05 * sin(_spin), 0.02 + 0.05 * cos(_spin))
+		c[M.HL] = c[M.HL].lerp(spool, w / maxf(both, 0.001))
+		c[M.WT].y = both
 	if _ride > 0.0: # hangs on one arm, the legs trail and swing
 		var s := sin(_clock * 2.6)
-		c[M.TW] += Vector3(0.22, 0.12 * s, 0.10 + 0.10 * s) * _ride
-		c[M.HIP] += Vector3(0.05 * s, 0, 0.08) * _ride
-		c[M.HT] += Vector3(0.25, 0, 0.10 * s) * _ride
+		var o := sin(_clock * 1.9 + 1.0)
+		c[M.TW] += Vector3(0.22 + 0.07 * o, 0.20 * s, 0.10 + 0.16 * s) * _ride
+		c[M.HIP] += Vector3(0.09 * s, 0, 0.08 + 0.05 * o) * _ride
+		c[M.HT] += Vector3(0.25 + 0.12 * o, 0.16 * s, 0.17 * s) * _ride
+	if _clip == Kit.ULTIMATE and into >= 0.0: # it does not want to come
+		c[M.HL] += Vector3(sin(_clock * 53.0), sin(_clock * 61.0 + 1.0), sin(_clock * 43.0)) * 0.016 * smoothstep(0.95, 1.36, into) * (1.0 - smoothstep(1.38, 1.46, into))
 	if ending != 0:
 		var e := smoothstep(0.0, 0.7, _end_t)
 		if ending > 0: # one arm up along the line, on her toes, turning her face to it

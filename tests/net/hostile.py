@@ -233,7 +233,7 @@ def narrow():
 
 
 ## Which calls a client may make. A new one has to be thought about, and then written here.
-CALLS = {"net/session.gd": {"commands"}, "main/game.gd": {"_hello", "_vote"}, "main/picks.gd": {"_ask"}, "main/flow.gd": {"_again"}, "main/lobby.gd": {"_hello", "_switch"}, "main/shop.gd": {"_buy", "_sell", "_undo", "_sets"}}
+CALLS = {"net/session.gd": {"commands"}, "main/game.gd": {"_hello", "_vote", "_ready_to_play"}, "main/picks.gd": {"_ask"}, "main/flow.gd": {"_again"}, "main/lobby.gd": {"_hello", "_switch"}, "main/shop.gd": {"_buy", "_sell", "_undo", "_sets"}}
 
 
 def doors():

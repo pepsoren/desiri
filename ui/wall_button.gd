@@ -60,7 +60,7 @@ func _draw() -> void:
 			var at := size.x * centre if centre > 0.0 else (size.x - size.y * 0.14) / 2.0
 			Look.wall(self, Vector2(at, (size.y - tall) / 2.0), word, tall, Look.BONE if disabled else Look.TEAL, 0)
 		"bone":
-			draw_rect(Rect2(Vector2.ZERO, size), Look.AMBER if lit else Look.BONE)
-			Look.caps(self, Vector2(size.x / 2.0, size.y / 2.0 + tall * 0.36), word, roundi(tall), Look.TEAL, 0)
+			draw_rect(Rect2(Vector2.ZERO, size), Look.LIFT if disabled else Look.AMBER if lit else Look.BONE)
+			Look.caps(self, Vector2(size.x / 2.0, size.y / 2.0 + tall * 0.36), word, roundi(tall), Look.FAINT if disabled else Look.TEAL, 0)
 		_:
 			Look.wall(self, Vector2(_slid * tall * 0.28, (size.y - tall) / 2.0), word, tall, Look.AMBER if lit or hot or held else Look.BONE, -1)

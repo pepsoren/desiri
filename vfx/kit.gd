@@ -11,7 +11,8 @@ const Rock := preload("res://desiri_look/rock.gd")
 ## Cells of tex/shapes.png.
 enum { SPLAT, SPLAT2, PUFF, PUFF2, STAR, BURST, SHARD, DROP, RING, CRESCENT, PLUS, SCRAP, SMEAR, NEEDLE, CURL, CHIP }
 enum { FACE, ALONG, FLAT } ## How a bit lies.
-enum { TORN, SOLID, DASHES, FLAME, OWN_FLAME } ## Styles of a line.
+enum { TORN, SOLID, DASHES, FLAME, OWN_FLAME, NEAR } ## Styles of a line. NEAR: solid, and whole before one's own eyes.
+enum { PLATE, BOLT, BAR, SHAVING } ## What scrap there is.
 enum { AREA, CRACKS, SPLASH, SOUND, GOOD, PIT } ## Forms of a mark.
 
 const BITS := 1024
@@ -20,6 +21,8 @@ const OVERS := 96
 const STRIPS := 192
 const CORDS := 160
 const CHUNKS := 256
+const SCRAPS := 192
+const STUCK := 112
 const SHEETS := 40
 const MARKS := 64
 const LIGHTS := 4
@@ -34,6 +37,9 @@ var _overs: MultiMesh
 var _strips: MultiMesh
 var _cords: MultiMesh
 var _chunks: MultiMesh
+var _scraps: MultiMesh
+var _stuck: MultiMesh
+var _scrap_ends := 0.0 # when the last of the thrown scrap is gone
 var _next := {} # batch -> where the next goes
 var _said := {} # batch said again every frame -> how many so far
 var _sheets: Array[Piece] = []
@@ -84,8 +90,12 @@ func _ready() -> void:
 	_strips = _batch("strips", _ribbon(), STRIPS, false)
 	_cords = _batch("strips", _strips.mesh, CORDS, true)
 	_chunks = _batch("chunks", Rock._stone(_rng, 0.5), CHUNKS, false)
+	_scraps = _batch("scrap", _junk(), SCRAPS, false)
+	_scraps.visible_instance_count = 0
+	_stuck = _batch("scrap", _scraps.mesh, STUCK, true)
 	_forms = {"ring": _annulus(), "wall": _wall(0.0), "bowl": _wall(0.45), "arc": _arc(deg_to_rad(38), 0.55, 0.12),
-			"sweep": _arc(deg_to_rad(66), 0.42, 0.10), "claw": _arc(deg_to_rad(52), 0.80, 0.05), "shaft": _wall(-0.12)}
+			"sweep": _arc(deg_to_rad(66), 0.42, 0.10), "claw": _arc(deg_to_rad(52), 0.80, 0.05), "shaft": _wall(-0.12),
+			"heavy": _arc(deg_to_rad(55), 0.50, 0.24), "heavy_own": _arc(deg_to_rad(55), 0.66, 0.05)}
 	var sheet := material("sheet")
 	for i in SHEETS:
 		_sheets.append(_piece(sheet, null))
@@ -162,6 +172,8 @@ func _process(dt: float) -> void:
 	for many: MultiMesh in _said:
 		many.visible_instance_count = _said[many]
 		_said[many] = 0
+	if _scraps.visible_instance_count != 0 and clock > _scrap_ends:
+		_scraps.visible_instance_count = 0
 	for list: Array[Piece] in [_sheets, _marks]:
 		for p in list:
 			if p.free or p.held:
@@ -261,6 +273,36 @@ func chunk(at: Vector3, way: Vector3, size: float, life: float, color: Color, fl
 	_chunks.set_instance_custom_data(i, Color(clock + more.get("late", 0.0), life, _rng.randf(), 0))
 
 
+## Scrap metal, thrown: it flies, falls, jumps once and lies there. which: PLATE, BOLT, BAR or SHAVING.
+## more: pull, drag, spin, glow (0..1, light along its edges), late
+func scrap(which: int, at: Vector3, way: Vector3, size: float, life: float, color: Color, floor_y: float, more := {}) -> void:
+	if off:
+		return
+	var i := _take(_scraps, SCRAPS)
+	_scraps.visible_instance_count = -1
+	_scrap_ends = maxf(_scrap_ends, clock + more.get("late", 0.0) + life)
+	_scraps.set_instance_transform(i, Transform3D(way, Vector3(size, more.get("spin", _rng.randf_range(6, 18)), floor_y),
+			Vector3(more.get("pull", 15.0), which + clampf(more.get("drag", 0.0) / 20.0, 0.0, 0.95), more.get("glow", 0.0)), at))
+	_scraps.set_instance_color(i, _ink(color, 1.0))
+	_scraps.set_instance_custom_data(i, Color(clock + more.get("late", 0.0), life, _rng.randf(), 0.0))
+
+
+## A piece of scrap held at `at`, for this frame only.
+func stuck(which: int, at: Vector3, turn: Quaternion, size: float, color: Color, glow := 0.0) -> void:
+	if off:
+		return
+	var i: int = _said[_stuck]
+	if i >= STUCK:
+		return
+	_said[_stuck] = i + 1
+	turn = turn.normalized()
+	if turn.w < 0.0:
+		turn = -turn
+	_stuck.set_instance_transform(i, Transform3D(Vector3(turn.x, turn.y, turn.z), Vector3(size, 0, 0), Vector3(0, which, glow), at))
+	_stuck.set_instance_color(i, _ink(color, 1.0))
+	_stuck.set_instance_custom_data(i, Color(clock, 1.0, 0.0, 1.0))
+
+
 ## Batches take colours as light, not as they are written.
 static func _ink(color: Color, heat: float) -> Color:
 	return Color(color.srgb_to_linear(), heat)
@@ -301,6 +343,20 @@ func mark(form: int, at: Vector3, radius: float, life: float, set_: Dictionary, 
 	p.put("slope", _slope())
 	p.put("seed", _rng.randf())
 	return _begin(p, flat(at, radius), life, change, late)
+
+
+## The same on a wall, or whatever faces `out`.
+func mark_on(form: int, at: Vector3, out: Vector3, radius: float, life: float, set_: Dictionary, change := Callable(), late := 0.0) -> Piece:
+	var p := mark(form, at, radius, life, set_, change, late)
+	p.put("slope", 0.0)
+	p.at(Transform3D(facing(out) * Basis.from_scale(Vector3(radius * 2.0, 1.6, radius * 2.0)), at))
+	return p
+
+
+## Axes whose y points along `out`.
+static func facing(out: Vector3) -> Basis:
+	var x := out.cross(Vector3.UP if absf(out.y) < 0.9 else Vector3.RIGHT).normalized()
+	return Basis(x, out, x.cross(out))
 
 
 static func flat(at: Vector3, radius: float) -> Transform3D:
@@ -381,6 +437,50 @@ static func _weave(rows: Array) -> ArrayMesh:
 				st.set_uv(q[1])
 				st.add_vertex(q[0])
 	return st.commit()
+
+
+## Four pieces of scrap in one mesh, each about a metre long; UV.x says which one a corner belongs to.
+static func _junk() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# a plate, torn along one side and bent over
+	_slab(st, PLATE, [Vector2(-0.50, -0.34), Vector2(0.06, -0.38), Vector2(0.04, 0.33), Vector2(-0.22, 0.20), Vector2(-0.46, 0.36)], 0.05, Transform3D.IDENTITY)
+	_slab(st, PLATE, [Vector2(0.0, -0.38), Vector2(0.44, -0.26), Vector2(0.36, 0.02), Vector2(0.50, 0.22), Vector2(0.0, 0.33)], 0.05, Transform3D(Basis(Vector3.FORWARD, 0.62), Vector3(0.04, 0, 0)))
+	# a bolt: its head, its shaft and the washer still on it
+	var round_ := func(r: float, sides: int) -> Array: return range(sides).map(func(i: int) -> Vector2: return Vector2.from_angle(i * TAU / sides) * r)
+	_slab(st, BOLT, round_.call(0.25, 6), 0.20, Transform3D(Basis.IDENTITY, Vector3(0, 0.40, 0)))
+	_slab(st, BOLT, round_.call(0.11, 5), 0.80, Transform3D(Basis.IDENTITY, Vector3(0, -0.10, 0)))
+	_slab(st, BOLT, round_.call(0.22, 6), 0.06, Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0, 0.12, 0)))
+	# a bar somebody bent
+	var beam := [Vector2(-0.055, -0.055), Vector2(0.055, -0.055), Vector2(0.055, 0.055), Vector2(-0.055, 0.055)]
+	_slab(st, BAR, beam, 0.60, Transform3D(Basis(Vector3.BACK, 0.35), Vector3(0.10, -0.26, 0)))
+	_slab(st, BAR, beam, 0.44, Transform3D(Basis(Vector3.BACK, -0.62), Vector3(0.12, 0.17, 0)))
+	_slab(st, BAR, beam, 0.26, Transform3D(Basis(Vector3.BACK, -1.75), Vector3(0.36, 0.33, 0)))
+	# a shaving
+	_slab(st, SHAVING, [Vector2(-0.5, 0.0), Vector2(0.0, -0.10), Vector2(0.5, 0.03), Vector2(0.02, 0.07)], 0.03, Transform3D.IDENTITY)
+	return st.commit()
+
+
+## A flat piece cut out along `outline` (x and z), `thick` metres high, with hard edges.
+static func _slab(st: SurfaceTool, which: int, outline: Array, thick: float, place: Transform3D) -> void:
+	var tri := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		var n := (place.basis * (c - a).cross(b - a)).normalized()
+		for v: Vector3 in [a, b, c]:
+			st.set_uv(Vector2(which, 0))
+			st.set_normal(n)
+			st.add_vertex(place * v)
+	var h := Vector3(0, thick / 2.0, 0)
+	var at := func(i: int) -> Vector3: return Vector3(outline[i % outline.size()].x, 0, outline[i % outline.size()].y)
+	var mid := Vector3.ZERO
+	for i in outline.size():
+		mid += at.call(i) / outline.size()
+	for i in outline.size():
+		var a: Vector3 = at.call(i)
+		var b: Vector3 = at.call(i + 1)
+		tri.call(mid + h, a + h, b + h)
+		tri.call(mid - h, b - h, a - h)
+		tri.call(a + h, a - h, b - h)
+		tri.call(a + h, b - h, b + h)
 
 
 ## Flat, 1 m from middle to edge; the outer third.

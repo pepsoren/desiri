@@ -11,6 +11,7 @@ const Vfx := preload("res://vfx/vfx.gd")
 const Ink := preload("res://vfx/ink.gd")
 const Draw := preload("res://vfx/kit.gd")
 const Stones := preload("res://vfx/stones.gd")
+const Aim := preload("res://abilities/aim.gd")
 const Lob := preload("res://abilities/lob.gd")
 const Dig := preload("res://abilities/koshen_dig.gd")
 const CaveIn := preload("res://abilities/koshen_cavein.gd")
@@ -251,6 +252,10 @@ func _draw_rocks() -> void:
 			var screen: float = Session.things.screen(thrower.crew, was, at, int(_now()), _now())[0] if thrower else INF
 			if screen < INF:
 				at = was.move_toward(at, screen)
+				done = true
+			var taken: Array = Aim.drawn_magnet(thrower.crew, was, at, 0.15) if thrower else [INF]
+			if taken[0] < INF: # into the hammer that takes it
+				at = taken[1]
 				done = true
 		if r.end != Vector3.INF: # the server said where it ended: stop when it gets there
 			var whole: float = r.from.distance_to(r.end)

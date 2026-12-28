@@ -69,6 +69,7 @@ func _ready() -> void:
 	view.ui = ui
 	add_child(view)
 	add_child(ui)
+	ui.loading.quick = options.has("scripted") and not options.has("loading")
 	if asked in MapData.MAPS: # over the settings
 		game.map_wanted = asked
 	if options.has("name"):

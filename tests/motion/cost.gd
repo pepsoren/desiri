@@ -4,7 +4,7 @@ extends SceneTree
 ## away: 35 to 50 m from the eyes; behind: out of sight.
 
 const Film := preload("res://tests/motion/film.gd")
-const KEYS := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella", "korda"]
+const KEYS := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella", "korda", "anka"]
 
 var crowd: Array = []
 var clock := 1000.0

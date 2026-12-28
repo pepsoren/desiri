@@ -30,13 +30,21 @@ New here? The menu has a short tutorial, and a practice area with every hero.
 |---|---|---|
 | **Sunday** | front | swings a church bell on a chain |
 | **Moda** | front | his right arm is a minigun |
+| **Anka** | front | catches shots with a magnet hammer, and gets up again when her heart restarts |
 | **Ines** | damage | shots that miss hang in the air until she calls them back |
 | **Koshen** | flank | digs tunnels that anyone can use |
 | **Reva** | flank | throws a boomerang and has to catch it |
 | **Azza** | damage | black fire that burns and white frost that slows, from a staff she walks with |
 | **Sella** | damage | a mushroom child who lobs seeds that swell and burst |
+| **Korda** | damage | two sides of one tape: thin threads on the first, a black lash on the other |
 | **Merjensy** | support | a caretaker robot whose lanterns heal and show enemies |
 | **Morra** | support | flies a kite that heals whoever is under it |
+
+## The world
+
+![Theria](ui/places/theria.webp)
+
+Two hundred years after everything fell, people live in whatever was left standing. This is Theria, the biggest colony there is. The loading screens show ten such places and where they lie.
 
 ## Run it from the source
 

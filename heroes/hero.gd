@@ -32,6 +32,8 @@ var charge := 0 # what the ultimate costs, 0 without one
 var charge_per_damage := 0.0 # ticks of charge per point of damage dealt, and of healing done to others
 var charge_per_stopped := 0.0 # and per point stopped by the ring or the bell
 var shield := 0.0 # metres of ring this hero can hold up
+var catcher: Ability # what this hero can hold up to take shots out of the air, null for nothing
+var carrier: Ability # what this hero takes others along with, null for nothing
 var health_step := 1 # health is sent in one byte, in steps of this
 
 
@@ -45,6 +47,10 @@ func ready(at: int) -> void:
 			used.append(slot)
 			charge = maxi(charge, a.cost)
 			shield = maxf(shield, a.shield)
+			if a.catches:
+				catcher = a
+			if a.takes_along:
+				carrier = a
 
 
 # ---- hooks. Nothing in net/ knows any hero: it calls these.

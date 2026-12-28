@@ -12,6 +12,7 @@ const BODY := {
 	"moda": "res://art/moda_rigged.glb",
 	"reva": "res://art/reva_rigged.glb", "azza": "res://art/azza_rigged.glb", "sella": "res://art/sella_rigged.glb",
 	"korda": "res://art/korda_rigged.glb", "korda_far": "res://art/korda_torn_rigged.glb", # two sides of one tape
+	"anka": "res://art/anka_rigged.glb",
 }
 const LIGHT := {"glow_wick": Color("8dffb0"), "glow_charge": Color("c8ebfc")} # Merjensy's lanterns burn green: amber is the cart's
 const OWN_SHADE := Color("7d79a4")
@@ -61,7 +62,7 @@ func _ready() -> void:
 		hands = Hands.new(self, key)
 		hands.learn(clip("ready"))
 	else:
-		add_child(Look.under(1.05 if key in ["sunday", "moda", "koshen"] else 0.75))
+		add_child(Look.under(1.05 if key in ["sunday", "moda", "koshen", "anka"] else 0.75))
 		mover = Mover.new(self, key)
 		mover.learn_fists(clip("ready"), clip("idle"))
 	set_rim(Look.FRIEND)

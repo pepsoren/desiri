@@ -185,22 +185,24 @@ func _show_shot(p: Node, c: Command, muzzle: Vector3) -> void:
 	var direction := Gun.spread(c.look_direction(), p.slot, c.tick, p.hero.gun_spread(p))
 	var shot := trace(p, c, muzzle, direction, p.hero.gun.max_range)
 	p.shot.emit(muzzle, shot.to)
-	p.hero.on_own_shot(_session, p, c, muzzle, direction, shot.to, shot.victim, shot.met, shot.thing if shot.met != "ring" else null)
+	p.hero.on_own_shot(_session, p, c, muzzle, direction, shot.to, shot.victim, shot.met, shot.thing if shot.met not in ["ring", "magnet"] else null)
 
 
 ## The same as ServerSide.trace(), by the picture on this screen. Decides nothing.
 func trace(p: Node, c: Command, muzzle: Vector3, direction: Vector3, reach: float) -> Dictionary:
 	var end := Gun.wall_point(p.get_world_3d().direct_space_state, muzzle, direction, reach)
-	var met := Aim.stop(_session, p, muzzle, end, c.tick, c.view, Cart.picture(c))
+	var met := Aim.stop(_session, p, muzzle, end, c.tick, c.view, Cart.picture(c), true, true)
 	var nearest: float = met[0]
 	var victim: Node = null
 	for q in _session.players.values():
 		if q.crew != p.crew and q.view.visible:
-			var d := Gun.body_hit(muzzle, end, q.global_position, q.hero.body_radius, q.hero.body_height)
+			var d := Gun.body_hit(muzzle, end, q.view.global_position if q.hero.carrier and p.pulled() else q.global_position, q.hero.body_radius, q.hero.body_height)
 			if d >= 0 and d < nearest:
 				nearest = d
 				victim = q
 	var to := muzzle + direction * nearest if nearest < INF else end
+	if met[1] == "magnet" and not victim: # it bends into it
+		to = met[2].hero.catcher.catch_point(met[2].track.pos, met[2].track.yaw)
 	return {"to": to, "d": nearest, "victim": victim, "met": "" if victim else met[1], "thing": null if victim else met[2], "seen": c.view}
 
 

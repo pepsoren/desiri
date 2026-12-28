@@ -11,6 +11,9 @@ const Shots := preload("res://abilities/ines_shots.gd")
 const Recall := preload("res://abilities/ines_recall.gd")
 const Bore := preload("res://abilities/ines_bore.gd")
 const Toll := preload("res://abilities/toll.gd")
+const Charge := preload("res://abilities/anka_charge.gd")
+const Restart := preload("res://abilities/anka_restart.gd")
+const Aim := preload("res://abilities/aim.gd")
 const Phase := preload("res://abilities/ability.gd").Phase
 
 const NOTICE := 15 # ticks before a bot notices a marker, a little more for some
@@ -52,11 +55,13 @@ static func _called(tick: int) -> Array:
 		_calls = []
 		for q: Player in Session.players.values():
 			if not q.alive:
+				if q.kit.rises():
+					_calls.append([q, Kit.ULTIMATE, q.hero.abilities[Kit.ULTIMATE]])
 				continue
 			for slot: int in [Kit.ONE, Kit.ULTIMATE]:
-				if q.kit.phase[slot] == Phase.WINDUP or q.kit.phase[slot] == Phase.ACTIVE and q.hero.abilities[slot] is Bore:
+				if q.kit.phase[slot] == Phase.WINDUP or q.kit.phase[slot] == Phase.ACTIVE and (q.hero.abilities[slot] is Bore or q.hero.abilities[slot] is Charge):
 					var a: RefCounted = q.hero.abilities[slot]
-					if a is Recall or a is Bore or a is Toll:
+					if a is Recall or a is Bore or a is Toll or a is Charge:
 						_calls.append([q, slot, a])
 	return _calls
 
@@ -119,6 +124,17 @@ static func _warned(p: Player, c: Command, brain: RefCounted, move: Vector3) -> 
 				var out := p.global_position + off.normalized() * 2.0
 				if not brain.nav.blocked(p.global_position + Vector3(0, 0.6, 0), out + Vector3(0, 0.6, 0)):
 					move = off.normalized()
+			continue
+		if call[2] is Restart: # she stands up again with a blast: not next to that
+			var off := (p.global_position - q.global_position) * Vector3(1, 0, 1)
+			if off.length() < Restart.WIDE + 0.6 and not brain.firm:
+				var way := off.normalized() if off.length() > 0.05 else Vector3.RIGHT
+				if brain.room_for(p, way, 1.2):
+					move = way
+			continue
+		if call[2] is Charge:
+			if q.global_position.distance_to(p.global_position) < Charge.METRES + 1.0:
+				move = _off_the_line(p, brain, q, move)
 			continue
 		if call[2] is Bore:
 			move = _off_the_line(p, brain, q, move)
@@ -245,6 +261,11 @@ static func _shoot(p: Player, c: Command, brain: RefCounted, at: Vector3, close 
 ## A screen of theirs stands in the way: somebody else is better to shoot at, though shooting wears it down.
 static func screen_between(p: Player, target: Player) -> bool:
 	return Session.things.screen(p.crew, p.eye(), target.center(), p._tick, p._tick - 1.0)[1] != null
+
+
+## The hammer would take the shot out of the air, and it has room for it.
+static func magnet_between(p: Player, target: Player) -> bool:
+	return p.hero.bot_reach >= 6.0 and p.hero.key != "merjensy" and Aim.magnet(Session, p.crew, p.eye(), target.center(), p._tick - 1.0)[1] != null
 
 
 static func ring_between(p: Player, target: Player) -> bool:

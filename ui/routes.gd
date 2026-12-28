@@ -3,7 +3,7 @@ extends Control
 ## and nothing else. A terrain map is its picture, on your side of the page, with the plates beside it. Mouse on a path or its plate, or the keys on the plates.
 
 signal route_chosen(route: int)
-signal hero_wanted ## The hero tab or your own picture.
+signal hero_wanted ## Your own picture, in the first vote: the way to your cards.
 
 const Look := preload("res://ui/look.gd")
 const Binds := preload("res://player/binds.gd")
@@ -11,11 +11,11 @@ const Faces := preload("res://ui/faces.gd")
 const Heroes := preload("res://main/heroes_link.gd")
 const Player := preload("res://player/player.gd")
 
-const SCALE := 15.0 # pixels to a metre
-const AREA := Rect2(255, 158, 1410, 780) # where the half lands on the 1920x1080 page
+const SCALE := 14.0 # pixels to a metre
+const AREA := Rect2(302, 143, 1316, 728) # where the half lands on the 1920x1080 page
 const PLATE := Vector2(404, 172)
 # world x (crew 0's half, the other is turned) and z of each plate's middle
-const PLATE_AT := [Vector2(-39, -20), Vector2(-39, 0), Vector2(-39.5, 20)]
+const PLATE_AT := [Vector2(-39, -20), Vector2(-39, 0), Vector2(-39, 20)]
 const NEAR := 34.0 # how close to a path the pointer counts as on it
 const WATER := Color("17444f")
 
@@ -44,7 +44,7 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: route_chosen.emit(i))
 		buttons.append(b)
 	hero_button = _clear_button()
-	hero_button.position = Vector2(56, 912)
+	hero_button.position = Vector2(72, 912)
 	hero_button.size = Vector2(172, 140)
 	hero_button.pressed.connect(func() -> void: hero_wanted.emit())
 
@@ -308,17 +308,21 @@ func _draw_plate(me: Player, state: Dictionary, route: int, mine: int) -> void:
 		Look.plain(_page, Vector2(face.get_center().x, box.end.y - 8), who, 17, ink, 0, "black")
 
 
-## Your hero, at the foot: click to change.
+## Your hero, at the foot: in the first vote, click for your cards.
 func _draw_hero(me: Player) -> void:
 	var index: int = game.picks.hero_of(me.id)
 	var hero := Heroes.hero(index)
 	if not hero:
 		return
 	var face := Rect2(hero_button.position + Vector2(8, 0), Vector2(86, 118))
-	var hot := hero_button.is_hovered()
+	var first: bool = game.state.round == 1
+	hero_button.disabled = not first
+	var hot := first and hero_button.is_hovered()
 	_page.draw_colored_polygon(Look.arch(face, 5), Look.BONE if hot else Look.BLUE)
 	Faces.draw(_page, hero, face)
 	Look.wall(_page, Vector2(face.end.x + 18, face.position.y + 26), hero.title, 30, Look.BONE, -1, true)
+	if not first:
+		return
 	var key := Binds.label("choose")
 	var cap := Rect2(face.end.x + 18, face.position.y + 72, maxf(40.0, Look.width(key, 26, "black") + 16), 40)
 	_page.draw_rect(cap, Look.BONE if hot else Color(Look.BONE, 0.75))

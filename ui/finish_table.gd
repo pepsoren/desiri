@@ -57,9 +57,9 @@ static func _row(on: CanvasItem, row: Dictionary, you: bool, at: Vector2, best: 
 	var name: String = "You" if you else row.name
 	var title: String = hero.get("title", "") if hero else ""
 	var room := ITEMS - 82.0 - 30.0 - Look.width(title, 20)
-	var size := 28
-	while size > 15 and Look.width(name, size) > room:
-		size -= 1
+	var called := Look.fit(name, 28, room, "text", 17)
+	name = called[0]
+	var size: int = called[1]
 	Look.plain(on, at + Vector2(82, 40), name, size, ink)
 	Look.plain(on, at + Vector2(82 + Look.width(name, size) + 14, 40), title, 20, Color(ink, 0.62 * seen))
 	Worn.row(on, at + Vector2(ITEMS, 10), row.items, 34, 5, ink, Color(ink, 0.13 * seen), false)
@@ -80,4 +80,4 @@ static func _words(key: String, value: int) -> String:
 		return "%d:%02d" % [value / 60, value % 60]
 	if value == 0 and key in ["damage", "taken", "healed", "shielded"]:
 		return "-"
-	return "%d %03d" % [value / 1000, value % 1000] if value >= 1000 else str(value)
+	return Look.thousands(value)

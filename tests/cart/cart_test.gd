@@ -31,7 +31,7 @@ func fresh() -> void:
 
 
 func _init() -> void:
-	parts = ["shape", "wire", "solid", "stand", "push", "pin", "ride0", "ride1", "ride2", "corner0", "corner1", "corner2", "shots", "swing", "drop", "bell", "spawn", "rules", "replay0", "replay1", "replay2", "lean", "bots"]
+	parts = ["shape", "wire", "solid", "stand", "push", "pin", "ride0", "ride1", "ride2", "corner0", "corner1", "corner2", "shots", "swing", "drop", "bell", "spawn", "pull", "rules", "replay0", "replay1", "replay2", "lean", "bots"]
 	if "--map=hill" in OS.get_cmdline_user_args():
 		where = "hill"
 		usual = 0
@@ -531,6 +531,20 @@ func _spawn() -> void:
 
 
 ## Capturing, hauling and stealing are what they were.
+## Pulled at a spot behind it: the side of the cart ends that like a wall, from wherever they come.
+func _pull() -> void:
+	fresh()
+	put(0, 0.0)
+	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK, Vector3(1, 0, 0.7), Vector3(-0.6, 0, 1)]:
+		var p := someone(0, yard)
+		p.place(pose() * (way * 4.5), 0)
+		run(5)
+		p.pull(pose() * (way * -4.0), 14.0)
+		run(90)
+		check(not p.pulled() and inside(p) < 0.01, "a pull through the cart from %s ends at its side, not %s, at %s" % [way, p.pulled(), pose().affine_inverse() * p.global_position])
+		p.place(yard, 0)
+
+
 func _rules() -> void:
 	put(0, 0.5)
 	var p := someone(0, yard)

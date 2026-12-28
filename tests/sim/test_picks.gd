@@ -39,6 +39,7 @@ func run(c: RefCounted, _tree: SceneTree) -> void:
 	_leave(c)
 	_late(c)
 	_bots(c)
+	_roles(c)
 	_cheats(c)
 	_secret(c)
 	_heroes_md(c)
@@ -138,6 +139,36 @@ func _bots(c: RefCounted) -> void:
 	c.that(_heroes(alone, 0) == [0, 1, 2, 3, 4] and alone.picks.values().all(func(q: Dictionary) -> bool: return q.locked), "a crew of bots picks by itself")
 
 
+## Bots fill up a crew: a front and a healer if there is none, no third of anything, whatever the people take.
+func _roles(c: RefCounted) -> void:
+	var roles := Heroes.list().map(func(h: Dictionary) -> String: return h.role)
+	var bad := []
+	for seed_value in 60:
+		for people in 4:
+			var p := Picks.new(roles.size(), LATE, seed_value)
+			p.roles = roles
+			p.open_vote(0)
+			for i in 10:
+				p.add(i + 1, i / 5, i % 5 >= people, 0)
+			var own := [] # what the people take: any of the first heroes, the same role as often as not
+			for i in 10:
+				if i % 5 < people:
+					p.request(i + 1, (seed_value + i % 5) % roles.size(), false, 0)
+			_run_bots(p, 0, 9 * T)
+			for i in 10: # they change their minds when the bots have chosen, and lock
+				if i % 5 < people:
+					p.request(i + 1, (seed_value * 3 + i % 5) % roles.size(), true, 9 * T)
+			_run_bots(p, 9 * T, 14 * T)
+			p.close()
+			for crew in 2:
+				own = _heroes(p, crew).map(func(h: int) -> String: return roles[h])
+				var taken := range(people).map(func(i: int) -> String: return roles[(seed_value * 3 + i) % roles.size()])
+				for role: String in ["front", "support", "damage", "flank"]:
+					if own.count(role) > maxi(2, taken.count(role)) or role in ["front", "support"] and own.count(role) == 0:
+						bad.append([seed_value, people, own])
+	c.that(bad.is_empty(), "bots fill the roles that are missing: %s" % [bad.slice(0, 3)])
+
+
 func _cheats(c: RefCounted) -> void:
 	var p := _full(11)
 	var before := str(p.picks)
@@ -147,16 +178,17 @@ func _cheats(c: RefCounted) -> void:
 	c.that(str(p.picks) == before, "refusals change nothing")
 	p.request(1, 0, true, 2)
 	c.that(not p.request(1, 1, false, 3), "locked: looking elsewhere does nothing")
-	c.that(p.request(1, 1, true, 3) and p.picks[1].hero == 1 and p.picks[1].locked, "but the vote is on: locking another takes it")
-	c.that(p.request(2, 0, true, 3) and p.holder(0, 0) == 2, "and the one let go is free")
-	c.that(not p.request(1, 0, true, 3) and p.picks[1].hero == 1, "a taken one cannot be traded for")
+	c.that(not p.request(1, 1, true, 3) and p.picks[1].hero == 0, "nor locking another: one hero, once")
 	p.request(2, 2, true, 3)
-	p.request(1, 0, true, 3)
 	p.close()
 	c.that(not p.request(2, 1, false, 4) and not p.request(2, 1, true, 4), "no picking once the vote is over")
-	p.open_vote(5000)
-	c.that(p.picks[1].hero == 0 and not p.picks[1].locked, "next vote: last hero in view, free to change")
-	c.that(p.request(1, 1, true, 5001), "and changed")
+	p.open_vote(5000, true)
+	c.that(p.picks[1].hero == 0 and p.picks[1].locked, "next round: the same hero, still locked")
+	c.that(not p.request(1, 1, true, 5001) and not p.request(1, 1, false, 5001) and p.picks[1].hero == 0, "and a change is refused")
+	p.close()
+	p.open_vote(9000)
+	c.that(p.picks[1].hero == 0 and not p.picks[1].locked, "a new match: last hero in view, free to change")
+	c.that(p.request(1, 1, true, 9001), "and changed")
 
 
 func _secret(c: RefCounted) -> void:

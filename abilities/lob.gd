@@ -9,6 +9,7 @@ extends RefCounted
 const Gun := preload("res://player/gun.gd")
 const Shape := preload("res://abilities/shape.gd")
 const Kit := preload("res://abilities/kit.gd")
+const Aim := preload("res://abilities/aim.gd")
 
 const MASK := Gun.WORLD_LAYER | MapData.ALL_BARRIERS
 
@@ -49,6 +50,7 @@ class Shot:
 	var age := 0
 	var flown := 0 # ticks before `age` began, for one that has sprung off something
 	var news := "" # what to call its end, told to everyone
+	var bends := true # it can be taken out of the air, see Ability.catches: not what an ultimate sends
 
 	## One tick further. False once it has met something or gone as far as it goes.
 	func step(server: RefCounted) -> bool:
@@ -111,6 +113,14 @@ class Shot:
 				nearest = h
 				met = "thing"
 				who = t
+		if bends:
+			var taken := Aim.magnet(session, crew, a, b, seen, radius)
+			if taken[0] < nearest:
+				var by_whom: Node = taken[1]
+				server.caught(by_whom, damage, thrower, a)
+				server.acted.emit({ability = news, player = by, tick = born, met = "magnet", hit = [], at = a.move_toward(b, taken[0]), age = age})
+				server.tell(news + "_end", [owner, born, by_whom.hero.catcher.catch_point(by_whom.track.pos, by_whom.track.yaw), "magnet", Vector3.UP])
+				return false
 		var off: Array = springs(session, a, b, server.now())
 		if off[0] < nearest:
 			spring(server, off[1], a.move_toward(b, off[0]))

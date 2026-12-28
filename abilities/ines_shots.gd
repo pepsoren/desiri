@@ -10,6 +10,7 @@ const Ground := preload("res://abilities/ground.gd")
 const Shape := preload("res://abilities/shape.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Things := preload("res://abilities/things.gd")
+const Aim := preload("res://abilities/aim.gd")
 const Wire := preload("res://net/wire.gd")
 
 # Thing.extra
@@ -117,7 +118,7 @@ static func hanging(p: Node, tick: int) -> Array:
 ## Where a shot that went from `from` to `to` comes to hang, or INF: it met someone or something of
 ## theirs, the Ring took it, or it would be in a room where nothing may be put.
 static func miss_point(p: Node, from: Vector3, direction: Vector3, to: Vector3, victim: Node, stopped: String, thing: RefCounted) -> Vector3:
-	if victim or stopped == "ring" or stopped == "thing" or stopped == "screen" or stopped == "bell" and thing.crew != p.crew:
+	if victim or stopped in ["ring", "magnet"] or stopped == "thing" or stopped == "screen" or stopped == "bell" and thing.crew != p.crew:
 		return Vector3.INF
 	var far := from.distance_to(to)
 	var at := from + direction * (FAR if far > FAR else maxf(0.0, far - SHORT))
@@ -261,6 +262,8 @@ static func fly(server: RefCounted, p: Node) -> void:
 			elif met[1] is Things.Thing:
 				if met[1].crew != p.crew:
 					server.hurt_thing(met[1], f.damage, p)
+			elif met.size() > 2: # taken out of the air
+				server.caught(met[1], f.damage, p, a)
 			else:
 				met[1].kit.earn(f.damage * met[1].hero.charge_per_stopped)
 			thing.gone = now
@@ -294,6 +297,9 @@ static func _barrier(session: Node, p: Node, a: Vector3, b: Vector3, tick: int, 
 		var d := Shape.enter_ball(a, b, q.track.pos + Vector3(0, 1.0, 0), q.hero.shield)
 		if d >= 0.0 and (not out or d < out[0]):
 			out = [d, q]
+	var taken := Aim.magnet(session, p.crew, a, b, seen)
+	if taken[1] and (not out or taken[0] < out[0]):
+		out = [taken[0], taken[1], "magnet"]
 	return out
 
 

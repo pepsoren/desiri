@@ -2,6 +2,7 @@ extends Node3D
 ## Whole matches with ten bots and no network, ticked by hand as fast as the machine allows.
 ## Started by bots.py, which reads the RESULT line.
 
+const Heroes := preload("res://main/heroes_link.gd")
 const Game := preload("res://main/game.gd")
 const Player := preload("res://player/player.gd")
 const MAP := preload("res://map/map.tscn")
@@ -126,18 +127,21 @@ func _hero(p: Player) -> Array:
 
 
 ## --mirror: both crews play the same five heroes, drawn by the seed. Whoever still wins more has the better side.
+## --five=anka,ines,…: these five instead, on both sides.
 func _mirror() -> void:
 	var picks: RefCounted = game.picks.rules
 	if not picks:
 		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(args.seed) + 1000 * matches
-	var draw := range(picks.count)
-	for i in draw.size():
-		var j := rng.randi_range(i, draw.size() - 1)
-		var held: int = draw[i]
-		draw[i] = draw[j]
-		draw[j] = held
+	var one: RefCounted = picks.get_script().new(picks.count, 0, int(args.seed) + 1000 * matches) # dealt as the game deals bots
+	one.roles = Heroes.list().map(func(h: Dictionary) -> String: return h.role)
+	var draw := []
+	for i in 5:
+		one.add(i, 0, true, 0)
+		draw.append(one.picks[i].hero)
+	picks.roles = [] # nobody swaps
+	if args.has("five"):
+		var names: PackedStringArray = args.five.split(",")
+		draw = Array(names).map(func(n: String) -> int: return Heroes.find(n))
 	for crew in 2:
 		var ids: Array = picks.picks.keys().filter(func(id: int) -> bool: return picks.picks[id].crew == crew)
 		ids.sort()

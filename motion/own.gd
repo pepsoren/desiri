@@ -32,10 +32,11 @@ const OWN := { # bob: side, up, turn;  lag: of turning, drift: of moving;  rate:
 	"merjensy": {"breath": 0.17, "bob": Vector3(0.030, 0.040, 0.045), "lag": 1.1, "drift": 1.2, "rate": 2.6, "thump": 0.42, "dip": 1.1, "back": 3.4, "carry": Vector3(0, 0.0, 0.0), "carry_turn": Vector3.ZERO},
 	"moda": {"breath": 0.17, "bob": Vector3(0.030, 0.040, 0.040), "lag": 1.5, "drift": 1.4, "rate": 1.7, "thump": 0.60, "dip": 1.2, "back": 2.8, "carry": Vector3(0, -0.02, 0.0), "carry_turn": Vector3.ZERO},
 	"morra": {"breath": 0.30, "bob": Vector3(0.030, 0.032, 0.075), "lag": 1.1, "drift": 1.3, "rate": 2.8, "thump": 0.18, "dip": 1.0, "back": 3.2, "carry": Vector3(-0.01, -0.02, 0.01), "carry_turn": Vector3(0.05, 0.10, 0.18)},
-	"reva": {"breath": 0.26, "bob": Vector3(0.022, 0.018, 0.045), "lag": 1.0, "drift": 1.1, "rate": 2.9, "thump": 0.14, "dip": 0.95, "back": 3.5, "carry": Vector3(0, -0.012, 0.012), "carry_turn": Vector3.ZERO},
+	"reva": {"breath": 0.26, "bob": Vector3(0.020, 0.006, 0.040), "lag": 1.0, "drift": 1.1, "rate": 2.9, "thump": 0.10, "dip": 0.62, "back": 3.5, "carry": Vector3(0, -0.012, 0.012), "carry_turn": Vector3.ZERO},
 	"azza": {"breath": 0.17, "bob": Vector3(0.016, 0.014, 0.028), "lag": 1.0, "drift": 1.0, "rate": 1.9, "thump": 0.14, "dip": 0.9, "back": 2.4, "carry": Vector3(0.010, -0.012, 0.010), "carry_turn": Vector3.ZERO},
 	"korda": {"breath": 0.20, "bob": Vector3(0.018, 0.006, 0.034), "lag": 1.0, "drift": 1.0, "rate": 2.4, "thump": 0.10, "dip": 0.80, "back": 3.2, "carry": Vector3(0, -0.012, 0.010), "carry_turn": Vector3.ZERO},
-	"sella": {"breath": 0.34, "bob": Vector3(0.018, 0.020, 0.050), "lag": 1.1, "drift": 0.8, "rate": 2.6, "thump": 0.20, "dip": 1.1, "back": 3.2, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
+	"anka": {"breath": 0.20, "bob": Vector3(0.012, 0.004, 0.022), "lag": 1.15, "drift": 1.1, "rate": 1.8, "thump": 0.16, "dip": 0.8, "back": 2.6, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
+	"sella": {"breath": 0.34, "bob": Vector3(0.018, 0.006, 0.044), "lag": 0.92, "drift": 0.8, "rate": 2.6, "thump": 0.10, "dip": 0.62, "back": 3.2, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
 }
 
 var firm := [0.0, 0.0] ## how far each hand is closed round what it holds: see fist() and grip()

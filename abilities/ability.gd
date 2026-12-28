@@ -27,6 +27,9 @@ var cost := 0 # ultimate charge, in ticks of play
 var passive := false # no key starts it: it only lives in serve() and its Thing
 var weapon := false # counts as a weapon, like slot 0: no stagger takes it away, other keys may drop it
 var shield := 0.0 # metres: while active, enemy shots from further out stop here
+var catches := false # held up, it takes the other crew's shots out of the air: see catching()
+var takes_along := false # while active it takes one of the other crew along with its user: see carrying()
+var breaks := false # a weapon whose wind-up a stagger does cut off
 var windup_speed := 1.0 # share of normal speed while it winds up
 var windup_holds_fire := false # the gun cannot be shot while it winds up
 var still_windup := false # the player stands still while it winds up
@@ -37,6 +40,7 @@ var ends_on_death := false # an ACTIVE phase that dying ends
 var every_command := false # on_command() is called for it
 var early := 0 # ticks a short press waits for it, when it comes just before it is ready; see player/keyboard.gd
 var refusal := "NO ROOM" # said when can_start() refused, "" for nothing. See why_not()
+var dull := "" # the sound of a refusal that says nothing, once a press
 var sound := "" # what others hear as it winds up or, without a wind-up, begins: "" for the slot's usual, "none" if it makes its own
 var sound_everywhere := false # and whether all hear it wherever they are
 
@@ -269,7 +273,13 @@ func thing_sounds(_thing: RefCounted, _tick: float) -> Array:
 
 
 ## What goes on sounding while its Thing is there: [loop, metres round its middle it fills, where that is], or [].
+## A fourth, if it tells something in order: the seconds into it where everybody is now.
 func thing_loop(_thing: RefCounted, _tick: float) -> Array:
+	return []
+
+
+## What only those hear who stand in its Thing, round them and from nowhere: [loop, seconds into it], or [].
+func thing_within(_thing: RefCounted, _tick: float, _feet: Vector3) -> Array:
 	return []
 
 
@@ -278,11 +288,60 @@ func bot_react(_p: Node, _c: RefCounted, _brain: RefCounted, _thing: RefCounted,
 	return move
 
 
+# ---- one that takes shots out of the air (`catches`). Where it stands follows from what everyone sees of its user.
+
+## Whether it is up and has room, going by what can be seen of them: `act` and `shown` as in Kit.
+func catching(_act: int, _shown: int) -> bool:
+	return false
+
+
+## Server: it has no room for more just now, whatever the shooter's screen said.
+func catches_no_more(_kit: RefCounted) -> bool:
+	return false
+
+
+## Metres along from->to at which a shot is taken, or -1. `feet` and `yaw` are its user's, `wide` the shot's own radius.
+func catch_at(_feet: Vector3, _yaw: float, _from: Vector3, _to: Vector3, _wide: float) -> float:
+	return -1.0
+
+
+## Where what is caught ends up.
+func catch_point(feet: Vector3, _yaw: float) -> Vector3:
+	return feet
+
+
+## Server: a shot of `amount` damage by `by` was taken by `p`'s on its way from `from`.
+func on_caught(_server: RefCounted, _p: Node, _amount: int, _by: Node, _from: Vector3) -> void:
+	pass
+
+
+# ---- one that takes somebody along (`takes_along`). Everyone else is drawn in the past, the two in it are drawn together.
+
+## Server: whether `p` has `q` in front of them right now.
+func carrying(_p: Node, _q: Node) -> bool:
+	return false
+
+
+## Where to draw `q` on the screen of `me`, one of the two having this ability; the server had `q` at `was`.
+func drawn_at(_me: Node, _q: Node, was: Vector3) -> Vector3:
+	return was
+
+
 # ---- the hero's own predicted state, Kit.memory: runs on the server and the owner's machine alike
 
 ## Every command of the player, dead or alive.
 func age(_kit: RefCounted) -> void:
 	pass
+
+
+## Inside step(), every command of a player who is dead, after their waits have gone on. All that can be done dead.
+func when_down(_p: Node, _c: RefCounted) -> void:
+	pass
+
+
+## While this is so they lie where they fell until it is over: the usual way back does not take them.
+func rises(_kit: RefCounted) -> bool:
+	return false
 
 
 ## Server: the player has just died.
@@ -410,6 +469,16 @@ func while_active(_server: RefCounted, _p: Node, _c: RefCounted) -> void:
 
 ## The player whose ability this is has died.
 func on_owner_died(_server: RefCounted, _p: Node) -> void:
+	pass
+
+
+## The player whose ability this is has left the game, or is another hero now.
+func on_owner_left(_server: RefCounted, _p: Node) -> void:
+	pass
+
+
+## A shot of this that takes time to arrive was taken out of the air, see `catches`: it does nothing where it ended.
+func shot_caught(_server: RefCounted, _shot: RefCounted) -> void:
 	pass
 
 

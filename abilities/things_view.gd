@@ -51,6 +51,7 @@ func _ready() -> void:
 	air.view = self
 	add_child(air)
 	add_child(Warm.new())
+	add_to_group("things_view") # the loading screen makes one of everything here
 	_make_world_looks()
 	Session.player_added.connect(func(p: Player) -> void:
 		p.shot.connect(_on_shot.bind(p))
@@ -341,6 +342,8 @@ func _listen() -> void:
 func _on_did(slot: int, moment: int, met: bool, p: Player) -> void:
 	if slot == Kit.WEAPON and moment == Ability.Moment.LAND and met:
 		_sound("swing_hit", p.global_position)
+		if p.hero.key == "anka": # hers are drawn on each one it met, vfx/show_anka.gd
+			return
 		Vfx.play("swing_hit", _met(p), {"way": -p.head.global_basis.z, "color": People.HERO.get(p.hero.key, Ink.BONE), "own": true})
 
 

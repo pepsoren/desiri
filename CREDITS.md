@@ -584,6 +584,51 @@ Korda's (`audio2/korda.py`), also all CC0 1.0:
 - https://freesound.org/people/Vrymaa/sounds/734667/ by Vrymaa (Korda)
 - https://freesound.org/people/wormletter/sounds/568799/ by wormletter (Korda)
 
+Anka's (`audio2/anka.py`), also all CC0 1.0:
+- https://freesound.org/people/BennettFilmTeacher/sounds/585575/ by BennettFilmTeacher (Anka)
+- https://freesound.org/people/bolkmar/sounds/475131/ by bolkmar (Anka)
+- https://freesound.org/people/bolkmar/sounds/475133/ by bolkmar (Anka)
+- https://freesound.org/people/bowlingballout/sounds/579212/ by bowlingballout (Anka)
+- https://freesound.org/people/CaptainYulef/sounds/638613/ by CaptainYulef (Anka)
+- https://freesound.org/people/CheatinSloth/sounds/738784/ by CheatinSloth (Anka)
+- https://freesound.org/people/Cloud-10/sounds/688735/ by Cloud-10 (Anka)
+- https://freesound.org/people/DDT197/sounds/445775/ by DDT197 (Anka)
+- https://freesound.org/people/deleted_user_7146007/sounds/383862/ by deleted_user_7146007 (Anka)
+- https://freesound.org/people/dslrguide/sounds/321482/ by dslrguide (Anka)
+- https://freesound.org/people/freemaster2/sounds/758195/ by freemaster2 (Anka)
+- https://freesound.org/people/gettinsomegamesounds/sounds/847481/ by gettinsomegamesounds (Anka)
+- https://freesound.org/people/HenKonen/sounds/682148/ by HenKonen (Anka)
+- https://freesound.org/people/HenKonen/sounds/682149/ by HenKonen (Anka)
+- https://freesound.org/people/HenKonen/sounds/682150/ by HenKonen (Anka)
+- https://freesound.org/people/HenKonen/sounds/682151/ by HenKonen (Anka)
+- https://freesound.org/people/ideaph/sounds/641208/ by ideaph (Anka)
+- https://freesound.org/people/ihitokage/sounds/395370/ by ihitokage (Anka)
+- https://freesound.org/people/ihitokage/sounds/395373/ by ihitokage (Anka)
+- https://freesound.org/people/j1987/sounds/178838/ by j1987 (Anka)
+- https://freesound.org/people/JesterWhoo/sounds/706979/ by JesterWhoo (Anka)
+- https://freesound.org/people/kyles/sounds/451933/ by kyles (Anka)
+- https://freesound.org/people/kyles/sounds/637891/ by kyles (Anka)
+- https://freesound.org/people/Mullumbimby/sounds/622829/ by Mullumbimby (Anka)
+- https://freesound.org/people/NahuelMartinez/sounds/844329/ by NahuelMartinez (Anka)
+- https://freesound.org/people/NikoletB/sounds/846434/ by NikoletB (Anka)
+- https://freesound.org/people/Nox_Sound/sounds/558472/ by Nox_Sound (Anka)
+- https://freesound.org/people/OOF9/sounds/841804/ by OOF9 (Anka)
+- https://freesound.org/people/qubodup/sounds/859154/ by qubodup (Anka)
+- https://freesound.org/people/SamsterBirdies/sounds/587443/ by SamsterBirdies (Anka)
+- https://freesound.org/people/Sheyvan/sounds/569506/ by Sheyvan (Anka)
+- https://freesound.org/people/Sheyvan/sounds/569507/ by Sheyvan (Anka)
+- https://freesound.org/people/Sheyvan/sounds/569508/ by Sheyvan (Anka)
+- https://freesound.org/people/Sheyvan/sounds/569509/ by Sheyvan (Anka)
+- https://freesound.org/people/SoundDesignForYou/sounds/649968/ by SoundDesignForYou (Anka)
+- https://freesound.org/people/SoundDesignForYou/sounds/649975/ by SoundDesignForYou (Anka)
+- https://freesound.org/people/SoundDesignForYou/sounds/649977/ by SoundDesignForYou (Anka)
+- https://freesound.org/people/SoundDesignForYou/sounds/649978/ by SoundDesignForYou (Anka)
+- https://freesound.org/people/unreadpages/sounds/338213/ by unreadpages (Anka)
+- https://freesound.org/people/Vrymaa/sounds/770083/ by Vrymaa (Anka)
+- https://freesound.org/people/WolfpackBrickfilms/sounds/708772/ by WolfpackBrickfilms (Anka)
+- https://freesound.org/people/wormletter/sounds/568799/ by wormletter (Anka)
+- https://freesound.org/people/zapsplat.com/sounds/719638/ by zapsplat.com (Anka)
+
 ## Interface
 
 - **Inter** 4.1 (`ui/fonts/inter.ttf`), by The Inter Project Authors, SIL Open Font License 1.1 (`ui/fonts/OFL.txt`). https://github.com/rsms/inter
@@ -593,4 +638,4 @@ Korda's (`audio2/korda.py`), also all CC0 1.0:
 ## Announcer
 `sounds/voice`: spoken by the Higgsfield voice "Gideon" (Seed Audio 1.5), cut and placed by `voice/lines.py`.
 
-`sounds/heroes`: ten voices designed for the heroes and spoken with ElevenLabs (Eleven v4), then given each hero's own effects.
+`sounds/heroes`: eleven voices designed for the heroes and spoken with ElevenLabs (Eleven v4), then given each hero's own effects.

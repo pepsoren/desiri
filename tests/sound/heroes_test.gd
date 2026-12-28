@@ -24,7 +24,7 @@ func _ready() -> void:
 	Sound.forced = true
 	Engine.max_fps = 90
 	main = MAIN.instantiate()
-	main.options = {"map": "city", "scripted": "1", "name": "You", "test": "1", "host": "1", "port": "8933", "hero": "moda"}
+	main.options = {"map": "city", "scripted": "1", "name": "You", "test": "1", "host": "1", "port": str(9000 + OS.get_process_id() % 900), "hero": "moda"}
 	add_child(main)
 	_run()
 
@@ -87,13 +87,23 @@ func _run() -> void:
 	talk.said.connect(func(p: Player, line: String, text: String) -> void:
 		said.append([p.hero.key, line, p.crew == me.crew, text]))
 	var lines: Array = Words.WORDS.moda.keys()
+	lines = lines.filter(func(l: String) -> bool: return not (l.ends_with("2") and l != "kill2" and l != "skill2" and l != "start2" and l != "pick2" or l.begins_with("answer") or l == "talk3"))
 	var gone := []
 	for hero: String in Words.WORDS:
+		for line: String in Words.WORDS[hero]:
+			if not talk._streams.has(hero + "_" + line):
+				gone.append(hero + "_" + line)
 		for line: String in lines:
 			if not Words.WORDS[hero].get(line) or not talk._streams.has(hero + "_" + line):
 				gone.append(hero + "_" + line)
-	check(gone.is_empty() and Words.WORDS.size() == 10 and lines.size() == 20, "every hero has every line, written and recorded %s" % [gone])
+	check(gone.is_empty() and Words.WORDS.size() == Heroes.all().size() - 1 and lines.size() == 20, "every hero has every line, written and recorded %s" % [gone])
 	check(Heroes.all().all(func(h: RefCounted) -> bool: return h.index == 0 or Words.WORDS.has(h.key)), "nobody is without a voice")
+
+	for c: Array in Words.CHATS:
+		for i in range(0, c.size(), 2):
+			if not Words.WORDS[c[i]].has(c[i + 1]) or i > 0 and c[i] == c[i - 2]:
+				gone.append(c)
+	check(gone.is_empty() and Words.CHATS.size() >= 16, "every chat has all its lines %s" % [gone])
 
 	# before the doors
 	await _fresh()
@@ -112,15 +122,53 @@ func _run() -> void:
 		n += 1
 	await _wait(0.5)
 
+	# two who know each other
+	var crew: Array = Session.players.values().filter(func(p: Player) -> bool: return p.crew == me.crew)
+	var worn := crew.map(func(p: Player) -> int: return p.hero.index)
+	for i in 5:
+		Session.set_hero(crew[i], Heroes.find(["moda", "anka", "ines", "korda", "merjensy"][i]))
+	await _wait(0.3)
+	var heard := {}
+	for i in Words.CHATS.size():
+		var c := talk._chat()
+		if heard.has(c):
+			break
+		heard[c] = true
+		talk._told.append(c)
+	var able: Array = Words.CHATS.filter(func(c: Array) -> bool: return talk._wearing(c[0]) and talk._wearing(c[2]))
+	check(heard.size() == able.size() and able.size() >= 6, "every chat of this crew comes before one comes again (%d)" % heard.size())
+	await _fresh()
+	talk.small(talk._wearing("korda"), "talk", "talk2")
+	await _wait(6.5)
+	check(said.map(func(s: Array) -> Array: return s.slice(0, 2)) == [["korda", "talk2"], ["merjensy", "answer1"]], "one says it and the other answers %s" % [said])
+	await _fresh()
+	talk.small(talk._wearing("ines"), "talk", "talk2")
+	await _wait(9.0)
+	check(said.map(func(s: Array) -> Array: return s.slice(0, 2)) == [["ines", "talk2"], ["anka", "answer1"], ["ines", "more1"]], "and the first has the last word %s" % [said])
+	for i in 5:
+		Session.set_hero(crew[i], worn[i])
+		crew[i].kit.reset()
+	talk._told = []
+	await _wait(0.6)
+
 	# ultimates: everyone's, at once, over anything
 	var mates: Array = Session.players.values().filter(func(p: Player) -> bool: return p.crew == me.crew and p != me)
 	var foes: Array = Session.players.values().filter(func(p: Player) -> bool: return p.crew != me.crew)
-	for who: Array in [[me, "ult"], [mates[0], "ult"], [foes[0], "ult_foe"]]:
+	for who: Array in [[me, "ult"]] + mates.map(func(p: Player) -> Array: return [p, "ult"]) + foes.map(func(p: Player) -> Array: return [p, "ult_foe"]):
 		await _fresh()
 		var p: Player = who[0]
+		if p.hero.key == "anka": # hers is pressed lying there
+			p.kit.charge = 999999
+			await _wait(0.1)
+			Session.server.damage(p, 9999, (foes if p.crew == me.crew else mates)[0].id)
+			await _wait(0.6)
+			said.clear()
 		_act(p)
-		await _wait(0.25)
-		check(said.size() == 1 and said[0][0] == p.hero.key and said[0][1] == who[1], "%s: %s at once %s" % ["you" if p == me else "mate" if p.crew == me.crew else "enemy", who[1], said])
+		var t := 0.0
+		while said.is_empty() and t < 0.7: # half a second for a slow machine
+			await _wait(0.05)
+			t += 0.05
+		check(said.size() == 1 and said[0][0] == p.hero.key and said[0][1] == who[1], "%s, %s: %s at once %s" % ["you" if p == me else "mate" if p.crew == me.crew else "enemy", p.hero.key, who[1], [said, p.alive, p.kit.phase, p.kit.charge, p.position]])
 	await _fresh()
 	talk.shout(foes[1])
 	Session.server.damage(foes[1], 5000, me.id)
@@ -169,7 +217,7 @@ func _run() -> void:
 		for i in 10:
 			_health(me, 0.35 + i * 0.05)
 			await _wait(0.03)), "mended by a friend")
-	check(await _until("back", func() -> void:
+	check(await _until(["back", "back2"], func() -> void:
 		Session.server.damage(me, 5000, foes[4].id)
 		await _wait(0.2)
 		Session.server.respawn(me), 12, 2.5), "back on their feet")
@@ -185,8 +233,8 @@ func _run() -> void:
 	main.game.happened.emit({"type": "captured", "crew": 1 - me.crew})
 	await _wait(4.0)
 	check(said.is_empty(), "nobody cheers for theirs %s" % [said])
-	check(await _until("won", func() -> void: main.game.happened.emit({"type": "round_end", "winner": me.crew, "reason": "delivered"}), 2, 6.0), "round won")
-	check(await _until("lost", func() -> void: main.game.happened.emit({"type": "round_end", "winner": 1 - me.crew, "reason": "delivered"}), 2, 6.0), "round lost")
+	check(await _until(["won", "won2"], func() -> void: main.game.happened.emit({"type": "round_end", "winner": me.crew, "reason": "delivered"}), 2, 6.0), "round won")
+	check(await _until(["lost", "lost2"], func() -> void: main.game.happened.emit({"type": "round_end", "winner": 1 - me.crew, "reason": "delivered"}), 2, 6.0), "round lost")
 	check(await _until("match", func() -> void: main.game.happened.emit({"type": "match_end", "winner": me.crew}), 2, 8.0), "match won")
 	check(overlaps == 0, "small talk is one at a time")
 	print("%d passed, %d failed" % [passed, failed])
@@ -202,4 +250,6 @@ func _act(p: Player) -> void:
 	p.kit.charge = p.hero.charge
 	p.brain = func(who: Player, c: Command) -> void:
 		c.yaw = 0.0
-		c.buttons = Command.ULTIMATE if who.kit.charge >= who.hero.charge else 0
+		c.pitch = -0.5
+		# Koshen's is aimed while the key is down and starts when it is let go
+		c.buttons = Command.ULTIMATE if who.kit.charge >= who.hero.charge and (who._tick % 8 < 4 or not who.hero.abilities[5].on_release) else 0

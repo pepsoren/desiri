@@ -3,10 +3,11 @@ extends RefCounted
 ## Every tunable number in one place. Metres and seconds.
 
 # Round
-const VOTE_TIME := 30.0 # locked in base before a match's first round: a hero, then a route
+const VOTE_TIME := 45.0 # locked in base before a match's first round: a hero, its cards, a route
 const VOTE_TIME_LATER := 20.0 # before the other rounds: only a route
-const READY_TIME := 10.0 # what is left of either once every person has chosen
-const LATE_PICK_TIME := 8.0 # to pick a hero for someone who joins after the vote
+const READY_TIME := 10.0 # what is left of a later vote once every person has chosen
+const FIRST_READY_TIME := 20.0 # and of the first, the only time cards can still be changed
+const LATE_PICK_TIME := 20.0 # to pick a hero for someone who joins after the vote
 const PLAY_TIME := 360.0 # capture, haul and steal
 const RESULT_TIME := 6.0 # round result on screen
 const CAPTURE_WIN_TIME := 2.5 # when a capture has won the match

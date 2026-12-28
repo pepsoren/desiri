@@ -4,18 +4,18 @@ extends "res://motion/actor.gd"
 ## How she moves: MOTION.md
 
 const Springs := preload("res://motion/springs.gd")
+const Own := preload("res://heroes/merjensy_own.gd")
 const M := Mover
 const LANTERN := "res://art/merjensy_lamp.glb" # 33 cm, standing on its foot
 const ENDS := {Kit.ONE: 1.25, Kit.ULTIMATE: 2.5}
-const REST := [Vector3(0.34, -0.36, -0.60), Vector3(-0.44, -0.13, -0.66)] # right and left wrist in her own view, from the eyes
 const HANG := [Vector3(0.42, -0.62, -0.42), Vector3(-0.44, -0.58, -0.38)] # and for others, from the neck: held out like a tray
 const HOLD := Vector3(0.135, 0.045, 0.0) # the handle in the hand: along the fingers, into the palm, to the little finger
 const PALM := Vector3(0.10, 0.05, 0.0) # and the middle of the right palm, just off it
 const THROW := 0.85 # seconds of the whole throw; the lamp is gone at its start
 
 static var _seen_moves := {}
-static var _own_moves := {}
 
+var own: Own ## What the hands do in the own view.
 var racked := 3 ## Lanterns on the rack.
 
 var _held: Node3D # in the left hand
@@ -26,21 +26,20 @@ var _had := 3
 var _thrown := 9.0
 var _beam := 0.0
 var _beaming := 0.0
+const SWINGS := 0.75 # radians, the furthest that lantern swings out
 var _tilt := Springs.Spring.new(1.5, 0.16) # of the lantern in her hand
 var _hand_was := Vector3.INF
 var _hand_v := Vector3.ZERO
+var _hand_v_was := Vector3.ZERO
 
 
 func _ready() -> void:
 	_make("merjensy")
 	if _own:
-		var h := figure.hands
-		h.base = Transform3D(Basis.IDENTITY, Vector3(0, -2.05, 0.10))
-		h.fist(1, 72, 92, 22, 32)
-		h.grip(1, Vector3(0.40, 0.10, -0.90), Vector3(-1.0, 0.0, -0.45))
+		own = Own.new(figure, player)
 		_ring = Node3D.new()
-		h.rig.mark("handL").add_child(_ring)
-		_ring.position = h.rig.on_hand(1, HOLD)
+		figure.mark("handL").add_child(_ring)
+		_ring.position = own.arms.rig.on_hand(1, HOLD)
 	else:
 		var m := figure.mover
 		m.elbows = [Vector3(0.9, -0.5, 0.4), Vector3(-0.9, -0.5, 0.4)]
@@ -63,9 +62,9 @@ static func _learn() -> void:
 	_seen_moves = {
 		# lifts the hand to a lamp far off and closes it, finger by finger, until it bursts
 		Kit.ONE: Keys.table({
-			M.HR: [[0, 0, 0, 0], [0.10, 0.04, -0.08, 0.10], [0.24, -0.02, 0.94, -0.18], [0.32, -0.02, 0.86, -0.20], [0.70, -0.04, 0.90, -0.24], [0.80, -0.04, 0.96, -0.12], [0.86, -0.02, 0.48, -0.36], [0.95, -0.02, 0.56, -0.30], [1.05, 0, -0.06, 0], [1.25, 0, 0, 0]],
+			M.HR: [[0, 0, 0, 0], [0.10, 0.04, -0.08, 0.10], [0.24, 0.02, 0.90, -0.08], [0.32, 0.01, 0.80, -0.14], [0.52, -0.05, 0.78, -0.26], [0.70, -0.10, 0.84, -0.34], [0.79, -0.08, 0.96, -0.16], [0.86, -0.02, 0.48, -0.36], [0.95, -0.02, 0.56, -0.30], [1.05, 0, -0.06, 0], [1.25, 0, 0, 0]],
 			M.RR: [[0, 0, 0, 0], [0.24, 1.7, 0, 0], [0.8, 1.6, 0, 0], [0.88, 0.4, 0, 0], [1.2, 0, 0, 0]],
-			M.TW: [[0, 0, 0, 0], [0.10, -0.06, 0.08, 0], [0.25, 0.18, -0.24, 0.05], [0.78, 0.22, -0.28, 0.06], [0.87, -0.26, 0.12, 0], [0.98, -0.10, 0.02, 0], [1.25, 0, 0, 0]],
+			M.TW: [[0, 0, 0, 0], [0.10, -0.06, 0.08, 0], [0.25, 0.10, -0.12, 0.03], [0.52, 0.17, -0.26, 0.05], [0.74, 0.25, -0.36, 0.08], [0.87, -0.26, 0.12, 0], [0.98, -0.10, 0.02, 0], [1.25, 0, 0, 0]],
 			M.HD: [[0, 0, 0, 0], [0.2, 0.18, 0, 0.12], [0.8, 0.2, 0, 0.12], [0.88, -0.2, 0, 0], [1.2, 0, 0, 0]],
 			M.HIP: [[0, 0, 0, 0], [0.25, 0, 0.04, 0.03], [0.8, 0, 0.05, 0.04], [0.88, 0, -0.10, -0.04], [1.25, 0, 0, 0]],
 			M.FI: [[0, 0, 0, 0], [0.24, -0.6, 0, 0], [0.44, -0.4, 0, 0], [0.50, 0.6, 0, 0], [0.62, 0.7, 0, 0], [0.68, 1.5, 0, 0], [0.76, 1.6, 0, 0], [0.82, 2.4, 0, 0], [1.0, 2.0, 0, 0], [1.25, 0, 0, 0]]}),
@@ -79,8 +78,8 @@ static func _learn() -> void:
 			M.FI: [[0, 0, 0.6, 0], [0.08, 0, -1, 0], [0.4, 0, -0.8, 0], [0.85, 0, 0, 0]]}),
 		# every lamp she has: arms up joint by joint, and at the stroke flung wide
 		Kit.ULTIMATE: Keys.table({
-			M.HR: [[0, 0, 0, 0], [0.16, -0.10, 0.20, -0.10], [0.28, -0.08, 0.22, -0.10], [0.44, 0.10, 0.62, -0.10], [0.62, 0.12, 0.66, -0.08], [0.80, -0.06, 1.14, 0.20], [1.36, -0.08, 1.18, 0.20], [1.46, -0.16, 0.92, 0.10], [1.56, 0.54, 0.98, 0.32], [1.72, 0.48, 0.90, 0.30], [2.1, 0.12, 0.10, 0], [2.5, 0, 0, 0]],
-			M.HL: [[0, 0, 0, 0], [0.20, 0.10, 0.18, -0.10], [0.36, 0.08, 0.20, -0.10], [0.54, -0.10, 0.58, -0.10], [0.70, -0.12, 0.62, -0.08], [0.90, 0.06, 1.10, 0.20], [1.36, 0.08, 1.14, 0.20], [1.46, 0.16, 0.88, 0.10], [1.56, -0.54, 0.94, 0.32], [1.72, -0.48, 0.86, 0.30], [2.1, -0.12, 0.10, 0], [2.5, 0, 0, 0]],
+			M.HR: [[0, 0, 0, 0], [0.16, -0.10, 0.20, -0.10], [0.28, -0.08, 0.22, -0.10], [0.44, 0.10, 0.62, -0.10], [0.62, 0.12, 0.66, -0.08], [0.80, -0.02, 1.02, 0.12], [1.08, -0.10, 1.08, 0.22], [1.36, -0.08, 1.22, 0.16], [1.46, -0.16, 0.92, 0.10], [1.56, 0.54, 0.98, 0.32], [1.72, 0.48, 0.90, 0.30], [2.1, 0.12, 0.10, 0], [2.5, 0, 0, 0]],
+			M.HL: [[0, 0, 0, 0], [0.20, 0.10, 0.18, -0.10], [0.36, 0.08, 0.20, -0.10], [0.54, -0.10, 0.58, -0.10], [0.70, -0.12, 0.62, -0.08], [0.90, 0.02, 0.98, 0.12], [1.18, 0.10, 1.05, 0.22], [1.38, 0.08, 1.18, 0.16], [1.46, 0.16, 0.88, 0.10], [1.56, -0.54, 0.94, 0.32], [1.72, -0.48, 0.86, 0.30], [2.1, -0.12, 0.10, 0], [2.5, 0, 0, 0]],
 			M.RR: [[0, 0, 0, 0], [0.5, 1.6, 0, 0], [1.5, 2.2, 0, 0], [2.3, 0, 0, 0]],
 			M.RL: [[0, 0, 0, 0], [0.5, 1.6, 0, 0], [1.5, 2.2, 0, 0], [2.3, 0, 0, 0]],
 			M.TW: [[0, 0, 0, 0], [0.3, -0.12, 0, 0], [0.8, 0.16, 0, 0], [1.36, 0.20, 0, 0], [1.46, -0.16, 0, 0], [1.57, 0.34, 0, 0], [1.8, 0.24, 0, 0], [2.5, 0, 0, 0]],
@@ -94,22 +93,6 @@ static func _learn() -> void:
 			M.HD: [[0, 0, 0, 0], [0.3, -0.06, 0, -0.14], [0.8, 0, 0, -0.14], [1.4, 0.22, -0.8, 0], [2.0, 0.22, -0.8, 0.1], [2.1, 0.2, 0.75, 0], [2.7, 0.2, 0.75, -0.1], [3.2, 0, 0, 0]],
 			M.TW: [[0, 0, 0, 0], [1.4, 0.03, -0.12, 0], [2.1, 0.03, 0.12, 0], [2.7, 0.03, 0.12, 0], [3.2, 0, 0, 0]]}),
 	}
-	_own_moves = {
-		Kit.ONE: Keys.table({
-			M.HR: [[0, 0, 0, 0], [0.10, 0.02, -0.06, 0.05], [0.24, -0.08, 0.30, -0.08], [0.32, -0.08, 0.26, -0.06], [0.72, -0.08, 0.27, -0.06], [0.79, -0.08, 0.31, 0.02], [0.86, -0.05, 0.06, -0.12], [0.96, -0.05, 0.10, -0.08], [1.08, 0, -0.03, 0], [1.25, 0, 0, 0]],
-			M.RR: [[0, 0, 0, 0], [0.24, 1.0, 0, 0], [0.8, 0.95, 0, 0], [0.88, -0.1, 0, 0], [1.2, 0, 0, 0]],
-			M.FI: [[0, 0, 0, 0], [0.42, 0, 0, 0], [0.48, 1.0, 0, 0], [0.60, 1.1, 0, 0], [0.66, 2.1, 0, 0], [0.74, 2.2, 0, 0], [0.80, 3.2, 0, 0], [0.95, 2.6, 0, 0], [1.25, 0, 0, 0]],
-			M.HL: [[0, 0, 0, 0], [0.24, 0, -0.05, 0.03], [0.87, 0.02, -0.08, 0.06], [1.2, 0, 0, 0]]}),
-		"throw": Keys.table({
-			M.HL: [[0, -0.02, 0.0, 0.20], [0.05, 0.02, 0.34, 0.0], [0.12, 0.20, 0.24, -0.26], [0.22, 0.38, -0.14, -0.10], [0.36, 0.30, -0.26, 0.05], [0.46, 0.02, -0.42, 0.14], [0.68, 0, 0.03, 0], [0.85, 0, 0, 0]],
-			M.RL: [[0, -0.3, 0, 0], [0.06, 0.9, 0, 0], [0.13, -0.2, 0, 0], [0.25, -0.7, 0, 0], [0.6, 0, 0, 0]],
-			M.HR: [[0, 0, 0, 0], [0.12, 0.05, -0.05, 0.12], [0.4, 0, 0, 0]]}),
-		Kit.ULTIMATE: Keys.table({
-			M.HR: [[0, 0, 0, 0], [0.16, -0.04, 0.10, 0], [0.28, -0.03, 0.09, 0], [0.44, 0.03, 0.26, -0.02], [0.62, 0.03, 0.25, -0.02], [0.80, 0.03, 0.34, -0.02], [1.36, 0.03, 0.35, -0.02], [1.46, -0.10, 0.16, 0.02], [1.56, 0.30, 0.32, -0.04], [1.75, 0.26, 0.28, -0.02], [2.1, 0.02, -0.03, 0], [2.4, 0, 0, 0]],
-			M.HL: [[0, 0, 0, 0], [0.20, 0.04, 0.10, 0], [0.36, 0.03, 0.09, 0], [0.54, -0.03, 0.24, -0.02], [0.70, -0.03, 0.23, -0.02], [0.90, -0.03, 0.30, -0.02], [1.36, -0.03, 0.31, -0.02], [1.46, 0.10, 0.14, 0.02], [1.56, -0.30, 0.28, -0.04], [1.75, -0.26, 0.24, -0.02], [2.1, -0.02, -0.03, 0], [2.4, 0, 0, 0]],
-			M.RR: [[0, 0, 0, 0], [0.5, 0.7, 0, 0], [1.6, 1.0, -0.3, 0], [2.3, 0, 0, 0]],
-			M.RL: [[0, 0, 0, 0], [0.5, 0.7, 0, 0], [1.6, 1.0, 0.3, 0], [2.3, 0, 0, 0]]}),
-	}
 
 
 func set_rim(rim: Color) -> void:
@@ -122,6 +105,11 @@ func beam_start() -> Vector3:
 	return _palm.global_position
 
 
+## Where the lantern in the own hand stands, or would, in the world: its foot.
+func lantern_at() -> Vector3:
+	return _held.global_position if _held.visible else _ring.global_position + Vector3(0, -0.325, 0)
+
+
 ## How bright her lights are, 1 as painted.
 func set_glow(times: float) -> void:
 	_glow = times
@@ -132,7 +120,8 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	var into := _follow_act(-1 if slot == Kit.WEAPON else slot, 0 if slot == Kit.WEAPON else phase, t, dt, ENDS)
 	if beaming and _beam <= 0.0:
 		if _own:
-			figure.hands.kick(Vector3(0.1, 0.5, 1.5), Vector3(2.0, 0, 0))
+			own.arms.shove(0, Vector3(0.1, 0.5, 1.6), Vector3(3.0, 0, 0))
+			own.arms.kick(Vector3(0.05, 0.12, 0.30), Vector3(0.6, 0, 0))
 		else:
 			figure.mover.shove(Vector3(2.2, 0, 0), 0.2)
 	_beam = move_toward(_beam, 1.0 if beaming else 0.0, dt * (9.0 if beaming else 3.5))
@@ -141,17 +130,22 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	if racked < _had and _alive:
 		_thrown = 0.0
 		if _own:
-			figure.hands.kick(Vector3(-0.2, 0.3, -0.8), Vector3(-1.2, -1.0, 0))
+			own.arms.kick(Vector3(-0.05, 0.10, -0.35), Vector3(-0.5, -0.4, 0))
 	_had = racked
 	if not _live(dt, _falls()):
 		_held.hide()
 		if _own:
-			figure.hands.step(player, dt, clampf(_fallen * 2.0, 0.0, 1.0))
+			own.fall(dt, clampf(_fallen * 2.0, 0.0, 1.0))
 		return
 	figure.set_glow(_glow)
-	var c := figure.hands.c if _own else figure.mover.c
+	if _own:
+		own.show(_clip, into, _thrown, racked, smoothstep(0.0, 1.0, _beam), dt)
+		_held.visible = own.carries and figure.visible
+		_hang(dt)
+		return
+	var c := figure.mover.c
 	c.fill(Vector3.ZERO)
-	var moves := _own_moves if _own else _seen_moves
+	var moves := _seen_moves
 	c[M.FI] = Vector3(0, 1, 0)
 	if into >= 0.0 and moves.has(_clip):
 		_play(c, moves[_clip], into)
@@ -159,17 +153,7 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 		_play(c, moves["throw"], _thrown)
 	var b := smoothstep(0.0, 1.0, _beam)
 	var hum := Vector3(sin(_beaming * 47.0), sin(_beaming * 61.0 + 1.0), sin(_beaming * 53.0 + 2.0)) * b
-	if _own:
-		_held.visible = racked > 0 and not (_clip == Kit.ULTIMATE and into > 0.2 and into < 1.9) and (_thrown > 0.46) and figure.visible
-		c[M.FI].y = maxf(0.0, c[M.FI].y)
-		figure.hands.firm[1] = move_toward(figure.hands.firm[1], 1.0 if _held.visible else 0.0, dt * 9.0)
-		c[M.HR] += REST[0] + Vector3(-0.06, 0.10, -0.10) * b + hum * 0.004
-		c[M.HL] += REST[1] + Vector3(-0.02, -0.03, 0.05) * b
-		c[M.RR] += Vector3(1.0, 0, 0) * b # the palm to them
-		figure.hands.step(player, dt)
-	else:
-		_seen(c, into, b, hum, dt)
-	_hang(dt)
+	_seen(c, into, b, hum, dt)
 
 
 func _seen(c: PackedVector3Array, into: float, b: float, hum: Vector3, dt: float) -> void:
@@ -185,7 +169,7 @@ func _seen(c: PackedVector3Array, into: float, b: float, hum: Vector3, dt: float
 	for i in 2:
 		var x := 1.0 if i == 0 else -1.0
 		var jog := Vector3(0.02 * x * sin(ph), 0.05 * absf(sin(ph + 0.6)), 0.16 * cos(ph) * x) * g
-		c[M.HR + i] += HANG[i] + jog + Vector3(0, 0.35 * minf(1.0, m.air * 3.0), 0)
+		c[M.HR + i] += HANG[i] + jog + Vector3(0, 0.35 * m.afloat, 0)
 	c[M.WT] = Vector3(1, 1, 0)
 	c[M.HR] += Vector3(-0.12, 0.36, -0.42) * b + hum * 0.008
 	c[M.HL] += Vector3(-0.06, 0.05, 0.26) * b
@@ -193,6 +177,15 @@ func _seen(c: PackedVector3Array, into: float, b: float, hum: Vector3, dt: float
 	c[M.FI].x -= 0.6 * b
 	c[M.TW] += Vector3(-0.12, -0.16, 0) * b + Vector3(hum.x, 0, hum.y) * 0.008
 	c[M.HD] += Vector3(hum.y, hum.z, 0) * 0.012
+	# it costs it all its strength: the arms shake harder until the stroke
+	var hard := smoothstep(0.30, 0.74, into) * (1.0 - smoothstep(0.78, 0.84, into)) if _clip == Kit.ONE else \
+		smoothstep(0.80, 1.38, into) * (1.0 - smoothstep(1.42, 1.50, into)) if _clip == Kit.ULTIMATE else 0.0
+	if hard > 0.0:
+		var shakes := Vector3(sin(_clock * 57.0), sin(_clock * 71.0 + 1.0), sin(_clock * 49.0 + 2.0)) * 0.018 * hard
+		c[M.HR] += shakes
+		c[M.TW] += Vector3(shakes.y, shakes.x, 0) * 0.5
+		if _clip == Kit.ULTIMATE:
+			c[M.HL] += Vector3(-shakes.y, shakes.z, shakes.x)
 	if m.daze > 0.0: # sparks: the servos jump
 		c[M.HD] += Vector3(0, 0.5 * signf(sin(_clock * 17.0)) * maxf(0.0, sin(_clock * 5.3)), 0) * m.daze
 	if ending != 0:
@@ -223,13 +216,20 @@ func _hang(dt: float) -> void:
 	if _hand_was == Vector3.INF or _hand_was.distance_to(hand) > 1.0:
 		_hand_was = hand
 		_hand_v = Vector3.ZERO
+		_hand_v_was = Vector3.ZERO
 	var v := (hand - _hand_was) / dt
 	_hand_was = hand
-	var push := (v - _hand_v).limit_length(6.0)
-	_hand_v = _hand_v.lerp(v, 1.0 - exp(-30.0 * dt))
-	_tilt.v += Vector3(push.z, 0, -push.x) * 0.55
+	var follows := 1.0 - exp(-14.0 * dt) # twice: she moves in steps, and no single one of them may shove it
+	_hand_v = _hand_v.lerp(v, follows)
+	_hand_v_was = _hand_v_was.lerp(_hand_v, follows)
+	var push := (_hand_v - _hand_v_was).limit_length(6.0)
+	_tilt.v += Vector3(push.z, 0, -push.x) * 12.0 * dt
 	_tilt.step(Vector3(0.03 * sin(_clock * 2.1), 0, 0.03 * sin(_clock * 1.6)), dt)
-	_tilt.x = _tilt.x.limit_length(0.9)
+	var far: float = _tilt.x.length()
+	if far > SWINGS: # no further, and from there it falls back at once: it does not hang in the air
+		var out: Vector3 = _tilt.x / far
+		_tilt.x = out * SWINGS
+		_tilt.v -= out * maxf(_tilt.v.dot(out), 0.0)
 	_held.global_basis = Basis.from_euler(_tilt.x) * Basis(Vector3.UP, global_basis.get_euler().y + 0.4)
 	_held.global_position = hand - _held.global_basis.y * 0.325
 

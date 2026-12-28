@@ -48,11 +48,12 @@ func show_act(act: int, now: float) -> void:
 	var dt := clampf((now - _clock) / 60.0, 0.0, 0.1)
 	_clock = now
 	_body.show_act(slot, phase, t, dt, act & Kit.ACT_WHAT == Kit.ACT_UNDER)
-	if slot == Kit.ONE and t >= 0.3 and int((t - 0.3) / 0.9) >= _pulses: # he hears: rings run out from the sign
+	var heard := 0.38 if player.is_local else 0.3 # the sign is in the ground
+	if slot == Kit.ONE and t >= heard and int((t - heard) / 0.9) >= _pulses: # he hears: rings run out from the sign
 		if _pulses == 0:
-			Vfx.play("listen", _body.planted.global_position, {"side": _side, "own": player.is_local})
+			Vfx.play("listen", _body.foot(), {"side": _side, "own": player.is_local})
 		_pulses += 1
-		Vfx.play("listen_pulse", _body.planted.global_position, {"far": 6.0})
+		Vfx.play("listen_pulse", _body.foot(), {"far": 6.0})
 
 
 func _starts(slot: int, phase: int) -> void:

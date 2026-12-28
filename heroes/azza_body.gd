@@ -31,7 +31,7 @@ const UP_STAFF := 0.32 # in her own view the right hand has it this much higher:
 
 const OWN := {
 	G: Vector3(0.385, -0.245, -0.600), S: Vector3(-0.030, 1.0, -0.060), K: Vector3(-0.62, 0.02, -0.78),
-	L: Vector3(-0.320, -0.420, -0.380), LA: Vector3(0.25, 0.02, -0.97), LD: Vector3(-0.25, -0.97, 0.0), F: Vector3(30, 38, -10)}
+	L: Vector3(-0.320, -0.560, -0.380), LA: Vector3(0.25, 0.02, -0.97), LD: Vector3(-0.25, -0.97, 0.0), F: Vector3(30, 38, -10)}
 # Walking she sets it down before her once in two steps and goes by it. Shares of that: on the ground until STANDS
 const STANDS := 0.56
 const OWN_ON := {LA: Vector3(0.74, 0.10, -0.66)} # the left hand's knuckles while it holds the staff
@@ -59,6 +59,11 @@ var _flare := 0.0
 var _guard := 9.0 # seconds since she last did something
 var _raise := 0.0
 var _going := 0.0
+var _paces := 0.0 # steps, in her own view
+var _fingers := Vector4.ZERO # of her left hand in her own view, and what they were as a move was cut off
+var _fingers_from := Vector4.ZERO
+var _reach := 0.0 # how far that arm reaches over to the staff
+var _reach_from := 0.0
 var _turning := 0.0
 var _leftward := 0.0
 var _yaw := INF
@@ -202,12 +207,12 @@ static func _learn() -> void:
 		Kit.WEAPON: _move({}, {
 			G: [[0, 0.385, -0.245, -0.600], [0.035, 0.392, -0.222, -0.565], [0.10, 0.325, -0.225, -0.680], [0.17, 0.315, -0.235, -0.695], [0.42, 0.378, -0.248, -0.615], [0.60, 0.388, -0.242, -0.592], [0.95, 0.385, -0.245, -0.600]],
 			S: [[0, -0.030, 1.0, -0.060], [0.035, 0.010, 1.0, 0.090], [0.10, -0.110, 0.800, -0.590], [0.17, -0.130, 0.740, -0.670], [0.42, -0.040, 0.985, -0.160], [0.60, -0.025, 1.0, -0.020], [0.95, -0.030, 1.0, -0.060]],
-			L: [[0, -0.320, -0.420, -0.380], [0.12, -0.330, -0.435, -0.370], [0.95, -0.320, -0.420, -0.380]]}),
+			L: [[0, -0.320, -0.560, -0.380], [0.12, -0.330, -0.575, -0.370], [0.95, -0.320, -0.560, -0.380]]}),
 		# up with all of it, her other hand over it, and down: its foot strikes the ground and the cold goes out
 		Kit.ALT: _move({}, {
 			G: [[0, 0.385, -0.245, -0.600], [0.17, 0.365, -0.050, -0.560], [0.27, 0.355, 0.000, -0.540], [0.31, 0.355, 0.000, -0.540], [0.405, 0.345, -0.345, -0.630], [0.47, 0.345, -0.300, -0.620], [0.62, 0.350, -0.308, -0.620], [1.0, 0.385, -0.245, -0.600]],
 			S: [[0, -0.030, 1.0, -0.060], [0.27, -0.060, 1.0, 0.120], [0.405, -0.090, 1.0, -0.290], [0.62, -0.080, 1.0, -0.240], [1.0, -0.030, 1.0, -0.060]],
-			L: [[0, -0.320, -0.420, -0.380], [0.17, -0.250, -0.100, -0.450], [0.28, -0.225, -0.010, -0.450], [0.31, -0.225, -0.010, -0.450], [0.405, -0.200, -0.205, -0.560], [0.62, -0.205, -0.195, -0.555], [1.0, -0.320, -0.420, -0.380]],
+			L: [[0, -0.320, -0.560, -0.380], [0.17, -0.250, -0.100, -0.450], [0.28, -0.225, -0.010, -0.450], [0.31, -0.225, -0.010, -0.450], [0.405, -0.200, -0.205, -0.560], [0.62, -0.205, -0.195, -0.555], [1.0, -0.320, -0.560, -0.380]],
 			LA: [[0, 0.25, 0.02, -0.97], [0.20, 0.10, 0.90, -0.42], [0.31, 0.10, 0.92, -0.38], [0.405, 0.16, 0.14, -0.98], [0.62, 0.16, 0.16, -0.98], [1.0, 0.25, 0.02, -0.97]],
 			LD: [[0, -0.25, -0.97, 0.0], [0.18, -0.98, -0.10, -0.10], [0.66, -0.98, -0.15, 0], [1.0, -0.25, -0.97, 0.0]],
 			F: [[0, 30, 38, -10], [0.20, 12, 18, -22], [0.405, 2, 6, -28], [0.62, 6, 10, -24], [1.0, 30, 38, -10]]}),
@@ -215,7 +220,7 @@ static func _learn() -> void:
 		Kit.ONE: _move({}, {
 			G: [[0, 0.385, -0.245, -0.600], [0.15, 0.420, -0.130, -0.410], [0.30, 0.235, -0.175, -0.680], [0.58, 0.260, -0.185, -0.640], [1.05, 0.385, -0.245, -0.600]],
 			S: [[0, -0.030, 1.0, -0.060], [0.15, 0.260, 0.930, 0.200], [0.30, -0.150, 0.520, -0.840], [0.58, -0.120, 0.620, -0.770], [1.05, -0.030, 1.0, -0.060]],
-			L: [[0, -0.320, -0.420, -0.380], [0.14, -0.290, -0.200, -0.330], [0.27, -0.165, -0.055, -0.600], [0.35, -0.160, -0.050, -0.610], [0.48, -0.165, -0.170, -0.350], [0.70, -0.170, -0.185, -0.340], [1.05, -0.320, -0.420, -0.380]],
+			L: [[0, -0.320, -0.560, -0.380], [0.14, -0.290, -0.200, -0.330], [0.27, -0.165, -0.055, -0.600], [0.35, -0.160, -0.050, -0.610], [0.48, -0.165, -0.170, -0.350], [0.70, -0.170, -0.185, -0.340], [1.05, -0.320, -0.560, -0.380]],
 			LA: [[0, 0.25, 0.02, -0.97], [0.14, 0.20, 0.45, -0.86], [0.27, 0.15, 0.22, -0.96], [0.35, 0.15, 0.24, -0.96], [0.48, 0.84, 0.28, -0.46], [0.70, 0.84, 0.24, -0.46], [1.05, 0.25, 0.02, -0.97]],
 			LD: [[0, -0.25, -0.97, 0.0], [0.14, -0.90, -0.40, 0], [0.35, -0.90, -0.40, 0], [0.48, -0.10, -1.0, 0.10], [0.70, -0.10, -1.0, 0.10], [1.05, -0.25, -0.97, 0.0]],
 			F: [[0, 30, 38, -10], [0.24, 2, 6, -28], [0.35, 10, 14, -26], [0.47, 74, 84, 40], [0.70, 70, 78, 34], [1.05, 30, 38, -10]]}),
@@ -242,6 +247,8 @@ func muzzle() -> Vector3:
 func _ease(seconds: float) -> void:
 	super(seconds)
 	_from = _grips.duplicate()
+	_fingers_from = _fingers
+	_reach_from = _reach
 	_easing = seconds
 	_ease_time = seconds
 
@@ -353,10 +360,15 @@ func _draw_own(c: PackedVector3Array, into: float, dt: float) -> void:
 		h.grips[1] = _turned(1, la, ld)
 	c[M.HL] = at
 	h.bound = on
-	h.shoulders[1] = FREE_ARM.lerp(REACHING, on)
 	var shut := smoothstep(0.55, 1.0, on)
 	var f := _of(move, F, into, OWN[F]).lerp(Vector3(LEFT_CURL[0], LEFT_CURL[1], LEFT_CURL[2]), shut)
-	h.fist(1, f.x, f.y, f.z, LEFT_CURL[3] * shut)
+	_fingers = Vector4(f.x, f.y, f.z, LEFT_CURL[3] * shut)
+	if _easing > 0.0:
+		_fingers = _fingers.lerp(_fingers_from, smoothstep(0.0, 1.0, _easing / _ease_time))
+		on = lerpf(on, _reach_from, smoothstep(0.0, 1.0, _easing / _ease_time))
+	_reach = on
+	h.shoulders[1] = FREE_ARM.lerp(REACHING, on)
+	h.fist(1, _fingers.x, _fingers.y, _fingers.z, _fingers.w)
 	c[M.FI] = Vector3(1, 1, 0)
 	h.step(player, dt)
 
@@ -364,7 +376,9 @@ func _draw_own(c: PackedVector3Array, into: float, dt: float) -> void:
 ## What walking and looking up and down do to the staff in her own view: [added to the grip, added to its up].
 func _strides(h: RefCounted, dt: float) -> Array:
 	_walk = lerpf(_walk, h.going, 1.0 - exp(-7.0 * dt))
-	var f := fposmod(h.clock, 1.0)
+	if h.going > 0.05: # that clock starts anew as she stops: the staff does not
+		_paces = h.clock
+	var f := fposmod(_paces, 1.0)
 	var stands: bool = f < STANDS and h.going > 0.15
 	if stands and not _stood: # its foot comes down
 		h.kick(Vector3(0, -0.16, 0.05) * _walk, Vector3(-0.16, 0, 0) * _walk)

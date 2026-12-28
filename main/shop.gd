@@ -8,10 +8,10 @@ const Items := preload("res://abilities/items.gd")
 const Cards := preload("res://abilities/cards.gd")
 const Player := preload("res://player/player.gd")
 const Heroes := preload("res://main/heroes_link.gd")
+const Presets := preload("res://ui/presets.gd")
 
 const SCRAP_EVERY := 30 # ticks between news of scrap alone
 const BOTS_EVERY := 30
-const FILE := "user://cards.json"
 const LATE := 600 # ticks after someone came in within which their own cards still count
 const SLOWEST := 30 # ticks of round trip that are waited for before a purchase counts
 
@@ -23,8 +23,9 @@ var rules: Rules ## Server only.
 ## id -> [scrap (-1 unknown), items, cards, can undo, what each slot would sell for ([] for others)]: what this
 ## machine may know.
 var view := {}
-var sets := {} ## hero key -> points: this machine's own cards.
-var file := FILE ## "" for scripted runs: nothing is read or written.
+var sets := {} ## hero key -> points: this machine's own cards, those of the preset in use.
+var presets := Presets.new()
+var file := "user://presets.json" ## "" for scripted runs: nothing is read or written.
 
 var _round_rules: RoundRules
 var _server: RefCounted
@@ -39,7 +40,10 @@ func _ready() -> void:
 	Session.player_added.connect(func(p: Player) -> void:
 		if p.is_local and Session.client:
 			_sets.rpc_id(1, sets))
-	Session.left.connect(func(_why: String) -> void: reset())
+	Session.left.connect(func(_why: String) -> void:
+		reset()
+		presets.forget_used()
+		read_sets())
 
 
 func reset() -> void:
@@ -97,7 +101,8 @@ func _members() -> void:
 	for p: Player in Session.players.values():
 		if not rules.purses.has(p.id):
 			rules.add(p.id, p.crew, p.id < 0)
-			_worn[p.id] = {"hero": "", "cards": Cards.ready_made(""), "posted": [], "since": game.now}
+			_worn[p.id] = {"hero": "", "cards": Cards.ready_made(""), "posted": [], "since": game.now, "heard": false,
+					"late": game.rules.phase != RoundRules.Phase.VOTE or game.rules.round_number > 1}
 			if p.is_local:
 				for hero: String in sets:
 					rules.set_cards(p.id, hero, sets[hero])
@@ -128,16 +133,29 @@ static func at_work(r: RoundRules, at: Vector3) -> bool:
 
 
 func _on_event(e: Dictionary) -> void:
+	if e.type == "match_start":
+		_offer_again.call_deferred() # once the new match stands
 	if not rules:
 		return
 	match e.type:
 		"match_start":
 			rules.new_match()
+			for worn: Dictionary in _worn.values():
+				worn.late = false
 		"captured", "stolen":
 			rules.pay_crew(e.crew, Rules.OBJECTIVE)
 		"round_end":
 			for crew in 2:
 				rules.pay_crew(crew, Rules.ROUND_WON if e.winner == crew else Rules.ROUND_LOST)
+
+
+## A new match: what was changed here while the loadout was shut was not heard, so say it all again.
+func _offer_again() -> void:
+	if Session.client and Session.local:
+		_sets.rpc_id(1, sets)
+	elif rules and Session.local:
+		for hero: String in sets:
+			_take_set(Session.local, hero, sets[hero])
 
 
 ## While everyone is home, while dead, and in a room of their own.
@@ -196,12 +214,23 @@ func _dress(p: Player, phase: int) -> void:
 		bought.emit()
 
 
-## Their own points for a hero. Within a moment of coming in, or until the round starts, they count at once.
-func _take_set(p: Player, hero: String, points: PackedByteArray) -> void:
-	if not rules.set_cards(p.id, hero, points) or hero != p.hero.key or not _worn.has(p.id):
-		return
+## Cards are chosen before a match's doors first open, and are fixed from then on. Somebody who comes later
+## has until they lock a hero, and their first message counts even if it arrives after that.
+func _loadout_open(p: Player) -> bool:
+	if not _worn.has(p.id):
+		return false
+	if game.rules.phase == RoundRules.Phase.VOTE and game.rules.round_number == 1:
+		return true
+	var worn: Dictionary = _worn[p.id]
+	if not worn.late:
+		return false
 	var pick: Dictionary = game.picks.rules.picks.get(p.id, {}) if game.picks.rules else {}
-	if game.rules.phase == RoundRules.Phase.VOTE or not pick.get("locked", true) or game.now - _worn[p.id].since < LATE:
+	return not pick.get("locked", true) or not worn.heard
+
+
+## Their own points for a hero.
+func _take_set(p: Player, hero: String, points: PackedByteArray) -> void:
+	if _loadout_open(p) and rules.set_cards(p.id, hero, points) and hero == p.hero.key:
 		_worn[p.id].cards = points.duplicate()
 
 
@@ -300,17 +329,33 @@ func undo() -> void:
 		_undo.rpc_id(1)
 
 
-## This machine's own points for a hero, kept for next time.
+## This machine's own points for a hero, kept in the preset in use.
 func choose_cards(hero: String, points: PackedByteArray) -> void:
-	if not Cards.legal(hero, points):
+	if not presets.set_points(hero, presets.current(hero), points):
 		return
-	sets[hero] = points.duplicate()
-	save_file()
+	presets.save()
+	_changed(hero)
+
+
+## Plays this preset for the hero from now on, until the match is over.
+func use_preset(hero: String, index: int) -> void:
+	presets.use(hero, index)
+	_changed(hero)
+
+
+## A preset was made, changed or marked somewhere else (the heroes page).
+func refresh(hero: String) -> void:
+	presets.save()
+	_changed(hero)
+
+
+func _changed(hero: String) -> void:
+	sets[hero] = presets.points(hero)
 	if rules:
 		if Session.local:
-			_take_set(Session.local, hero, points)
+			_take_set(Session.local, hero, sets[hero])
 	elif Session.client and Session.local:
-		_sets.rpc_id(1, {hero: points})
+		_sets.rpc_id(1, {hero: sets[hero]})
 
 
 func _buy_for(p: Player, index: int) -> void:
@@ -369,6 +414,8 @@ func _sets(theirs: Dictionary) -> void:
 	for hero: Variant in theirs:
 		if hero is String and theirs[hero] is PackedByteArray:
 			_take_set(p, hero, theirs[hero])
+	if _worn.has(id):
+		_worn[id].heard = true
 
 
 # ---- asked by the interface
@@ -392,28 +439,13 @@ func mine(hero: String) -> PackedByteArray:
 # ---- the file
 
 func load_file() -> void:
+	presets.path = file
+	presets.old_path = "" if file == "" else file.get_base_dir().path_join("cards.json")
+	presets.load_file()
+	read_sets()
+
+
+func read_sets() -> void:
 	sets = {}
-	if file == "" or not FileAccess.file_exists(file):
-		return
-	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
-	if not read is Dictionary:
-		return
-	for hero: Variant in read:
-		if not hero is String or not read[hero] is Array or read[hero].size() != Cards.COUNT:
-			continue
-		var points := PackedByteArray()
-		for n: Variant in read[hero]:
-			points.append(clampi(int(n), 0, 255) if n is float else 255)
-		if Cards.legal(hero, points):
-			sets[hero] = points
-
-
-func save_file() -> void:
-	if file == "":
-		return
-	var out := {}
-	for hero: String in sets:
-		out[hero] = Array(sets[hero])
-	var f := FileAccess.open(file, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(out))
+	for hero: String in presets.heroes():
+		sets[hero] = presets.points(hero)

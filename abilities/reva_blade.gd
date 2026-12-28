@@ -203,7 +203,7 @@ func on_command(server: RefCounted, p: Node, c: RefCounted, _eye: Vector3) -> vo
 	var stopped := ""
 	if not m.back:
 		# rings and what can be shot are only the server's to judge; bells may already have turned it
-		var met: Array = Aim.stop(session, p, a, b, tick, seen, server.cart_seen(c))
+		var met: Array = Aim.stop(session, p, a, b, tick, seen, server.cart_seen(c), true, true)
 		if m.met:
 			server.hurt_thing(m.met, damage, p)
 			log.things[m.met.id] = true
@@ -216,6 +216,8 @@ func on_command(server: RefCounted, p: Node, c: RefCounted, _eye: Vector3) -> vo
 				log.things[met[2].id] = true
 			elif met[1] == "ring":
 				met[2].kit.earn(damage * met[2].hero.charge_per_stopped)
+			elif met[1] == "magnet":
+				server.caught(met[2], damage, p, a)
 			if met[1] != "cart" and is_out(p.kit):
 				turn(p.kit, take(p.kit, FROM).distance_to(b))
 				put(p.kit, AT, b)

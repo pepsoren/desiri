@@ -17,7 +17,7 @@ const Phase := Ability.Phase
 
 const NINE := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella"]
 
-const PARTS := ["enter", "kits", "dummies", "friends", "switches", "climb", "out", "leave"]
+const PARTS := ["enter", "kits", "dummies", "friends", "switches", "heart", "climb", "out", "leave"]
 
 var main: Main
 var game: Game
@@ -443,6 +443,24 @@ func _switches() -> void:
 	run(5)
 	check(not game.practice.no_waits and not game.practice.dummies_shoot and not game.practice.cart_moves and me().kit.charge < 20 and Session.things.all.is_empty()
 			and me().global_position.distance_to(Vector3(-27.5, 1.2, 0)) < 0.3 and cart.at(tick + 60).origin.distance_to(from) < 0.2, "reset: as it was on the way in")
+
+
+## Anka's ultimate can be tried though nothing here kills: its key drops her, and once more brings her back.
+func _heart() -> void:
+	await in_yard("anka")
+	stand(Vector3(-27, 0, 0), 0.0)
+	me().kit.charge = 0
+	press(Kit.ULTIMATE, 2, 10)
+	check(me().alive, "Anka, not charged: E does nothing")
+	game.practice.fill_ultimate()
+	press(Kit.ULTIMATE, 2, 200)
+	var at: Vector3 = me().global_position
+	check(not me().alive, "charged: E drops her, and she still lies there after 3.3 s, longer than anybody else in here")
+	press(Kit.ULTIMATE, 2, 130)
+	check(me().alive and me().health == 240 + me().kit.mods.card("second_wind") and me().global_position.distance_to(at) < 0.1, "E again: up where she fell with 240 and her card (%s, %d)" % [me().alive, me().health])
+	game.practice.fill_ultimate()
+	press(Kit.ULTIMATE, 2, 300)
+	check(me().alive and me().health == me().max_health(), "not pressed: back on the deck as anybody")
 
 
 func _climb() -> void:

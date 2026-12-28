@@ -2,17 +2,17 @@ extends "res://motion/actor.gd"
 ## Ines's body and rifle: the modelled figure for others, both arms and the rifle in her own view.
 ## heroes/ines_look.gd owns it and adds what her abilities show. How she moves: MOTION.md
 
-const REST := Vector3(0.17, -0.235, -0.42) # where her own view wants the rifle, from the eyes
 const RELOAD := 1.8
+const Own := preload("res://heroes/ines_own.gd")
 const Bore := preload("res://abilities/ines_bore.gd")
 const M := Mover
 ## How long each move lasts with its settling.
 const ENDS := {Kit.ONE: 1.15}
 
 static var _seen_moves := {}
-static var _own_moves := {}
 
 var gun: Node3D
+var own: Own ## what her own hands do
 
 var _reload := 0.0 # seconds into it, 0 none
 var _shot := 9.0 # seconds since the last one
@@ -26,10 +26,10 @@ var _upright := 0.0 # how far the rifle stands on end in her hand before the fir
 
 func _ready() -> void:
 	_make("ines")
-	gun = figure.hold("res://art/ines_gun.glb")
 	if _own:
-		figure.hands.learn_hold(figure.clip("ready"))
-	else:
+		own = Own.new(figure, player)
+	gun = figure.hold("res://art/ines_gun.glb")
+	if not _own:
 		var m := figure.mover
 		m.learn_hold("ready", figure.clip("ready"))
 		m.learn_hold("carry", figure.clip("idle"))
@@ -80,33 +80,12 @@ static func _learn() -> void:
 			M.TW: [[0, 0, 0, 0], [0.6, 0, 0.18, 0], [1.4, 0, 0.18, 0], [2.0, 0, -0.14, 0], [2.7, 0, -0.14, 0], [3.3, 0, 0, 0]],
 			M.GP: [[0, 0, 0, 0], [0.7, 0, -0.02, 0], [2.0, 0, 0.03, 0], [2.15, 0, 0.0, 0], [3.3, 0, 0, 0]]}),
 	}
-	_own_moves = {
-		Kit.ONE: Keys.table({
-			M.WT: [[0, 0, 0, 0], [0.12, 0, 1, 0], [0.74, 0, 1, 0], [1.1, 0, 0, 0]],
-			M.FI: [[0, 1, 1, 0], [0.2, 1, 0.1, 0], [0.5, 1, 0.0, 0], [0.6, 1, 1.5, 0], [0.9, 1, 1.3, 0], [1.1, 1, 1, 0]],
-			M.HL: [[0, -0.2, -0.3, -0.5], [0.24, -0.27, -0.10, -0.62], [0.5, -0.28, -0.08, -0.65], [0.61, -0.17, -0.24, -0.36], [0.76, -0.19, -0.26, -0.38], [1.1, -0.2, -0.32, -0.5]],
-			M.RL: [[0, 0, 0, 0], [0.24, 0.9, 0, 0.1], [0.5, 1.0, 0, 0.1], [0.61, 0.3, 0, 0], [1.1, 0, 0, 0]],
-			M.GP: [[0, 0, 0, 0], [0.26, 0.05, -0.05, 0.05], [0.5, 0.055, -0.055, 0.055], [0.62, 0.0, 0.02, 0.09], [0.8, 0.0, -0.01, 0.0], [1.1, 0, 0, 0]],
-			M.GR: [[0, 0, 0, 0], [0.26, 0.10, -0.06, -0.30], [0.5, 0.11, -0.06, -0.33], [0.62, 0.14, 0.03, 0.08], [0.82, -0.03, 0, 0], [1.1, 0, 0, 0]]}),
-		Kit.TWO: Keys.table({
-			M.WT: [[0, 0, 0, 0], [0.1, 0, 1, 0]],
-			M.FI: [[0, 1, 1, 0], [0.16, 1, 0.2, 0], [0.3, 1, 0.0, 0], [0.38, 1, 1.5, 0]],
-			M.HL: [[0, -0.2, -0.3, -0.5], [0.16, -0.26, -0.22, -0.34], [0.32, -0.12, 0.0, -0.74], [0.45, -0.13, -0.05, -0.66], [0.8, -0.13, -0.03, -0.68]],
-			M.RL: [[0, 0, 0, 0], [0.32, 0.6, 0, 0]],
-			M.GP: [[0, 0, 0, 0], [0.16, 0.03, -0.03, 0.08], [0.34, 0.10, -0.13, 0.10]],
-			M.GR: [[0, 0, 0, 0], [0.16, 0.06, -0.10, 0], [0.34, -0.22, -0.14, -0.45]]}),
-		"reload": Keys.table({
-			M.WT: [[0, 0, 0, 0], [0.18, 0, 1, 0], [1.42, 0, 1, 0], [1.68, 0, 0, 0]],
-			M.FI: [[0, 1, 1, 0], [0.2, 1, 0.3, 0], [0.5, 1, 1.3, 0], [1.05, 1, 1.0, 0], [1.12, 1, 0.6, 0], [1.6, 1, 1, 0]],
-			M.HL: [[0, -0.1, -0.3, -0.5], [0.3, -0.26, -0.62, -0.26], [0.5, -0.26, -0.64, -0.26], [0.86, -0.06, -0.24, -0.40], [1.02, 0.02, -0.19, -0.42], [1.14, 0.02, -0.16, -0.33], [1.26, 0.02, -0.17, -0.50], [1.68, -0.1, -0.3, -0.5]],
-			M.RL: [[0, 0, 0, 0], [0.3, -0.6, 0, 0], [0.86, 0.3, 0, 0], [1.3, 0.2, 0, 0], [1.68, 0, 0, 0]],
-			M.GP: [[0, 0, 0, 0], [0.24, -0.05, -0.05, 0.05], [1.0, -0.05, -0.04, 0.05], [1.06, -0.05, -0.085, 0.05], [1.18, -0.05, -0.04, 0.09], [1.30, -0.05, -0.03, 0.0], [1.62, 0.0, 0.015, 0.02], [1.8, 0, 0, 0]],
-			M.GR: [[0, 0, 0, 0], [0.24, 0.28, 0.20, 0.55], [1.0, 0.27, 0.2, 0.60], [1.06, 0.19, 0.2, 0.58], [1.3, 0.30, 0.16, 0.45], [1.62, -0.05, 0, -0.06], [1.8, 0, 0, 0]]}),
-	}
 
 
 func _on_shot(_from: Vector3, _to: Vector3) -> void:
 	_shot = 0.0
+	if own:
+		own.shoot()
 	_kick = 1.0
 	_blow = 2.1 if player.shoots() else 1.0
 	if _blow > 1.0:
@@ -151,7 +130,7 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	_reload = _reload + dt if player.is_reloading() else 0.0
 	if not _live(dt, _falls()):
 		if _own:
-			figure.hands.step(player, dt, clampf(_fallen * 2.0, 0.0, 1.0))
+			own.fall(dt, clampf(_fallen * 2.0, 0.0, 1.0))
 		return
 	var calling := slot in [Kit.ONE, Kit.TWO] and phase == W
 	var boring: bool = slot == Kit.ULTIMATE and phase in [W, A]
@@ -161,18 +140,15 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	figure.set_glow(1.0 + 1.6 * (smoothstep(0.0, 0.2, t) if calling else 0.0) + 1.2 * _kick + 2.4 * _charge * _charge)
 	var c := figure.hands.c if _own else figure.mover.c
 	c.fill(Vector3.ZERO)
-	var moves := _own_moves if _own else _seen_moves
+	if _own: # through the blasts nobody sees these, see ines_look.gd
+		own.show(_clip, into, _reload, dt)
+		return
+	var moves := _seen_moves
 	if into >= 0.0 and moves.has(_clip):
 		_play(c, moves[_clip], into)
 	elif _reload > 0.0:
 		_play(c, moves.reload, _reload)
-	if _own:
-		c[M.GP] += REST # through the blasts nobody sees these, see ines_look.gd
-		if c[M.FI] == Vector3.ZERO:
-			c[M.FI] = Vector3(1, 1, 0)
-		figure.hands.step(player, dt)
-	else:
-		_seen(c, into, dt)
+	_seen(c, into, dt)
 
 
 static var _blown := {"coatBR": 55.0, "coatBL": 55.0, "coatFR": 16.0, "coatFL": 16.0, "tail1": 40.0, "tail2": 40.0}
@@ -191,7 +167,7 @@ func _seen(c: PackedVector3Array, into: float, dt: float) -> void:
 		_play(c, _seen_moves.idle, idle)
 	c[M.WT].z += smoothstep(0.0, 1.0, _raise)
 	# the shot: up and back at once, down through the line of aim and home; the blow runs through the coat
-	var k := exp(-7.5 * _shot) * cos(10.0 * _shot) if _shot < 1.0 else 0.0
+	var k := exp(-7.5 * _shot) * cos(10.0 * _shot) * smoothstep(-0.012, 0.045, _shot) if _shot < 1.0 else 0.0
 	k *= _blow
 	c[M.GP] += Vector3(0.03, 0.10, 0.02) * k # about the shoulder: the butt stays out of her ribs
 	c[M.GR] += Vector3(0.36, 0.03, 0.05) * k

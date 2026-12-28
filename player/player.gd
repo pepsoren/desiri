@@ -13,15 +13,19 @@ const Things := preload("res://abilities/things.gd")
 const Shape := preload("res://abilities/shape.gd")
 const Rooms := preload("res://sim/rooms.gd")
 const Cart := preload("res://sim/cart.gd")
+const Ground := preload("res://abilities/ground.gd")
 
 const GROUND_ACCEL := 70.0 # full speed in a tenth of a second
 const AIR_ACCEL := 20.0
 const FLUNG_ACCEL := 9.0 # thrown by an ability they steer less, and keep their speed with no key held
 const GLIDE_ACCEL := 7.0
 const DASH_SNAP := 1.0 # metres a dash along the ground reaches down for it
+const PULL_LEAST := 0.3 # of its speed: a pull that gets them less near than this has ended
 const EASE := 3.0 # metres a second at which someone inside the cart is moved out of it
 const GAP := 0.006 # metres a moving cart keeps clear of them: the engine settles three things touching at once a little differently on each machine
 const TICK := 1.0 / Gun.TICKS
+const NEAR_SMOOTH := 2.0 # metres of a correction that are smoothed over at most
+const FAR_SMOOTH := 6.5 # and of one while they are thrown about: at 200 ms a charge runs four of them unheard of
 const BLUE := Color("3d8bfd")
 const RED := Color("f0453a")
 static var foe_color := RED ## How this machine shows enemies, see the settings.
@@ -190,6 +194,8 @@ func step(c: Command) -> bool:
 	kit.mods.follow(last, c.tick)
 	if not alive:
 		kit.rest(self, c)
+		for slot: int in hero.used:
+			hero.abilities[slot].when_down(self, c)
 		_before = global_position
 		pull_off()
 		jump_was = false
@@ -218,6 +224,8 @@ func step(c: Command) -> bool:
 	var held_up := _step_move(c)
 	if _aside:
 		_leave_cart(cart.at(c.tick), clear)
+		if pulled() and (global_position - clear).dot((pull_to - clear).normalized()) < pull_speed * TICK * PULL_LEAST:
+			_end_pull() # the side of the cart holds them, like a wall
 	if things and not held_up:
 		_step_bounce(c)
 	if things and grounded and things.all and kit.holes_take():
@@ -420,17 +428,24 @@ func _step_pull(c: Command) -> void:
 	for i in get_slide_collision_count():
 		if get_slide_collision(i).get_normal().y <= 0.7: # a wall or a ceiling
 			stopped = true
-	if not last and (global_position - before).dot(way) < step * 0.3: # no longer getting nearer
+	if not last and (global_position - before).dot(way) < step * PULL_LEAST: # no longer getting nearer
 		stopped = true
-	var by := pull_slot
-	if last or stopped: # and from here on falls like anybody, unless something holds them
-		velocity = Vector3.ZERO
-		pull_off()
-	if by >= 0: # carried, not walking
+	if last or stopped:
+		_end_pull()
+	elif pull_slot >= 0: # carried, not walking
 		grounded = false
 		_agree()
-		if last or stopped:
-			hero.abilities[by].arrived(self)
+
+
+## There, or held up. From here on they fall like anybody, unless something holds them.
+func _end_pull() -> void:
+	var by := pull_slot
+	velocity = Vector3.ZERO
+	pull_off()
+	if by >= 0:
+		grounded = false
+		_agree()
+		hero.abilities[by].arrived(self)
 
 
 ## The bells that stand in this player's way.
@@ -663,8 +678,18 @@ func smooth_over(jump: Vector3) -> void:
 	_smooth += jump
 	if not alive:
 		return
-	if _smooth.length() > 2.0: # too far to hide, better to be there at once
+	if _smooth.length() > (FAR_SMOOTH if _swept() else NEAR_SMOOTH): # too far to hide, better to be there at once
 		_smooth = Vector3.ZERO
+
+
+## Thrown about at great speed just now, by themselves or others, with nothing between here and where the view was:
+## then even a long correction is a fast glide along the way they are going anyway, and a jump would hide it.
+func _swept() -> bool:
+	var by: RefCounted = hero.carrier
+	if not pulled() and not (by and kit.phase[by.slot] in [Kit.Phase.ACTIVE, Kit.Phase.RECOVER]):
+		return false
+	var up := Vector3(0, hero.eye, 0)
+	return Ground.ray(get_world_3d().direct_space_state, global_position + up, global_position + _smooth + up).is_empty()
 
 
 ## The player at this machine: drawn from its own simulation, turned by the live mouse.
@@ -692,7 +717,9 @@ func draw_remote(at_tick: float, move_node: bool, hide := false) -> void:
 		global_position = track.pos
 		yaw = track.yaw
 		pitch = track.pitch
-	view.global_position = track.pos
+	var me: Node = Session.local
+	var by: RefCounted = null if not me or me == self else me.hero.carrier if me.hero.carrier else hero.carrier
+	view.global_position = by.drawn_at(me, self, track.pos) if by else track.pos
 	view.visible = track.alive and not Kit.absent(act) # before the look, which may draw outside the view
 	view.rotation.y = track.yaw
 	head.rotation.x = track.pitch
