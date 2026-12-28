@@ -103,6 +103,17 @@ a wrist bent or wrung too far, hands that stand still, or a hand over the crossh
 `window.sh`) films them in the real game. `hand_look.sh <picture> <hero> left|right "12 numbers;..."` draws one hand with those fingers,
 for finding a grip. Azza still has her old arms and does not pass `own_flow.sh`.
 
+## Jubal and Pinto
+
+Pinto is a figure of his own (`heroes/mender_creature.gd`): whoever has him says in a Pose how he sits or goes, apply()
+bends him to it. `mender_body.gd` has him on the shoulder, out on the arm, over the head and dead; `mender_own.gd` beside
+Jubal's own hands, smaller and turned in so that his faces show; `mender_buddy.gd` alone in the world. When he is sent the
+one on the arm flies on until the run is told of, or there would be a gap. The leap turns the figure, not the player
+(`mover.tumble`): a kick, over, Pinto's soles on the ground, off them tucked, and the legs reached out ahead to land on; his
+curves are stretched to the time that is left until the ground. The hand under Pinto keeps its palm up from first to last.
+A pose that comes out bent or turned over: look first whether `fingersL/R` in the `_arms.glb` lies ahead of the wrist.
+Films: `tests/motion/mender_play.gd`, its part `seen` is from outside.
+
 ## Where it is
 
 | | |

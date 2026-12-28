@@ -189,9 +189,9 @@ func _show_shot(p: Node, c: Command, muzzle: Vector3) -> void:
 
 
 ## The same as ServerSide.trace(), by the picture on this screen. Decides nothing.
-func trace(p: Node, c: Command, muzzle: Vector3, direction: Vector3, reach: float) -> Dictionary:
+func trace(p: Node, c: Command, muzzle: Vector3, direction: Vector3, reach: float, basic := true) -> Dictionary:
 	var end := Gun.wall_point(p.get_world_3d().direct_space_state, muzzle, direction, reach)
-	var met := Aim.stop(_session, p, muzzle, end, c.tick, c.view, Cart.picture(c), true, true)
+	var met := Aim.stop(_session, p, muzzle, end, c.tick, c.view, Cart.picture(c), true, basic)
 	var nearest: float = met[0]
 	var victim: Node = null
 	for q in _session.players.values():

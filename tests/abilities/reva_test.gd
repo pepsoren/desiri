@@ -934,7 +934,7 @@ func _death() -> void:
 func _cards() -> void:
 	var s := reva()
 	run(3)
-	var none := PackedByteArray([0, 0, 0, 0, 0, 0])
+	var none := PackedByteArray([0, 0, 0, 0])
 	var own := func(who: Player, i: int, n: int) -> void: # a lambda keeps the s it was made with
 		var c := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 		c[i] = n

@@ -12,7 +12,7 @@ const Sound := preload("res://ui/sound.gd")
 const List := preload("res://ui/sound_list.gd")
 
 const Ears := preload("res://ui/ears.gd")
-const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda", "azza", "sella", "korda", "anka"]
+const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda", "azza", "sella", "korda", "anka", "mender"]
 
 const YARD := Vector3(-62, 0, 0)
 const FAR := YARD + Vector3(0, 0, -9)
@@ -194,7 +194,7 @@ func _strip() -> void:
 	for worn: Dictionary in main.game.shop._worn.values(): # what you came in with, if you happen to be that hero already
 		worn.cards = PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 	for purse in main.game.shop.rules.purses.values():
-		purse.items = PackedByteArray([0, 0, 0, 0, 0, 0])
+		purse.items = PackedByteArray([0, 0, 0, 0])
 		purse.scrap = -1e6
 		for hero in SCENES:
 			purse.sets[hero] = PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
@@ -1444,10 +1444,126 @@ func _anka_again(p: Player, role: String) -> void:
 	check(not _loops("anka_magnet_hum") and not _loops("anka_magnet_load"), "the magnet is silent")
 
 
+## Jubal and Pinto: the spit, the quill, the leap, Fetch, the small noises, the fall.
+func _mender(p: Player, t: Player, role: String) -> void:
+	_put(t, "", YARD + Vector3(0, 0, -6), YARD + Vector3(0, 1, 30))
+	aims[p.id] = t.center() + Vector3(0, 0.15, 0)
+	await _ticks(5)
+	_start("three gobs at somebody, one a second")
+	await _hold(p, Command.FIRE, 130)
+	await _ticks(50)
+	_expect("mender_spit", p, 20, 3)
+	_expect("mender_spit_hit", p, 320, 3, 170)
+	_never("mender_spit_wall")
+	_never("ines_recall")
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD)
+	aims[p.id] = YARD + Vector3(0, 0, -4)
+	await _ticks(20)
+	_start("one into the ground")
+	await _hold(p, Command.FIRE)
+	await _ticks(50)
+	_expect("mender_spit", p, 20)
+	_expect("mender_spit_wall", p, 270, 1, 170)
+	_never("mender_spit_hit")
+	# a friend of his: for a mate of yours that is you
+	var friend: Player = mates[0] if role == "you" else foes[1] if role == "enemy" else me
+	p.kit.reset()
+	_put(friend, "", YARD + Vector3(0, 0, -7), YARD + Vector3(0, 1, 30))
+	Session.server._seats[friend.id].hp = 40.0
+	aims[p.id] = friend.center()
+	await _ticks(20)
+	_start("a quill in a friend who is hurt")
+	await _hold(p, Command.ALT)
+	await _ticks(50)
+	_expect("mender_quill", p, 20)
+	_expect("mender_quill_in", me if friend == me else p, 310, 1, 200)
+	_never("mender_quill_wall")
+	_never("mender_pierced")
+	_never("ines_recall")
+	check(_loops("mender_mend") == (friend == me), "the warm bed, for whom it mends alone")
+	if friend == me:
+		_heal(me)
+		await _ticks(50)
+		check(not _loops("mender_mend"), "and silent once there is nothing to mend")
+	await _set_up("mender", role)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD)
+	aims[p.id] = YARD + Vector3(0, 0, -4)
+	await _ticks(20)
+	_start("a quill into the ground, and the next one")
+	await _hold(p, Command.ALT)
+	await _ticks(150)
+	_expect("mender_quill", p, 20)
+	_expect("mender_quill_wall", p, 260, 1, 170)
+	_never("mender_quill_in")
+	if role == "you":
+		_expect("mender_take", p)
+	else:
+		_never("mender_take")
+	aims[p.id] = FAR + Vector3(0, 1.7, 0)
+	await _set_up("mender", role)
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD)
+	await _ticks(20)
+	_start("the leap")
+	await _hold(p, Command.ABILITY_1)
+	await _ticks(110)
+	_expect("mender_leap", p, 20)
+	_expect("mender_bound", p, 420, 1, 170)
+	_expect("mender_down", p, 1230, 1, 250)
+	_never("land_rags")
+	_never("jump")
+	_never("mender_coat")
+	await _mender_fetch(p, t, role)
+	await _set_up("mender", role)
+	_start("a jump, a quiet while, and the fall")
+	await _hold(p, Command.JUMP)
+	await _ticks(55)
+	if role != "mate":
+		_expect("mender_coat", p)
+	var ears: Node = main.ui.find_children("*", "Node", true, false).filter(func(n: Node) -> bool: return n.get("_runs") != null and n.get("_bed") != null)[0]
+	_never("mender_idle")
+	ears._all[p.slot].calm = 10.0
+	ears._all[p.slot].next = 0.1
+	await _ticks(60)
+	if role == "mate":
+		_never("mender_idle")
+	else:
+		_expect("mender_idle", p)
+	Session.server.damage(p, 10000)
+	await _ticks(40)
+	_expect("fall_mender", p)
+
+
+## Sent, off, running, in the air, the burst, who has it in them, home; at somebody, and at you.
+func _mender_fetch(p: Player, t: Player, role: String) -> void:
+	for at_me: bool in ([false, true] if role == "enemy" else [false]):
+		await _set_up("mender", role)
+		var victim: Player = me if at_me else t
+		_put(victim, "", YARD + Vector3(0, 0, -12), YARD + Vector3(0, 1, 30))
+		if at_me:
+			_put(t, "", FAR + Vector3(20, 0, 3), YARD)
+		aims[p.id] = YARD + Vector3(0, 0.1, -12)
+		p.kit.charge = p.hero.charge
+		await _ticks(20)
+		_start("Fetch, at %s" % ("you" if at_me else "somebody"))
+		await _hold(p, Command.ULTIMATE)
+		await _ticks(58) # on the ground 0.3 s after he left the arm
+		check(_loops("mender_run"), "his claws while he runs")
+		await _ticks(132)
+		_expect("mender_send", p, 20)
+		_expect("mender_off", p, 520)
+		_expect("mender_pounce", p, 1120, 1, 250)
+		_expect("mender_burst", p, 1520, 1, 250)
+		_expect("mender_opened" if at_me else "mender_pierced", me if at_me else p, 1540, 1, 300)
+		_never("mender_pierced" if at_me else "mender_opened")
+		_expect("mender_home", p, 2320, 1, 300)
+		_never("ines_recall")
+		check(not _loops("mender_run"), "and silent once he is home")
+
+
 ## Feet, near misses, small blows, the heart, the ready ultimate, the plain gun.
 func _others() -> void:
 	print("== everybody")
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka"]:
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender"]:
 		var who: Array = await _set_up(hero, "enemy")
 		_start("steps, %s" % (hero if hero else "plain"))
 		walks[who[0].id] = Vector3(-1, 0, 0)
@@ -1458,7 +1574,7 @@ func _others() -> void:
 		print("      ", heard.map(func(h: Dictionary) -> String: return "%s@%d/%d" % [h.sound, h.at, h.who]))
 		var feet := Sound.feet(hero, "stone").trim_suffix("stone")
 		check(heard.any(func(h: Dictionary) -> bool: return h.sound.begins_with(feet) and h.who == who[0].slot), "their steps: %s" % feet)
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka"]: # every floor and landing there is
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender"]: # every floor and landing there is
 		for what: String in ["stone", "wood", "water", "land"]:
 			main.ui.sound.play(Sound.feet(hero, what))
 	var w: Array = await _set_up("", "enemy")

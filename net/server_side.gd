@@ -313,11 +313,12 @@ func _judge(p: Node, c: Command, muzzle: Vector3) -> void:
 ## What a shot from `muzzle` along `direction`, at most `reach` metres, meets, judged as `p` saw things with
 ## command `c`: {to, d: metres or INF, victim: player or null, met: "" or what stopped it (see Aim.stop),
 ## thing: that bell, thing, screen, or holder of the ring or magnet, seen: the server tick the others were taken at}.
-func trace(p: Node, c: Command, muzzle: Vector3, direction: Vector3, reach: float) -> Dictionary:
+## With `basic` false it is an ability's, which a magnet lets by.
+func trace(p: Node, c: Command, muzzle: Vector3, direction: Vector3, reach: float, basic := true) -> Dictionary:
 	var at := seen_by(p, c)
 	var end := Gun.wall_point(p.get_world_3d().direct_space_state, muzzle, direction, reach)
 	var victim: Node = null
-	var shield := Aim.stop(_session, p, muzzle, end, maxi(c.tick, _now - MAX_REWIND), at, cart_seen(c), true, true)
+	var shield := Aim.stop(_session, p, muzzle, end, maxi(c.tick, _now - MAX_REWIND), at, cart_seen(c), true, basic)
 	var nearest: float = shield[0]
 	for q in _session.players.values():
 		if q.crew == p.crew or not q.alive or not q.track.sample(at):
@@ -381,7 +382,7 @@ func hurt_thing(t: RefCounted, amount: int, by: Node) -> void:
 		deeds.broke(by, was - t.health)
 	var owner: Node = _session.by_slot(t.owner)
 	if owner and by.crew != t.crew and (t.ability.thing_solid or t.ability.thing_screen): # what a bell or a screen keeps off its owner
-		owner.kit.earn(stopped * owner.hero.charge_per_stopped)
+		owner.kit.earn(stopped * owner.hero.charge_per_stopped, false)
 	elif by.crew != t.crew and t.ability.thing_target: # damage done, like any other
 		by.kit.deed((was - t.health) * by.hero.charge_per_damage)
 	_say_hit(by.id, 0, amount)
@@ -389,7 +390,7 @@ func hurt_thing(t: RefCounted, amount: int, by: Node) -> void:
 
 ## A shot of `amount` by `by`, on its way from `from`, was taken out of the air by `p` (Ability.catches).
 func caught(p: Node, amount: int, by: Node, from: Vector3) -> void:
-	p.kit.earn(amount * p.hero.charge_per_stopped)
+	p.kit.earn(amount * p.hero.charge_per_stopped, false)
 	kept.emit(p.id, amount)
 	p.hero.catcher.on_caught(self, p, amount, by, from)
 
@@ -414,13 +415,15 @@ func damage(p: Node, amount: int, by := 0, area := false, weapon := false, at_mo
 	var share: float = p.kit.mods.taken(weapon, s.hp <= most * Items.LOW)
 	var sheltered := 1.0
 	var shelter: RefCounted = null
+	var opened := 0.0
 	for t in _session.things.all:
 		if t.stands(_now):
 			var lets: float = t.ability.shelters(t, p, _now)
 			if lets < sheltered:
 				sheltered = lets
 				shelter = t
-	var dealt := amount * share * sheltered
+			opened = maxf(opened, t.ability.opens(t, p, _now))
+	var dealt := amount * share * sheltered * (1.0 + opened)
 	if foe:
 		dealt *= foe.kit.mods.hurts(weapon, _now)
 		if amount < most and dealt >= most:
@@ -470,6 +473,8 @@ func _say_kept(t: RefCounted, amount: float) -> void:
 ## Life steal: `real` health has just been taken off `from`. It gives no scrap and shields give none back.
 func _drink(by: Node, from: Node, real: float, area: bool, weapon: bool) -> void:
 	var share: float = by.kit.mods.steals(weapon)
+	for slot: int in by.hero.used:
+		share += by.hero.abilities[slot].drinks(by.kit)
 	if share <= 0.0 or real <= 0.0:
 		return
 	if area:

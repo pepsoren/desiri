@@ -8,10 +8,11 @@ const React := preload("res://bots/react.gd")
 
 const INES := 2
 const KOSHEN := 3
+const Lamp := preload("res://abilities/merjensy_lamp.gd")
 
 
 func _init() -> void:
-	parts = ["level", "sight", "aim", "claws", "lines", "stands", "wait", "leave", "load"]
+	parts = ["level", "sight", "aim", "claws", "lines", "stands", "wait", "leave", "load", "lamps"]
 
 
 func _level() -> void:
@@ -235,3 +236,74 @@ func _wait() -> void:
 	for p in mine:
 		ways[str(game.bots.brains[p.id].via)] = true
 	check(ways.size() >= 2, "by %d different ways" % ways.size())
+
+
+## Merjensy's lamps are for healing: at whoever is hurt, not at a place on the map; fed when it is bad; moved when needed.
+func _lamps() -> void:
+	var by := func(m: Player, q: Player) -> bool:
+		var lamps: Lamp = m.hero.abilities[Lamp.Kit.TWO]
+		return lamps.lamps(Session.things, m, tick).any(func(t: RefCounted) -> bool:
+			return Lamp.reaches(get_world_3d().direct_space_state, Session.things, t.pos, lamps.light, q.global_position, tick))
+	var out := func(m: Player) -> int: return Lamp.count(m.kit, Lamp.OUT)
+	fresh()
+	var bot := _healer(yard)
+	var m: Player = bot[0]
+	var well := someone(0, yard + Vector3(0, 0, 14))
+	run(180)
+	check(out.call(m) == 0, "alone with a friend far off who lacks nothing: she keeps her lamps")
+	well.place(yard + Vector3(4, 0.05, 6), 0)
+	Session.server.damage(well, 90)
+	var from := tick
+	while tick - from < 300 and not by.call(m, well):
+		run(1)
+	check(by.call(m, well), "a friend is hurt: a lamp shines on them after %.1f s" % ((tick - from) / 60.0))
+	var was := well.health
+	run(120)
+	check(well.health > was + 30, "and they get well (%d to %d)" % [was, well.health])
+
+	fresh()
+	bot = _healer(yard)
+	m = bot[0]
+	var one := someone(0, yard + Vector3(-2.5, 0, 7))
+	var two := someone(0, yard + Vector3(2.5, 0, 7))
+	Session.server.damage(one, 80)
+	Session.server.damage(two, 80)
+	run(150)
+	check(by.call(m, one) and by.call(m, two) and out.call(m) == 1, "two hurt friends five metres apart: one lamp for both (%d out)" % out.call(m))
+
+	fresh()
+	bot = _healer(yard)
+	m = bot[0]
+	one = someone(0, yard + Vector3(0, 0, 7))
+	Session.server.damage(one, one.health - 40)
+	var lit := 0
+	var fed := 0
+	for i in 230:
+		run(1)
+		for t: RefCounted in Session.things.all:
+			if t.ability is Lamp and t.stands(tick) and one.health < 180:
+				lit += 1
+				fed += int(t.extra & Lamp.FED != 0)
+	check(lit > 40 and fed > lit * 0.75, "somebody nearly down with nobody to shoot at: she feeds their lamp, %d%% of the time it is lit" % (100 * fed / maxi(1, lit)))
+
+	fresh()
+	bot = _healer(yard)
+	m = bot[0]
+	for i in 3: # all out, by places where nobody is any more
+		var lamps: Lamp = m.hero.abilities[Lamp.Kit.TWO]
+		m.kit.spot = yard + Vector3(-9 + i, 0, -9)
+		Lamp._put(m.kit, i, Lamp.OUT, 1, i + 1)
+		lamps.on_server(Session.server, m, Command.new(), Lamp.Moment.START, m.eye())
+	run(5)
+	one = someone(0, yard + Vector3(3, 0, 6))
+	Session.server.damage(one, 90)
+	run(200)
+	check(out.call(m) == 3 and by.call(m, one), "all three out elsewhere: the oldest is brought to whoever is hurt now")
+
+
+func _healer(at: Vector3) -> Array:
+	var bot := _bot(0, at, at)
+	Session.set_hero(bot[0], Heroes.find("merjensy"))
+	bot[0].place(at + Vector3(0, 0.05, 0), 0)
+	bot[0].safe_until = 0
+	return bot

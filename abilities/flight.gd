@@ -148,9 +148,9 @@ func _cut(server: RefCounted, s: Shot) -> void:
 			victim = 0, stopped = "cut", at = at})
 
 
-## Whether it can be taken out of the air: everything but what an ultimate sends.
-static func bends(s: Shot) -> bool:
-	return ability_of(s).cost == 0
+## Whether it is what their weapon shoots: only that can be taken out of the air, see Ability.catches.
+static func basic(s: Shot) -> bool:
+	return s.slot in [Kit.WEAPON, Kit.MOVE] # MOVE: Korda's Lash
 
 
 ## One tick of flight from a to b. True if it stopped there.
@@ -166,7 +166,7 @@ func _judge(server: RefCounted, s: Shot, a: Vector3, b: Vector3) -> bool:
 	var end: Vector3 = wall.position if wall else b
 	var seen := s.seen + s.age
 	var wide: float = ability_of(s).shot_radius
-	var shield := Aim.stop(session, shooter, a, end, s.born + s.age, seen, s.picture + s.age, true, bends(s), wide)
+	var shield := Aim.stop(session, shooter, a, end, s.born + s.age, seen, s.picture + s.age, true, basic(s), wide)
 	var nearest: float = shield[0]
 	if wide > 0.0: # a wide one also touches what it only brushes
 		for t in session.things.targets(s.crew, s.born + s.age):
@@ -355,7 +355,7 @@ func _visibly_stopped(s: Shot, a: Vector3, b: Vector3, own: float, others: float
 		var d := Gun.body_hit(a, b, feet - Vector3(0, wide, 0), q.hero.body_radius + wide, q.hero.body_height + wide * 2.0)
 		if d >= 0.0 and d < nearest and not (mine and q.is_local):
 			nearest = d
-	if bends(s):
+	if basic(s):
 		var met := Aim.drawn_magnet(s.crew, a, b, wide)
 		if met[0] < nearest:
 			nearest = met[0]

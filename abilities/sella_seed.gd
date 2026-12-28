@@ -242,7 +242,7 @@ class Rained extends Lob.Shot:
 	var seed: RefCounted
 
 	func _init() -> void:
-		bends = false
+		basic = false
 
 	func ends(server: RefCounted, thrower: Node, stop: Vector3, met: String, who: Variant, a: Vector3, b: Vector3) -> void:
 		seed.pop(server, self, thrower, stop, met, who, (b - a).normalized())

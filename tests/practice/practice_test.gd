@@ -15,7 +15,7 @@ const Yard := preload("res://map/yard/yard.gd")
 const Practice := preload("res://main/practice.gd")
 const Phase := Ability.Phase
 
-const NINE := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella"]
+const KITS := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella", "mender"]
 
 const PARTS := ["enter", "kits", "dummies", "friends", "switches", "heart", "climb", "out", "leave"]
 
@@ -213,7 +213,7 @@ func look() -> void:
 
 
 func _kits() -> void:
-	for key: String in NINE:
+	for key: String in KITS:
 		await in_yard(key)
 		var hero: RefCounted = me().hero
 		game.practice.set_no_waits(true)
@@ -252,6 +252,10 @@ func _kits() -> void:
 			if key == "sella" and slot == Kit.ALT: # her pods, ripening on the floor among them
 				aim = Yard.PIT + Vector3(-4.0, 0, 3.0)
 				press(Kit.WEAPON, 90, 90)
+			if key == "mender" and slot == Kit.ALT: # it is for a friend
+				var mate := dummy_near(Yard.FRIENDS[0])
+				stand(mate.global_position + Vector3(-5, 0, 0), -PI / 2)
+				aim = mate.center()
 			if key == "koshen" and slot == Kit.TWO: # it looks at the ground
 				aim = me().global_position + Vector3(8, 0, 0)
 			if key == "merjensy" and slot == Kit.ONE: # it bursts a planted lamp
@@ -369,6 +373,13 @@ func _friends() -> void:
 	stand(friends[0].global_position + Vector3(-2, 0, 0), -PI / 2)
 	run(600)
 	check(had < 80 and friends[0].health > had + 15 and game.practice.healed.total > 60.0, "morra: the shade of her kite heals one (%d to %d, %d healed)" % [had, friends[0].health, game.practice.healed.total])
+	await in_yard("mender")
+	run(60 * 26)
+	had = friends[0].health
+	stand(friends[0].global_position + Vector3(-5, 0, 0), -PI / 2)
+	aim = friends[0].center()
+	press(Kit.ALT, 4, 300)
+	check(had < 80 and friends[0].health > had + 60 and game.practice.healed.total > 60.0, "jubal: a quill heals one (%d to %d, %d healed)" % [had, friends[0].health, game.practice.healed.total])
 
 
 func _switches() -> void:
@@ -537,7 +548,7 @@ func _out() -> void:
 				run(1)
 				inside("walk and jump", worst)
 	check(worst.is_empty(), "no way out walking and jumping along the walls (%s)" % str(worst.slice(0, 4)))
-	for key: String in NINE:
+	for key: String in KITS:
 		await in_yard(key)
 		game.practice.set_no_waits(true)
 		worst = []

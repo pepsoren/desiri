@@ -1,7 +1,7 @@
 extends "res://abilities/ability.gd"
 ## Anka's ultimate, Restart: her mechanical heart can be started again. Alive the key only clicks. Just killed she has
 ## four seconds for it; pressed, she lies for two more, where nobody can hurt or stop her, and stands up with a blast
-## round her. The one who killed her keeps the kill: to the round she was dead and has another life.
+## round her, magnet and charge ready again. The one who killed her keeps the kill: to the round she was dead and has another life.
 ##
 ## The server alone gives her the four seconds (Kit.memory LEFT, in on_owner_died) and takes them away, so a machine
 ## that presses without them has pressed nothing. From there it is her predicted state like any wind-up: charge goes as
@@ -75,6 +75,9 @@ func predicted(p: Node, c: RefCounted, moment: Moment) -> void:
 	p.from_room = false
 	p.ammo = 0
 	p.reload_end = -1
+	for other: int in [Kit.ALT, Kit.ONE]: # and with both of her hands' work ready again
+		p.kit.phase[other] = Phase.READY
+		p.kit.left[other] = 0
 	p._agree()
 
 

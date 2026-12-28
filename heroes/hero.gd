@@ -39,7 +39,7 @@ var health_step := 1 # health is sent in one byte, in steps of this
 
 func ready(at: int) -> void:
 	index = at
-	health_step = ceili((health + Items.STEW_MOST) / 255.0) # and what Stew may add
+	health_step = ceili(health * (1.0 + Items.STEW_MOST) / 255.0) # and what Stew may add
 	for slot in abilities.size():
 		var a: Ability = abilities[slot]
 		if a:

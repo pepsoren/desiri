@@ -26,6 +26,11 @@ const ANKA := Color("7ff0c4") # thin light in cracks and arcs, always near iron:
 const ANKA_IRON := Color("4b5257") # the scrap: dark plates, bolts and bent bars
 const ANKA_DARK := Color("262b2f") # the stroke of her hammer
 const ANKA_STONE := Color("8f9290") # her left arm, and the dust off it
+const MENDER := Color("2c8d97") # his creature's bruised teal: spit and what heals, always wet, never a glow
+const MENDER_DEEP := Color("1d4a5c") # the same in its shade: strings, stains
+const MENDER_CORAL := Color("e8806f") # its raw mouths: what hurts
+const MENDER_SLATE := Color("39405c") # his wraps, and the dust the two of them throw up
+const QUILL := Color("e4e2c4") # its quills, dirty white
 
 const DUST := Color("7d847b")
 const STONE := Color("938c80")

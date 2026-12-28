@@ -14,7 +14,7 @@ static func make() -> Hero:
 	var h := Hero.new()
 	h.key = "sunday"
 	h.title = "SUNDAY"
-	h.health = 350
+	h.health = 400
 	h.eye = 1.72
 	h.body_radius = 0.55
 	h.body_height = 2.05

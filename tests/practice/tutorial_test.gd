@@ -301,7 +301,7 @@ func _through() -> void:
 	await press("slot_1")
 	run(2)
 	var mine: Array = game.shop.of(me().id)
-	check(mine and mine[1] != PackedByteArray([0, 0, 0, 0, 0, 0]), "something bought with the number keys")
+	check(mine and mine[1] != PackedByteArray([0, 0, 0, 0]), "something bought with the number keys")
 	done("shop", "one thing bought")
 
 	await frames(4)

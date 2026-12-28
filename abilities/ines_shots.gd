@@ -262,8 +262,6 @@ static func fly(server: RefCounted, p: Node) -> void:
 			elif met[1] is Things.Thing:
 				if met[1].crew != p.crew:
 					server.hurt_thing(met[1], f.damage, p)
-			elif met.size() > 2: # taken out of the air
-				server.caught(met[1], f.damage, p, a)
 			else:
 				met[1].kit.earn(f.damage * met[1].hero.charge_per_stopped)
 			thing.gone = now
@@ -297,9 +295,6 @@ static func _barrier(session: Node, p: Node, a: Vector3, b: Vector3, tick: int, 
 		var d := Shape.enter_ball(a, b, q.track.pos + Vector3(0, 1.0, 0), q.hero.shield)
 		if d >= 0.0 and (not out or d < out[0]):
 			out = [d, q]
-	var taken := Aim.magnet(session, p.crew, a, b, seen)
-	if taken[1] and (not out or taken[0] < out[0]):
-		out = [taken[0], taken[1], "magnet"]
 	return out
 
 

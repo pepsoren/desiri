@@ -1,0 +1,16 @@
+# The new healer (the designer, 2026-12-28)
+His name is **Jubal**, the creature is **Pinto** (the designer, 28 Dec). Key in code: `mender`. He, and his buddy, a mutated creature that rides on his shoulder. The look of both is the designer's and approved. What each ability is comes from the designer, the numbers are mine and may be tuned.
+SHARED.md holds. Keys: left click attack, right click ability 1, Q ability 2, E ultimate. "Deliberate, not chaotic": every strong thing warns first and has an answer.
+
+## the designer's words
+"Left click will be like a spit, the thing spits and it's definitely quite an aim thing, an arcing projectile. Right click can be something like that, but you have to aim it, you can miss. If you miss it, then it's only half the cooldown. Q is a leap: he holds the creature up, almost like a handstand, he jumps with his arms holding the creature with its legs going up to the sky, flips forward so that it lands with the creature's feet hitting the ground, and then the creature does a jump and he is propelled forward, still holding it. The ultimate is more of a utility thing: with a marker he orders his creature to run there, it jumps in and explodes its quills everywhere, and everyone in the affected area takes 25% more damage." Before: "heals that you put on someone which will mark them and give them good over time healing."
+
+## Numbers
+- Health 200, normal speed. A man, a little taller than most (eye 1.66).
+- **Spit (left click, held).** The creature rears its head for 0.13 s and spits. An arc: 34 m/s, gravity 14, 45 m at most. 70 to the one it hits, no splash. One a second. A weapon: a Ring, a wall, a magnet stop it.
+- **Quill (right click).** 0.15 s, then a quill flies, 48 m/s, gravity 6, 45 m. It goes past enemies and sticks in the first friend it meets, and it is forgiving on friends (0.3 m wide). Walls, bells, the cart and the other crew's walls stop it. The friend heals 35 a second for 6 s (210), and for as long he has 17.5 himself. The strongest healing counts, as always. Another quill in the same friend starts the 6 s again. Wait 4 s; missed: 2 s.
+- **Leap (Q).** Forward over 3 m with the creature held up over his head, 0.4 s; its feet meet the ground, it jumps and throws the two of them on, about 9 m further and 1.6 m high, the way he looks as they land. In the air it works too: the jump comes when they reach the ground. If they fall for more than 1 s there is none. He is seen from behind while he does it. Wait 10 s. Held: not possible.
+- **Fetch (E, ultimate).** Hold E: a circle on the ground he looks at, 22 m at most, in sight. Let go: 0.5 s he sends it (a stun stops it and half the charge is lost), then the creature runs there, 13 m/s, jumps the last bit and all its quills go off, 6 m around: 30 damage, and everyone hit has quills in them and takes 25% more damage from everybody for 6 s. Walls in between stop the quills. Then it runs back, 1 s. As long as it is away he can only walk: no spit, no quill, no leap. Quills already in friends go on healing. The creature cannot be shot. Costs 150 s of charge.
+
+## Answers
+His shots are slow: keep moving. Break the line between him and who he heals. The circle is on the ground for everyone as long as the creature runs: walk out of it, or stand behind a wall. While it is away he is alone: go for him.

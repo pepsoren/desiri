@@ -1,8 +1,8 @@
 extends SceneTree
 ## Works out how the fingers of two hands lie round a haft that crosses the palm more or less slantwise, for the tables
-## of motion/haft.gd's users: tests/motion/grip.gd <hero> <radius of the haft>. Prints them, and how far each joint is from its middle.
+## of motion/haft.gd's users, and for a thin thing held in the fist: tests/motion/grip.gd <hero> <radius of the haft> [along] [deep] [slants, 0.8,1.0]. Prints them, and how far each joint is from its middle.
 const Film := preload("res://tests/motion/film.gd")
-const LIES := [-0.25, 0.0, 0.2, 0.4, 0.55]
+var LIES := [-0.25, 0.0, 0.2, 0.4, 0.55]
 const THICK := [[0.0145, 0.0135, 0.0110], [0.0165, 0.0155, 0.0125]] # half a finger at its joints and its end, right and left, a little pressed in
 const THUMB := [[0.0165, 0.0150, 0.0130], [0.0180, 0.0165, 0.0145]]
 
@@ -11,6 +11,7 @@ var rig: RefCounted
 var on := Vector3.ZERO
 var up := Vector3.UP
 var seat_at := 0.0
+var deep := 0.0
 
 
 func _initialize() -> void:
@@ -38,6 +39,10 @@ func _go() -> void:
 	var pole := args[1].to_float()
 	if args.size() > 2:
 		seat_at = args[2].to_float()
+	if args.size() > 3:
+		deep = args[3].to_float()
+	if args.size() > 4:
+		LIES = Array(args[4].split_floats(","))
 	var hero: RefCounted = load("res://heroes/%s.gd" % args[0]).make()
 	hero.ready(0)
 	var p := Film.Stub.new()
@@ -101,8 +106,8 @@ func _fist(i: int, its: Array) -> void:
 
 func _hand(i: int, lies: float, pole: float) -> void:
 	var hand: int = rig.id["hand" + "RL"[i]]
-	var stands: Basis = Basis(rig.bent[hand]) * arms.haft._stands[i]
-	var seat: Vector2 = arms.haft.seat[i]
+	var stands: Basis = Basis(rig.bent[hand]) * (arms.haft._stands[i] if "haft" in arms else rig.palm(i))
+	var seat: Vector2 = arms.haft.seat[i] if "haft" in arms else Vector2(seat_at, deep)
 	if seat_at > 0.0:
 		seat.x = seat_at
 	on = rig.at[hand] + stands.x * seat.x + stands.y * seat.y

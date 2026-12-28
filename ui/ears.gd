@@ -21,6 +21,7 @@ const Fireball := preload("res://abilities/azza_fireball.gd")
 const Drain := preload("res://abilities/azza_drain.gd")
 const World := preload("res://ui/ears_world.gd")
 const Anka := preload("res://ui/ears_anka.gd")
+const Mender := preload("res://ui/ears_mender.gd")
 const Gun := preload("res://player/gun.gd")
 const Shape := preload("res://abilities/shape.gd")
 const Phase := Ability.Phase
@@ -29,7 +30,7 @@ const USUAL := ["swing", "alt", "ring_windup", "bell_throw", "move", "toll_windu
 ## What is heard as a wind-up lands, by the sound of the wind-up.
 const LANDS := {"ride_windup": "ride_up", "every_light_buzz": "every_light_on", "ines_recall": "ines_volley",
 		"moda_shotgun_wind": "moda_shotgun", "moda_wall_slam": "moda_wall_up", "moda_rally_roar": "moda_rally_on",
-		"anka_swing": "anka_sweep", "anka_restart": "anka_rise"}
+		"anka_swing": "anka_sweep", "anka_restart": "anka_rise", "mender_send": "mender_off"}
 ## Heard in place of a sound that has no file yet: a warning that is missed is worse than a borrowed one.
 const STAND_IN := {}
 const ALSO := {"cave_start": "cave_rumble", "dig_scrape": "dig_under", "bell_throw": "bell_fall"} # stops with it
@@ -90,6 +91,9 @@ func _ready() -> void:
 	var anka := Anka.new()
 	anka.sound = sound
 	add_child(anka)
+	var mender := Mender.new()
+	mender.sound = sound
+	add_child(mender)
 	_heart = sound.looper(self, "low_health")
 	_burning = sound.looper(self, "hurt_burn")
 	for i in LAMPS:

@@ -79,13 +79,13 @@ func badge(p: Node) -> int:
 func _meets(session: Node, p: Node, c: RefCounted, eye: Vector3, way: Vector3, tick: int, seen: float, picture: float, where: Callable) -> Dictionary:
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
 	var end := Gun.wall_point(space, eye, way, p.hero.gun.max_range)
-	var stop := Aim.stop(session, p, eye, end, tick, seen, picture, false)
+	var stop := Aim.stop(session, p, eye, end, tick, seen, picture, false, false)
 	if stop[0] < INF:
 		end = eye + way * stop[0]
 	# wide as it is, it does not reach round what the line itself cannot pass
 	var open := func(middle: Vector3) -> bool:
 		var on := Geometry3D.get_closest_point_to_segment(middle, eye, end).move_toward(eye, 0.05)
-		return on.distance_to(middle) < 0.02 or not Ground.ray(space, on, middle) and Aim.stop(session, p, on, middle, tick, seen, picture, false)[0] == INF
+		return on.distance_to(middle) < 0.02 or not Ground.ray(space, on, middle) and Aim.stop(session, p, on, middle, tick, seen, picture, false, false)[0] == INF
 	var people := []
 	for q: Node in session.players.values():
 		if q.crew == p.crew:

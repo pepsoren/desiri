@@ -785,7 +785,7 @@ func _light() -> void:
 	run(3)
 	Session.server.damage(s, 150, e.id)
 	drain(s, chest(e))
-	s.kit.mods.salted(45, tick)
+	s.kit.mods.salted(30, tick)
 	var healed: float = s.kit.mods.healed(tick)
 	until("drain_back", 120)
 	check(near(said("drain_back")[0].got, 60 * healed, 0.2), "it is healing like any: what cuts or raises healing does so here (%.0f%%)" % (healed * 100))
@@ -1247,7 +1247,7 @@ func _death() -> void:
 # ---- cards
 
 func _cards() -> void:
-	var none := PackedByteArray([0, 0, 0, 0, 0, 0])
+	var none := PackedByteArray([0, 0, 0, 0])
 	var own := func(who: Player, i: int, n: int) -> void:
 		var c := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 		c[i] = n

@@ -492,6 +492,15 @@ func _crosshair(me: Player, mid: Vector2) -> void:
 		Look.outline(self, wedge, Color(Look.TEAL, alpha), 4.0)
 
 
+## How much is left, 0 to 1, of what makes every blow on them worse (Ability.opens), 0 without.
+func _open(me: Player) -> float:
+	var left := 0.0
+	for t in Session.things.all:
+		if t.stands(me._tick) and t.ability.opens(t, me, me._tick) > 0.0:
+			left = maxf(left, float(t.gone - me._tick) / maxf(1.0, t.gone - t.lands))
+	return left
+
+
 ## Staggered, slowed, shut under a bell, cut off, nowhere to put it: said under the middle.
 func _status(me: Player, mid: Vector2) -> void:
 	var silenced: int = me.kit.status[Kit.SILENCE]
@@ -502,6 +511,11 @@ func _status(me: Player, mid: Vector2) -> void:
 	if me.kit.status[Kit.HELD] > 0:
 		Look.wall(self, Vector2(mid.x, mid.y + 230), "HELD", 46, Look.pale(Look.foe), 0, true)
 		_bar(Rect2(mid.x - 90, mid.y + 288, 180, 10), float(me.kit.status[Kit.HELD]) / _hold, Look.foe)
+	var open := _open(me)
+	if open > 0.0:
+		var y := mid.y + (150.0 if silenced <= 0 and me.kit.status[Kit.SLOW] <= 0 else 230.0 if me.kit.status[Kit.HELD] <= 0 else 310.0)
+		Look.wall(self, Vector2(mid.x, y), "TAKING MORE DAMAGE", 36, Look.pale(Look.foe), 0, true)
+		_bar(Rect2(mid.x - 90, y + 48, 180, 10), open, Look.foe)
 	if _broken > 0.0:
 		Look.wall(self, Vector2(mid.x, mid.y + 56), "INTERRUPTED", 36, Color(Look.BONE, minf(1.0, _broken * 3.0)), 0, true)
 	elif _refused > 0.0:

@@ -5,6 +5,7 @@ extends Control
 const Look := preload("res://ui/look.gd")
 const Menu := preload("res://ui/menu.gd")
 const WallButton := preload("res://ui/wall_button.gd")
+const PadMenu := preload("res://ui/pad_menu.gd")
 const Settings := preload("res://ui/settings.gd")
 const Sound := preload("res://ui/sound.gd")
 
@@ -26,6 +27,7 @@ var play_button: WallButton
 var maps: OptionButton
 var bots: OptionButton
 var copy_button: WallButton
+var leave_button: WallButton
 var networks := OptionButton.new()
 var rows: Array[Button] = [] ## Five of your own crew, then five of the other.
 var person_menu := PopupMenu.new()
@@ -57,8 +59,8 @@ func _ready() -> void:
 		networks.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	networks.item_selected.connect(_use_way)
 	add_child(networks)
-	var leave := _wall("leave", 40, "word", Rect2(100, 968, 170, 60))
-	leave.pressed.connect(func() -> void: leave_pressed.emit())
+	leave_button = _wall("leave", 40, "word", Rect2(100, 968, 170, 60))
+	leave_button.pressed.connect(func() -> void: leave_pressed.emit())
 	var settings := _wall("settings", 40, "word", Rect2(300, 968, 250, 60))
 	settings.pressed.connect(func() -> void: settings_pressed.emit())
 	for i in SIDE * 2:
@@ -273,7 +275,7 @@ func _draw() -> void:
 func _draw_row(i: int) -> void:
 	var row := rows[i]
 	var box := Rect2(Vector2.ZERO, row.size)
-	var lit := (row.is_hovered() or row.has_focus()) and not row.disabled
+	var lit := (PadMenu.lit(row) or row.has_focus()) and not row.disabled
 	var who := _who(i)
 	match who[0]:
 		"person":

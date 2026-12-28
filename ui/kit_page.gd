@@ -20,12 +20,14 @@ const Pod := preload("res://abilities/sella_pod.gd")
 const Tape := preload("res://abilities/korda_tape.gd")
 const Marks := preload("res://abilities/korda_marks.gd")
 const Restart := preload("res://abilities/anka_state.gd")
+const Quill := preload("res://abilities/mender_quill.gd")
+const Fetch := preload("res://abilities/mender_fetch.gd")
 
 const TIMES := ["windup", "active", "wait", "cost", "stay", "hold", "stagger", "STAKED_TICKS", "HANG", "LIFE", "HEAT_FULL", "LASTS", "CUT", "STAND", "FLOAT", "PLAYS", "WINDOW"]
 const TEXTS := {
 	"sunday": {
 		Kit.WEAPON: "Swing the clapper on its chain. {damage} damage to everyone in front of you.",
-		Kit.ONE: "Stops enemy shots at a {shield} m ring around you for {active} s.",
+		Kit.ONE: "Stops enemy shots at a {shield} m ring around you for {active} s. Half of what it stops heals you, {MOST} at most.",
 		Kit.TWO: "Drop the bell on a spot for {active} s. Nothing gets in or out: save a friend or trap an enemy.",
 		Kit.ULTIMATE: "One huge toll. Enemies within {reach} m, even behind walls, are slowed and can't use abilities for {stagger} s."},
 	"ines": {
@@ -53,7 +55,7 @@ const TEXTS := {
 	"moda": {
 		Kit.WEAPON: "Spins up, then {SHOTS} shots a second. You walk slowly, and {HEAT_FULL} s of firing overheats it.",
 		Kit.ALT: "A wide blast, strong up close. Land most of it and they are pushed back.",
-		Kit.ONE: "A {HEALTH} health wall of light for {active} s. Enemy shots stop on it, yours go through. Rides the cart.",
+		Kit.ONE: "A {HEALTH} health wall of light for {active} s. Enemy shots stop on it, yours go through, and your hits heal you. Rides the cart.",
 		Kit.ULTIMATE: "You and friends within {REACH} m get {EXTRA} extra health and are faster for {LASTS} s."},
 	"reva": {
 		Kit.WEAPON: "{damage} damage on the way out and again on the way back. Nothing to throw until you catch it.",
@@ -78,12 +80,18 @@ const TEXTS := {
 		Kit.ULTIMATE: "A dome for {active} s. Enemies see grey. Inside it your Lash is quicker, ties and never runs out."},
 	"anka": {
 		Kit.WEAPON: "Slow, wide swings. {DAMAGE} damage to everyone in front of you, double to anything built.",
-		Kit.ALT: "Hold to catch shots from the front, {active} s at most. Let go to blast the scrap back out. The fuller, the harder.",
+		Kit.ALT: "Hold to catch their ranged basic attacks from the front, {active} s at most. Half of it heals you. Let go to blast the scrap back out. The fuller, the harder.",
 		Kit.ONE: "Run {METRES} m straight ahead with the first enemy you meet. {DAMAGE} damage, {SLAM} more against a wall.",
-		Kit.ULTIMATE: "Only just after you die: press within {WINDOW} s. You stand up again with {HEALTH} health and a blast of {WIDE} m."},
+		Kit.ULTIMATE: "Only just after you die: press within {WINDOW} s. You stand up with {HEALTH} health, a blast of {WIDE} m, and Magnet and Charge ready."},
+	"mender": {
+		Kit.WEAPON: "Pinto spits in an arc. {DAMAGE} damage to whoever it hits.",
+		Kit.ALT: "A friend it sticks in heals {HEALS} a second for {QUILL_S} s, and you half that. Missed, the wait is half.",
+		Kit.ONE: "Hop, then Pinto throws you both far, the way you look.",
+		Kit.ULTIMATE: "Send Pinto to a spot. The quills hit for {DAMAGE} and enemies take {MORE_PC}% more for {FETCH_S} s. Until it is back you only walk."},
 }
 ## What a text needs from somewhere else than its own ability.
-static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG, "LASH_DAMAGE": Tape.LASH_DAMAGE, "GUARD": Marks.GUARD_HEALTH, "WINDOW": Restart.WINDOW}
+static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG, "LASH_DAMAGE": Tape.LASH_DAMAGE, "GUARD": Marks.GUARD_HEALTH, "WINDOW": Restart.WINDOW,
+		"QUILL_S": Quill.LASTS, "FETCH_S": Fetch.LASTS, "MORE_PC": Fetch.MORE * 100.0}
 
 var up := false
 var index := -1 ## The hero shown.
@@ -200,7 +208,7 @@ func _draw_page() -> void:
 	for a: Dictionary in list:
 		_draw_row(a, Rect2(x, y, 1130, each - 8))
 		y += each
-	var close := Binds.label("abilities")
+	var close := Binds.pad_name(JOY_BUTTON_B) if Binds.on_pad and pointer else Binds.label("abilities")
 	Worn.key(_page, Vector2(1790 - maxf(40.0, Look.width(close, 26, "black") + 16), 150), close, 40.0, Look.FILL, Look.BONE)
 
 

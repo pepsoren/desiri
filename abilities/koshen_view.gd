@@ -435,7 +435,7 @@ func _feel(at: float) -> void:
 	if shake > 0.0:
 		me.camera.h_offset = sin(at * 2.3) * 0.035 * shake
 		me.camera.v_offset = sin(at * 3.1) * 0.035 * shake
-		if not _shaking:
+		if not _shaking and Feel.vibration:
 			for pad: int in Input.get_connected_joypads():
 				Input.start_joy_vibration(pad, 0.35, 0.6, 2.2)
 		_shaking = true

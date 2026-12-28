@@ -10,7 +10,8 @@ const BASE_SENSITIVITY := 0.0022 # radians per mouse count at 1.0
 ## The pages of the settings, and what each one resets.
 const SECTIONS := {
 	"player": ["name", "address"],
-	"controls": ["sensitivity", "aim_sensitivity", "invert_y", "invert_x", "aim_toggle", "raw_mouse", "binds", "hero_binds"],
+	"controls": ["sensitivity", "aim_sensitivity", "invert_y", "invert_x", "aim_toggle", "raw_mouse", "binds", "hero_binds",
+			"pad_look_x", "pad_look_y", "pad_deadzone", "pad_aim_help", "pad_vibration", "pad_signs", "pad_binds", "pad_hero_binds"],
 	"crosshair": ["cross_per_hero", "crosshair", "hero_crosshairs", "hit_volume"],
 	"video": ["preset", "window", "screen", "render_scale", "upscaler", "fps_cap", "vsync", "shadows", "effects", "aa", "view",
 			"brightness", "show_fps"],
@@ -22,6 +23,7 @@ const SECTIONS := {
 ## [least, most, step]
 const RANGES := {
 	"sensitivity": [0.05, 5.0, 0.01], "aim_sensitivity": [0.1, 2.0, 0.01], "hit_volume": [0.0, 1.0, 0.05],
+	"pad_look_x": [0.2, 3.0, 0.05], "pad_look_y": [0.2, 3.0, 0.05], "pad_deadzone": [0.05, 0.4, 0.01],
 	"render_scale": [0.5, 1.0, 0.05], "view": [80.0, 110.0, 1.0], "brightness": [0.7, 1.4, 0.05],
 	"volume": [0.0, 1.0, 0.05], "effects_volume": [0.0, 1.0, 0.05], "interface_volume": [0.0, 1.0, 0.05], "announcer_volume": [0.0, 1.0, 0.05], "voices_volume": [0.0, 1.0, 0.05],
 	"hud_size": [0.8, 1.3, 0.05], "minimap_size": [0.7, 1.5, 0.05], "shake": [0.0, 1.0, 0.05],
@@ -32,7 +34,7 @@ const CHOICES := {
 	"upscaler": ["bilinear", "fsr1", "fsr2"], "vsync": ["off", "on", "adaptive"],
 	"shadows": ["off", "low", "medium", "high"], "effects": ["low", "medium", "high"],
 	"aa": ["off", "fxaa", "smaa", "msaa2", "msaa4", "taa"],
-	"colours": ["standard", "deuteranopia", "protanopia", "tritanopia"], "bots": ["easy", "normal", "hard"], "ears": ["headphones", "speakers"],
+	"colours": ["standard", "deuteranopia", "protanopia", "tritanopia"], "bots": ["easy", "normal", "hard"], "ears": ["headphones", "speakers"], "pad_signs": ["auto", "playstation", "xbox"],
 	"map": MapData.MAPS,
 }
 const PRESETS := {
@@ -56,6 +58,15 @@ var aim_toggle := false ## Aimed abilities: one press to aim, another to let go.
 var raw_mouse := true ## Every mouse report on its own, not summed up per frame.
 var binds := {} ## action -> [code, code], only what differs from the project's.
 var hero_binds := {} ## hero -> {action -> [code, code]}
+# the pad. invert_x, invert_y, aim_sensitivity and aim_toggle above are its too.
+var pad_look_x := 1.0 ## How fast the right stick turns, sideways.
+var pad_look_y := 1.0 ## And up and down.
+var pad_deadzone := 0.15 ## How far a stick goes before it counts.
+var pad_aim_help := true ## The turn slows on an enemy.
+var pad_vibration := true
+var pad_signs := "auto" ## Whose names the buttons have on screen: by the pad that is held, or always one maker's.
+var pad_binds := {} ## action -> [code, code], only what differs from Binds.PAD_DEFAULTS.
+var pad_hero_binds := {} ## hero -> {action -> [code, code]}
 # crosshair
 var cross_per_hero := false
 var crosshair := Crosshair.USUAL.duplicate()
@@ -127,12 +138,14 @@ static func _sound_value(key: String, found: Variant, usual: Variant) -> Variant
 	match key:
 		"binds":
 			return _sound_binds(found)
-		"hero_binds":
+		"pad_binds":
+			return _sound_binds(found, true)
+		"hero_binds", "pad_hero_binds":
 			var out := {}
 			if found is Dictionary:
 				for hero: Variant in found:
 					if hero is String and Binds.HEROES.has(hero):
-						var own := _sound_binds(found[hero])
+						var own := _sound_binds(found[hero], key == "pad_hero_binds")
 						if own:
 							out[hero] = own
 			return out
@@ -163,7 +176,7 @@ static func _sound_value(key: String, found: Variant, usual: Variant) -> Variant
 	return found.left(200)
 
 
-static func _sound_binds(found: Variant) -> Dictionary:
+static func _sound_binds(found: Variant, pad := false) -> Dictionary:
 	var out := {}
 	if not found is Dictionary:
 		return out
@@ -173,10 +186,10 @@ static func _sound_binds(found: Variant) -> Dictionary:
 			continue
 		var pair := ["", ""]
 		for i in mini(2, found[action].size()):
-			if Binds.valid(found[action][i]):
+			if Binds.pad_valid(found[action][i]) if pad else Binds.valid(found[action][i]):
 				pair[i] = found[action][i]
-		if action == "pause": # Esc always opens the menu
-			pair[0] = Binds.defaults("pause")[0]
+		if action == "pause": # Esc and the pad's Menu always open the menu
+			pair[0] = Binds.pad_defaults("pause")[0] if pad else Binds.defaults("pause")[0]
 		out[action] = pair
 	return out
 
@@ -236,7 +249,7 @@ func use_crosshair(hero: String, made: Dictionary) -> void:
 		crosshair = Crosshair.sound(made)
 
 
-# ---- keys
+# ---- keys, and with `pad` the pad's buttons
 
 ## Gives the keys to the one place that knows which key is which.
 func use_binds() -> void:
@@ -244,6 +257,10 @@ func use_binds() -> void:
 	Binds.own = {}
 	for hero: String in hero_binds:
 		Binds.own[hero] = _trimmed(hero_binds[hero])
+	Binds.pad_everyone = _trimmed(pad_binds)
+	Binds.pad_own = {}
+	for hero: String in pad_hero_binds:
+		Binds.pad_own[hero] = _trimmed(pad_hero_binds[hero])
 
 
 static func _trimmed(from: Dictionary) -> Dictionary:
@@ -254,34 +271,40 @@ static func _trimmed(from: Dictionary) -> Dictionary:
 
 
 ## The two keys of an action as the page shows them, "" for none. With a hero: theirs, or else everyone's.
-func keys_of(action: String, hero := "") -> Array:
-	if hero and hero_binds.get(hero, {}).has(action):
-		return hero_binds[hero][action].duplicate()
-	if binds.has(action):
-		return binds[action].duplicate()
-	var out := Binds.defaults(action)
+func keys_of(action: String, hero := "", pad := false) -> Array:
+	var theirs := pad_hero_binds if pad else hero_binds
+	var all := pad_binds if pad else binds
+	if hero and theirs.get(hero, {}).has(action):
+		return theirs[hero][action].duplicate()
+	if all.has(action):
+		return all[action].duplicate()
+	var out := Binds.pad_defaults(action) if pad else Binds.defaults(action)
 	out.resize(2)
 	return out.map(func(code: Variant) -> String: return code if code else "")
 
 
-func set_key(action: String, index: int, code: String, hero := "") -> void:
-	var pair := keys_of(action, hero)
+func set_key(action: String, index: int, code: String, hero := "", pad := false) -> void:
+	var pair := keys_of(action, hero, pad)
 	pair[index] = code
 	if code and pair[1 - index] == code:
 		pair[1 - index] = ""
+	var theirs := pad_hero_binds if pad else hero_binds
 	if hero:
-		if not hero_binds.has(hero):
-			hero_binds[hero] = {}
-		hero_binds[hero][action] = pair
+		if not theirs.has(hero):
+			theirs[hero] = {}
+		theirs[hero][action] = pair
 	else:
-		binds[action] = pair
+		(pad_binds if pad else binds)[action] = pair
 	use_binds()
 
 
 ## Back to the project's keys, or for one hero back to everyone's.
-func reset_keys(hero := "") -> void:
+func reset_keys(hero := "", pad := false) -> void:
 	if hero:
-		hero_binds.erase(hero)
+		(pad_hero_binds if pad else hero_binds).erase(hero)
+	elif pad:
+		pad_binds = {}
+		pad_hero_binds = {}
 	else:
 		binds = {}
 		hero_binds = {}
@@ -289,19 +312,21 @@ func reset_keys(hero := "") -> void:
 
 
 ## Other actions that use a key of this one at the same time. Votes, the open shop's numbers and playing never meet.
-func clashes(action: String, hero := "") -> Array[String]:
-	var mine := keys_of(action, hero).filter(func(code: String) -> bool: return code != "")
+func clashes(action: String, hero := "", pad := false) -> Array[String]:
+	var mine := keys_of(action, hero, pad).filter(func(code: String) -> bool: return code != "")
 	var out: Array[String] = []
 	for other in Binds.actions():
 		if other == action or not _together(action, other):
 			continue
 		if hero and other in Binds.PLACES and Binds.slot_at(hero, other) < 0:
 			continue
-		if keys_of(other, hero).any(func(code: String) -> bool: return code in mine):
+		if keys_of(other, hero, pad).any(func(code: String) -> bool: return code in mine):
 			out.append(other)
 	return out
 
 
 static func _together(a: String, b: String) -> bool:
+	if a in ["choose", "practice_panel"] and b in ["choose", "practice_panel"]: # a match and the yard
+		return false
 	var always := ["pause", "scoreboard", "shop", "abilities", "practice_panel"]
 	return a in always or b in always or a.begins_with("vote_") == b.begins_with("vote_") and a.begins_with("slot_") == b.begins_with("slot_")

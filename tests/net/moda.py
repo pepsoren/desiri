@@ -38,9 +38,9 @@ LAG = {"0": (0, 0, 0), "100": (100, 3, 15), "200": (200, 3, 25)}
 
 
 def subsequence(small, big):
-    """His health is told in steps of 2, so a screen can be 1 off."""
+    """His health is told in steps of 3, rounded up, so a screen can be 2 over."""
     at = iter(big)
-    return all(any(abs(x - y) <= 1 for y in at) for x in small)
+    return all(any(0 <= x - y <= 2 for y in at) for x in small)
 
 
 def walls(s, cs):

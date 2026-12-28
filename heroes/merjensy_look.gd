@@ -136,6 +136,11 @@ func _beam_end(eye: Vector3, direction: Vector3, tick: int) -> Array:
 	var far := minf(eye.distance_to(end), ability.feed_reach)
 	var shield := Aim.stop(Session, player, eye, eye + direction * far, tick, tick, tick, false)
 	var stop := minf(far, shield[0])
+	if shield[1] == "magnet": # it bends into the hammer
+		var bent := Aim.drawn_magnet(player.crew, eye, eye + direction * far)
+		if bent[0] < INF:
+			stop = eye.distance_to(bent[1])
+			direction = (bent[1] - eye) / maxf(0.001, stop)
 	var burns := false
 	for q: Node in Session.players.values():
 		if q.crew != player.crew and q.view.visible:

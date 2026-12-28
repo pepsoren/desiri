@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Menu, HUD, pick, pause and settings; decides when the mouse belongs to the game.
+## Menu, HUD, pick, pause and settings; decides when the mouse belongs to the game. A pad moves about them
+## by way of ui/pad_menu.gd.
 
 signal recolored(enemy: Color)
 
@@ -35,6 +36,8 @@ const PracticePanel := preload("res://ui/practice.gd")
 const Tutorial := preload("res://main/tutorial.gd")
 const TutorialPage := preload("res://ui/tutorial.gd")
 const Binds := preload("res://player/binds.gd")
+const Pad := preload("res://player/pad.gd")
+const PadMenu := preload("res://ui/pad_menu.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Ability := preload("res://abilities/ability.gd")
 
@@ -55,6 +58,8 @@ var shop := ShopPage.new()
 var kit_page := KitPage.new() ## What your hero can do.
 var door := Door.new() ## The way to the shared server.
 var apply := Apply.new()
+var pad := Pad.new()
+var pad_menu := PadMenu.new()
 var yard_panel: PracticePanel ## What is on the screen of the practice yard only.
 var tutorial_page: TutorialPage ## And of the tutorial.
 var _skip: WallButton
@@ -250,6 +255,26 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_size_map)
 	_apply("hud_size")
 	_apply("raw_mouse")
+	_build_pad()
+
+
+## Last of all, so that it hears the pad before any page does.
+func _build_pad() -> void:
+	pad.settings = settings
+	pad.game = game
+	pad_menu.ui = self
+	pad_menu.pad = pad
+	add_child(pad_menu)
+	add_child(pad)
+	pad.switched.connect(func() -> void:
+		if heroes_page.visible:
+			heroes_page.look(heroes_page.hero) # it keeps the keys' names
+		if options.visible:
+			options.name_anew())
+	# pulled out in the middle of a match: the menu, as if Menu had been pressed
+	pad.lost.connect(func() -> void:
+		if Session.local and not paused:
+			set_paused(true))
 
 
 func _exit_tree() -> void:
@@ -269,7 +294,7 @@ func _apply(key: String) -> void:
 			_keyboard()
 		"raw_mouse":
 			Input.use_accumulated_input = not settings.raw_mouse
-		"binds", "hero_binds":
+		"binds", "hero_binds", "pad_binds", "pad_hero_binds":
 			settings.use_binds()
 			Binds.apply(Session.local.hero.key if Session.local else "")
 			if Session.keyboard and Session.local:
@@ -591,9 +616,13 @@ func _on_player(p: Player) -> void:
 	p.did.connect(func(slot: int, moment: int, _met: bool) -> void:
 		hud.did(moment)
 		if slot == Kit.WEAPON and moment == Ability.Moment.LAND:
-			hud.kick())
-	p.hurt.connect(func(_d: int) -> void:
-		hud.hurt())
+			hud.kick()
+		if slot == Kit.ULTIMATE and moment == Ability.Moment.LAND:
+			pad.shake(0.6, 0.9, 0.45))
+	p.hurt.connect(func(damage: int) -> void:
+		hud.hurt()
+		var hard := clampf(damage / 120.0, 0.0, 1.0) # a beam's little bites are only a hum
+		pad.shake(0.2 + 0.3 * hard, 0.7 * hard, 0.1 + 0.15 * hard))
 	hud.clear()
 	_keyboard.call_deferred() # the keyboard is made right after the player
 
@@ -800,7 +829,8 @@ func _mouse() -> void:
 		Session.keyboard.enabled = not paused and not _screen_up() and Session.local != null
 	if not capture_mouse:
 		return
-	var mode := Input.MOUSE_MODE_VISIBLE if pointer else Input.MOUSE_MODE_CAPTURED
+	var shown := Input.MOUSE_MODE_HIDDEN if Binds.on_pad else Input.MOUSE_MODE_VISIBLE # no pointer in a pad's way
+	var mode := shown if pointer else Input.MOUSE_MODE_CAPTURED
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
 

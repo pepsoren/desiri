@@ -263,9 +263,9 @@ static func screen_between(p: Player, target: Player) -> bool:
 	return Session.things.screen(p.crew, p.eye(), target.center(), p._tick, p._tick - 1.0)[1] != null
 
 
-## The hammer would take the shot out of the air, and it has room for it.
+## The hammer would take the shot out of the air.
 static func magnet_between(p: Player, target: Player) -> bool:
-	return p.hero.bot_reach >= 6.0 and p.hero.key != "merjensy" and Aim.magnet(Session, p.crew, p.eye(), target.center(), p._tick - 1.0)[1] != null
+	return p.hero.bot_reach >= 6.0 and Aim.magnet(Session, p.crew, p.eye(), target.center(), p._tick - 1.0)[1] != null
 
 
 static func ring_between(p: Player, target: Player) -> bool:

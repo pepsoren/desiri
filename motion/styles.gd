@@ -133,5 +133,14 @@ const ANKA := {
 	"hang": [0.07, 0.36, 0.26, 0.14], "knees": 0.24,
 	"thick": [["hips", 0.18], ["chest", 0.22], ["head", 0.12], ["handR", 0.05], ["handL", 0.06], ["forearmR", 0.07], ["forearmL", 0.08], ["shinR", 0.08], ["shinL", 0.08], ["footR", 0.07], ["footL", 0.07]],
 }
+const MENDER := {
+	"slow": 0.95, "fast": 1.95, "reach": 0.94, "wide": 0.13, "narrow": 0.06, "stagger": 0.14, "turned": -0.16, "toes": 0.16, "ball": 0.11,
+	"bob": 0.030, "sway": 0.026, "roll": 0.045, "twist": 0.17, "high": 0.22, "snap": 0.97, "kick": 0.50, "push": 0.85, "meet": 0.22,
+	"low": 0.022, "low_run": 0.075, "lean": 0.16, "shoulder": 0.17, "heave": 0.035, "breath": [0.22, 0.010], "sit": 2.2, "sit_damp": 0.42, "give": 0.034,
+	"tuck_r": Vector3(0.11, 0.34, 0.26), "tuck_l": Vector3(0.11, 0.12, -0.26), "drop": Vector3(0.12, 0.0, 0.11),
+	"arm": 0.55, "arm_out": 0.05, "elbow": 0.28, "look": 10.0, "stiff": 2.6, "nod": 0.80,
+	"hang": [0.06, 0.36, 0.22, 0.14], "knees": 0.12,
+	"thick": [["hips", 0.13], ["chest", 0.16], ["head", 0.14], ["handR", 0.04], ["handL", 0.04], ["forearmR", 0.05], ["forearmL", 0.05], ["shinR", 0.06], ["shinL", 0.06], ["footR", 0.06], ["footL", 0.06]],
+}
 const ALL := {"sunday": SUNDAY, "ines": INES, "koshen": KOSHEN, "merjensy": MERJENSY, "morra": MORRA, "moda": MODA, "reva": REVA, "azza": AZZA, "sella": SELLA,
-		"korda": KORDA, "korda_far": KORDA_FAR, "anka": ANKA}
+		"korda": KORDA, "korda_far": KORDA_FAR, "anka": ANKA, "mender": MENDER}

@@ -162,6 +162,14 @@ func _abilities(hero: RefCounted) -> void:
 		moves["charge"] = [[0.2, {}], [0.3, {"slot": Kit.ONE, "phase": W}], [0.6, {"slot": Kit.ONE, "phase": A, "move": Vector2(0, 2)}], [0.8, {}]]
 		moves["restart"] = [[0.2, {}], [1.6, {"die": true}], [2.0, {"die": true, "restart": true}], [1.6, {"back": true}]]
 		moves.erase("one"); moves.erase("two"); moves.erase("ult")
+	if hero.key == "mender": # over onto Pinto's feet and thrown on; sending him off, and having him back
+		var hop := [[0.4, {"slot": Kit.ONE, "phase": A, "thrown": Vector3(0, 4.4, -8.0)}]]
+		var on := [[0.78, {"jumped": true, "thrown": Vector3(0, 8.6, -12.0)}]]
+		moves["one"] = [[0.3, {}]] + hop + on + [[0.7, {}]]
+		moves["runone"] = moves.one.map(func(q: Array) -> Array: return [q[0], q[1].merged({"move": Vector2(0, 1)})])
+		moves["ult"] = [[0.3, {}], [0.5, {"slot": Kit.ULTIMATE, "phase": W}], [1.6, {"away": true}], [1.4, {}]]
+		moves["awayrun"] = [[0.6, {"away": true, "move": Vector2(0, 1)}], [0.6, {"move": Vector2(0, 1)}]]
+		moves["idle"] = [[6.4, {}], [3.6, {}]]
 	if hero.key == "reva": # his hand waits while the blade is away, and takes it back; dashing and Rush
 		moves.weapon = [[0.3, {}], [0.12, {"slot": Kit.WEAPON, "phase": W}], [0.8, {"out": true}], [0.8, {}]]
 		moves.runweapon = moves.weapon.duplicate(true)
@@ -355,11 +363,15 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 				y = how.lift
 			if how.has("jump") and f == 0:
 				vy = 7.0
-			vy -= 15.0 * DT
+			vy -= (22.0 if how.has("thrown") else 15.0) * DT
+			if how.has("thrown"):
+				flat = Basis(Vector3.UP, p.view.rotation.y) * Vector3(how.thrown.x, 0, how.thrown.z)
+				if f == 0:
+					vy = how.thrown.y
 			if how.has("fly"):
 				flat = Basis(Vector3.UP, p.view.rotation.y) * Vector3(how.fly.x, 0, how.fly.z)
 				vy = how.fly.y
-			for state: String in ["out", "dashing", "rushing", "floating", "filling", "winding"]:
+			for state: String in ["out", "dashing", "rushing", "floating", "filling", "winding", "jumped", "away"]:
 				if state in body:
 					body.set(state, how.get(state, false))
 			if "home" in body: # the blade is back in his hand as this part ends
@@ -374,7 +386,7 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 			if y <= 0.0:
 				y = 0.0
 				vy = 0.0
-			p.grounded = y <= 0.0 and not how.has("fly")
+			p.grounded = y <= 0.0 and not how.has("fly") and not how.has("thrown")
 			p.velocity = Vector3(flat.x, vy, flat.z)
 			p.position += flat * DT
 			p.position.y = y

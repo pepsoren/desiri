@@ -3,11 +3,11 @@ extends "res://tests/main/bots_test.gd"
 ## Started by merjensy_bots.py.
 
 const Kit := preload("res://abilities/kit.gd")
-const Heroes := preload("res://heroes/list.gd")
+const List := preload("res://heroes/list.gd")
 const Lamp := preload("res://abilities/merjensy_lamp.gd")
 
 var m := {uses = {}, healed = 0.0, self_healed = 0.0, lives = [], seconds = 0.0, lit = 0.0, fed = 0.0, outlined = 0.0, enemy_lamps_shot = 0,
-	burst_hits = 0, defused = 0, broken = 0, spots = {}, ready = 0, most = 0, damage = 0, still_hero = "", chances = []}
+	burst_hits = 0, defused = 0, broken = 0, spots = {}, ready = 0, most = 0, damage = 0, still_hero = "", chances = [], need = 0.0, helped = 0.0, need_fed = 0.0, why = {}}
 var _born := {}
 var _health := {} # lamp thing id -> health
 var _merj := 0
@@ -16,7 +16,10 @@ var _full := {}
 
 func _ready() -> void:
 	await super._ready()
-	_merj = Heroes.find("merjensy")
+	stats.merjensy = m
+	_merj = List.find("merjensy")
+	if args.has("bot"): # another one than the game's, to compare the two
+		List.all()[_merj].bot = args.bot
 	Session.server.acted.connect(_on_acted)
 	Session.server.healed.connect(func(i: Dictionary) -> void: m.healed += i.amount)
 
@@ -55,6 +58,8 @@ func _watch() -> void:
 	for t in Session.things.all:
 		if t.ability is Lamp and tick < t.gone:
 			m.fed += float(t.extra & Lamp.FED != 0) / 60.0
+	if tick % 6 == 0:
+		_needs()
 	for p: Player in Session.players.values():
 		for q: Player in Session.players.values():
 			if p.hero.index == _merj and q.crew != p.crew and Session.reveals.shows(p.crew, q.slot):
@@ -88,7 +93,21 @@ func _watch() -> void:
 		m.most = maxi(m.most, lit)
 
 
-func _on_event(e: Dictionary) -> void:
-	super._on_event(e)
-	if e.type == "round_end" or e.type == "match_end":
-		stats.merjensy = m
+## Of the seconds her friends within 30 m of her are hurt: how many a lamp of hers shines on them, and how many a fed one.
+func _needs() -> void:
+	for p: Player in Session.players.values():
+		if p.hero.index != _merj or not p.alive:
+			continue
+		var lamps: Lamp = p.hero.abilities[Kit.TWO]
+		for q: Player in Session.players.values():
+			if q.crew != p.crew or q == p or not q.alive or q.health >= q.max_health() * 0.85 or q.global_position.distance_to(p.global_position) > 30.0:
+				continue
+			m.need += 0.1
+			var on: Array = lamps.lamps(Session.things, p, tick).filter(func(t) -> bool:
+				return Lamp.reaches(p.get_world_3d().direct_space_state, Session.things, t.pos, lamps.light, q.global_position, tick))
+			m.helped += 0.1 if on else 0.0
+			if not on:
+				var far := q.global_position.distance_to(p.global_position) > lamps.reach
+				var why := "far off" if far else "a lamp is on its way or she waits for the next" if not p.kit.can_use(Kit.TWO) else "a wall between" if game.bots.brains[p.id].nav.blocked(p.eye(), q.global_position + Vector3(0, 0.3, 0)) else "could have"
+				m.why[why] = m.why.get(why, 0.0) + 0.1
+			m.need_fed += 0.1 if on.any(func(t) -> bool: return t.extra & Lamp.FED != 0) else 0.0

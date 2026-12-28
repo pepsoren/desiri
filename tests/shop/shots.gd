@@ -78,7 +78,7 @@ func _run() -> void:
 	await _save("shop-keys")
 	_press(KEY_6)
 	await _wait(0.2)
-	_own(me.id, {"whetstone": 3, "salt": 1, "plate": 2, "oil": 2, "stew": 1, "pack": 3}, 610.0)
+	_own(me.id, {"whetstone": 3, "salt": 1, "plate": 2, "oil": 2}, 610.0)
 	await _wait(0.6)
 	_point(_middle(shop.slots[2]))
 	await _wait(0.5)
@@ -98,7 +98,7 @@ func _run() -> void:
 	face = at + Vector3(8, 1.0, 0)
 	var foe: Player = _others(1)[0]
 	_put(foe, at + Vector3(7, 0, -1.0), at)
-	_own(me.id, {"whetstone": 2, "salt": 1, "plate": 2, "oil": 2, "stew": 1, "pack": 3}, 385.0)
+	_own(me.id, {"whetstone": 2, "salt": 1, "plate": 2, "oil": 2}, 385.0)
 	await _wait(1.2)
 	await _save("hud")
 	Input.action_press("scoreboard")

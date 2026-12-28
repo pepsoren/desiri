@@ -5,6 +5,7 @@ extends Node
 const Sound := preload("res://ui/sound.gd")
 const Player := preload("res://player/player.gd")
 const Gun := preload("res://player/gun.gd")
+const Leap := preload("res://abilities/mender_leap.gd")
 const Seed := preload("res://abilities/sella_seed.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Ability := preload("res://abilities/ability.gd")
@@ -12,7 +13,7 @@ const Ability := preload("res://abilities/ability.gd")
 const SAMPLE := 1.0 / 30.0 # seconds between looks at everyone
 ## Metres between two sounds of someone's feet. One a stride, not one a foot: each hero then has their own
 ## pace (motion/styles.gd: fast), and ten people running are no longer a rattle.
-const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6, "azza": 2.9, "sella": 2.6, "korda": 3.2, "anka": 3.4}
+const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6, "azza": 2.9, "sella": 2.6, "korda": 3.2, "anka": 3.4, "mender": 3.0}
 const STRIDE := 3.2
 const HEARD_WITHIN := 22.0
 const OWN_DB := -22.0 # felt more than heard
@@ -20,6 +21,7 @@ const THROWN := 11.0 # metres a second upwards: no legs do that
 const FRIENDS_WITHIN := 7.0 # metres: your own crew's feet tell you nothing further off
 
 var _foot := {} # player id -> which one is next
+var _leapt := {} # player id -> when they were last seen in Jubal's leap
 var game: Node
 var sound: Sound
 var hud: Control
@@ -87,18 +89,19 @@ func _footsteps(dt: float) -> void:
 			_feet[p.id] = {"at": at, "walked": STRIDE * 0.5, "air": 0.0, "grounded": true}
 			continue
 		f.at = at
+		_leaps(p) # asked every time: his leap may be over a moment before he is seen to stand
 		var rise := moved.y / dt
 		var ray := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.3, 0), at - Vector3(0, 0.3, 0), Gun.WORLD_LAYER)
 		var grounded := rise < 5.0 and not space.intersect_ray(ray).is_empty()
 		if grounded:
-			if not f.grounded and f.air > 0.2:
+			if not f.grounded and f.air > 0.2 and not _leaps(p):
 				_step(p, "land", at)
 				f.walked = 0.0
 			var along := Vector2(moved.x, moved.z).length()
 			var stride: float = STRIDES.get(p.hero.key, STRIDE)
 			if along / dt > 2.0:
 				f.walked += along
-				if f.walked >= stride and _charges(p):
+				if f.walked >= stride and (_charges(p) or _leaps(p)):
 					f.walked = 0.0
 				elif f.walked >= stride:
 					f.walked = fmod(f.walked, stride) + randf_range(-0.06, 0.06) * stride
@@ -123,9 +126,16 @@ static func _charges(p: Player) -> bool:
 	return p.hero.key == "anka" and (p.kit.act() if p.is_local else p.track.act) & Kit.ACT_WHAT == (Kit.ONE + 1 | Ability.Phase.ACTIVE << 3)
 
 
+## Jubal's leap: the hop, the bound and coming down have sounds of their own (ui/ears_mender.gd).
+func _leaps(p: Player) -> bool:
+	if p.hero.key == "mender" and Leap.in_it(p):
+		_leapt[p.id] = Time.get_ticks_msec()
+	return Time.get_ticks_msec() - int(_leapt.get(p.id, -1000)) < 200
+
+
 ## Up, but not by their own legs: thrown off a mushroom, or a Sella under her seed head.
 func _lifted(p: Player, rise: float) -> bool:
-	return rise > THROWN or p.hero.key == "sella" and (p.kit.shown() if p.is_local else p.track.shown) & Seed.SHOWN_UP != 0
+	return rise > THROWN or _leaps(p) or p.hero.key == "sella" and (p.kit.shown() if p.is_local else p.track.shown) & Seed.SHOWN_UP != 0
 
 
 func _surface(at: Vector3) -> String:
@@ -143,7 +153,7 @@ func _surface(at: Vector3) -> String:
 func _step(p: Player, what: String, at: Vector3) -> void:
 	if what == "jump" and p.hero.key == "azza": # her cape goes up with her
 		_step(p, "cape", at)
-	elif what == "jump" and p.hero.key in ["sella", "korda", "anka"]: # so does a coat, or armour
+	elif what == "jump" and p.hero.key in ["sella", "korda", "anka", "mender"]: # so does a coat, or armour
 		_step(p, "coat", at)
 	if what == "cape":
 		what = "azza_cape"

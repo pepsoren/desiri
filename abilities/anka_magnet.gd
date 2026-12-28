@@ -1,11 +1,12 @@
 extends "res://abilities/ability.gd"
-## Anka's magnet (right click, held): a flat field before her that takes the other crew's shots out of the air. What
-## it holds is weighed in damage; letting go, or three seconds, blasts the scrap out again in a cone. The server alone
+## Anka's magnet (right click, held): a flat field before her that takes the other crew's ranged basic attacks out of
+## the air, Koshen's rubble among them, for as long as it is up; abilities pass. What it holds is weighed in damage; letting go, or three seconds, blasts the scrap out again in a cone. The server alone
 ## decides what is caught (Aim.stop, as rewound as the shot itself) and writes it into Kit.memory; the shooter's own
 ## machine asks the same function about what it sees.
 
 const State := preload("res://abilities/anka_state.gd")
 const Kit := preload("res://abilities/kit.gd")
+const Deeds := preload("res://abilities/deeds.gd")
 const Burst := preload("res://abilities/azza_burst.gd")
 
 const WAIT := 9.0 # seconds from the blast, half of it for an empty one
@@ -20,6 +21,7 @@ const CONE := 40.0 # degrees, all of it
 const REACH := 11.0
 const DAMAGE := 15
 const SHARE := 0.4 # of what was caught
+const MENDS := 0.5 # of what goes into the hammer comes back to her as health
 const FAR_SHARE := 0.5 # of the damage left at the end of its reach
 const PUSH := 2.0 # metres
 const PUSH_MORE := 4.0 # and by how full it was
@@ -94,12 +96,8 @@ func on_death(kit: RefCounted) -> void:
 
 # ---- what it catches
 
-func catching(act: int, shown_bits: int) -> bool:
-	return act & Kit.ACT_WHAT == (slot + 1 | Phase.ACTIVE << 3) and shown_bits & State.LOW < State.LOW
-
-
-func catches_no_more(kit: RefCounted) -> bool:
-	return kit.memory[State.LOAD] >= State.holds(kit)
+func catching(act: int, _shown: int) -> bool:
+	return act & Kit.ACT_WHAT == (slot + 1 | Phase.ACTIVE << 3)
 
 
 static func front(yaw: float) -> Vector3:
@@ -126,7 +124,9 @@ func catch_point(feet: Vector3, yaw: float) -> Vector3:
 
 func on_caught(server: RefCounted, p: Node, amount: int, by: Node, from: Vector3) -> void:
 	if p.kit.phase[slot] == Phase.ACTIVE: # it can have come down again since the shooter saw it up
-		p.kit.memory[State.LOAD] = mini(State.holds(p.kit), p.kit.memory[State.LOAD] + maxi(1, amount))
+		var had: int = p.kit.memory[State.LOAD]
+		p.kit.memory[State.LOAD] = mini(State.holds(p.kit), had + maxi(1, amount))
+		Deeds.mend(server, p, (p.kit.memory[State.LOAD] - had) * MENDS)
 	server.tell("anka_caught", [p.slot, amount, from])
 	server.acted.emit({ability = "caught", player = p.id, by = by.id, tick = server.now(), amount = amount, load = p.kit.memory[State.LOAD]})
 

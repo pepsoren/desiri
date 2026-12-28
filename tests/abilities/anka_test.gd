@@ -200,8 +200,8 @@ func kill(p: Player, by: Player = null) -> void:
 func _numbers() -> void:
 	await _open_way()
 	var h: RefCounted = Heroes.all()[ANKA]
-	check(h.key == "anka" and h.index == ANKA and ANKA == Heroes.all().size() - 1, "last in the hero list")
-	check(h.health == 400 and near(h.speed, Tuning.RUN_SPEED * 0.92, 0.001), "400 health, a little slower")
+	check(h.key == "anka" and h.index == ANKA, "in the hero list")
+	check(h.health == 450 and near(h.speed, Tuning.RUN_SPEED * 0.92, 0.001), "450 health, a little slower")
 	check(near(h.body_radius, Heroes.all()[SUNDAY].body_radius, 0.001) and h.eye > 1.6, "as wide as Sunday")
 	check(State.SWING_WINDUP == 23 and State.SWING_EVERY == 60 and Hammer.DAMAGE == 65 and Hammer.SWEEP == 110.0 and Hammer.REACH == 3.8 and Hammer.BUILT == 2 and Hammer.WALKS == 0.85,
 			"Hammer: 0.38 s, one a second, 65, 110 degrees, 3.8 m, double to what was built, 85% walk")
@@ -344,7 +344,7 @@ func _magnet() -> void:
 	keys[e.id] = 0
 	run(2)
 	var got := said("caught", a)
-	check(got.size() >= 3 and a.health == 400 and mate.health == 200, "a pistol's shots go into it, nobody behind it is hurt (%d caught)" % got.size())
+	check(got.size() >= 3 and a.health == 450 and mate.health == 200, "a pistol's shots go into it, nobody behind it is hurt (%d caught)" % got.size())
 	check(load_(a) == got.size() * 20, "20 each is weighed (%d)" % load_(a))
 	check(near(a.kit.pace(), 0.6, 0.001), "she walks at 60%")
 	keys[a.id] |= Command.FIRE
@@ -387,7 +387,7 @@ func _magnet() -> void:
 	lift(a)
 	tap(back, Command.FIRE)
 	run(4)
-	check(a.health < 400 and load_(a) == 0, "a shot from behind passes")
+	check(a.health < 450 and load_(a) == 0, "a shot from behind passes")
 	var hp := a.health
 	tap(flank, Command.FIRE)
 	run(4)
@@ -399,14 +399,15 @@ func _magnet() -> void:
 	run(3)
 	aims[e.id] = chest(a)
 	lift(a)
+	Session.server.damage(a, 100)
 	a.kit.memory[State.LOAD] = 150
 	acted.clear()
 	keys[e.id] = Command.FIRE
 	run(3)
-	check(load_(a) == 160 and a.health == 400, "160 and it is full")
+	check(load_(a) == 160 and a.health == 355, "160 and it is full, and half of the ten that still fitted healed her (%d)" % a.health)
 	check(a.kit.shown() & State.LOW == State.LOW, "everyone sees that")
 	run(20)
-	check(a.health < 400 and said("caught", a).size() == 1, "and catches nothing more")
+	check(a.health == 355 and said("caught", a).size() > 1 and load_(a) == 160, "it still stops them, holds no more and heals no more")
 	check(a.kit.stopped > 0.0, "what it took builds the ultimate")
 	# two crews, a bell on her: no double
 	fresh()
@@ -434,10 +435,10 @@ func _kinds() -> void:
 	# hero, key, metres, ticks held, taken?, ticks to wait
 	for k: Array in [
 			["gunner", Command.FIRE, 9.0, 8, true, 10], ["ines", Command.FIRE, 12.0, 8, true, 10], ["moda", Command.FIRE, 9.0, 90, true, 10],
-			["moda", Command.ALT, 5.0, 4, true, 30], ["korda", Command.FIRE, 10.0, 30, true, 30], ["korda far", Command.FIRE, 10.0, 12, true, 40],
-			["azza", Command.FIRE, 10.0, 6, true, 80], ["azza", Command.ABILITY_1, 9.0, 4, true, 120], ["sella", Command.FIRE, 8.0, 6, true, 80],
+			["moda", Command.ALT, 5.0, 4, false, 30], ["korda", Command.FIRE, 10.0, 30, true, 30], ["korda far", Command.FIRE, 10.0, 12, true, 40],
+			["azza", Command.FIRE, 10.0, 6, true, 80], ["azza", Command.ABILITY_1, 9.0, 4, false, 120], ["sella", Command.FIRE, 8.0, 6, true, 80],
 			["morra", Command.FIRE, 12.0, 4, true, 60], ["koshen", Command.ALT, 9.0, 4, true, 90], ["reva", Command.FIRE, 9.0, 4, true, 60],
-			["koshen", Command.FIRE, 1.9, 6, false, 20], ["sunday", Command.FIRE, 3.6, 6, false, 30], ["merjensy", Command.FIRE, 8.0, 30, false, 5]]:
+			["koshen", Command.FIRE, 1.9, 6, false, 20], ["sunday", Command.FIRE, 3.6, 6, false, 30], ["merjensy", Command.FIRE, 8.0, 30, true, 5]]:
 		fresh()
 		var a := anka()
 		var key: String = k[0].get_slice(" ", 0)
@@ -466,10 +467,10 @@ func _kinds() -> void:
 		for g: Dictionary in got:
 			weighed += g.amount
 		if k[4]:
-			check(got.size() > 0 and a.health == 400 and mate.health == 200 and load_(a) == mini(160, weighed),
+			check(got.size() > 0 and a.health == 450 and mate.health == 200 and load_(a) == mini(160, weighed),
 					"%s goes in: %d times, %d in all, she is at %d" % [name, got.size(), weighed, a.health])
 		else:
-			check(got.is_empty() and a.health < 400, "%s does not (%d)" % [name, a.health])
+			check(got.is_empty() and a.health < 450, "%s does not (%d)" % [name, a.health])
 	# what an ultimate sends, and Ines's marks that come back from behind
 	fresh()
 	var a := anka()
@@ -484,9 +485,9 @@ func _kinds() -> void:
 	acted.clear()
 	for i in 150:
 		run(1)
-		if a.health < 400:
+		if a.health < 450:
 			break
-	check(said("caught", a).is_empty() and a.health < 400, "an ultimate's orb does not (%d)" % a.health)
+	check(said("caught", a).is_empty() and a.health < 450, "an ultimate's orb does not (%d)" % a.health)
 	fresh()
 	a = anka()
 	var i_ := foe(at(12.0), "ines")
@@ -500,7 +501,7 @@ func _kinds() -> void:
 	acted.clear()
 	keys[i_.id] |= Command.FIRE
 	run(120)
-	check(said("caught", a).is_empty() and a.health < 400, "nor Ines's three blasts (%d)" % a.health)
+	check(said("caught", a).is_empty() and a.health < 450, "nor Ines's three blasts (%d)" % a.health)
 
 
 ## The nearest thing on the way wins: a wall, a bell, a light wall, somebody in front.
@@ -770,7 +771,7 @@ func _slam() -> void:
 	acted.clear()
 	charge(a)
 	run(4)
-	check(flat(a.global_position, YARD) < 5.7 and a.health == 400 and said("slam", a).size() == 1, "alone she just stops")
+	check(flat(a.global_position, YARD) < 5.7 and a.health == 450 and said("slam", a).size() == 1, "alone she just stops")
 	# a wall with a kerb or a ledge before it
 	for high: float in [0.25, 0.45, 0.7]:
 		for deep: float in [0.5, 0.9]:
@@ -980,6 +981,9 @@ func _restart() -> void:
 	run(5)
 	keys[a.id] = 0
 	check(a.kit.charge == a.hero.charge and a.alive and said("restart").is_empty() and a.kit.refused_slot == Kit.ULTIMATE, "alive the key only clicks, nothing is lost")
+	for used: int in [Kit.ALT, Kit.ONE]:
+		a.kit.phase[used] = Phase.WAITING
+		a.kit.left[used] = 600
 	var life := a.life
 	var place := a.global_position
 	kill(a, e)
@@ -991,8 +995,11 @@ func _restart() -> void:
 	Session.server.damage(a, 500, e.id)
 	run(100)
 	check(not a.alive and a.kit.rises(), "nothing stops or hurts her meanwhile")
+	var spent := func() -> bool: return a.kit.phase[Kit.ALT] == Phase.WAITING and a.kit.phase[Kit.ONE] == Phase.WAITING
+	check(spent.call(), "her magnet and her charge still wait")
 	var was_e := e.global_position
 	run(22)
+	check(a.kit.can_use(Kit.ALT) and a.kit.can_use(Kit.ONE), "up again, both are ready")
 	check(a.alive and a.health == 240 and a.life != life, "2 s later she stands with 240, another life")
 	check(flat(a.global_position, place) < 0.1 and a.grounded, "where she fell")
 	check(near(200 - e.health, lerpf(50, 25, 2.5 / 6.0), 4) and near(200 - f.health, lerpf(50, 25, 5.0 / 6.0), 4), "a blast: %d at 3 m, %d at 5.4 m" % [200 - e.health, 200 - f.health])
@@ -1031,7 +1038,7 @@ func _never() -> void:
 	check(not a.kit.rises(), "then the key does nothing")
 	keys[a.id] = 0
 	run(120)
-	check(a.alive and a.kit.charge == a.hero.charge and a.health == 400, "she comes back the usual way and keeps the charge")
+	check(a.alive and a.kit.charge == a.hero.charge and a.health == 450, "she comes back the usual way and keeps the charge")
 	# out of play
 	fresh()
 	a = anka()
@@ -1056,7 +1063,7 @@ func _again() -> void:
 	kill(a, e)
 	check(not a.alive and a.kit.memory[State.LEFT] == 0, "killed again right after: dead like anybody")
 	run(370)
-	check(a.alive and a.health == 400, "and back the usual way")
+	check(a.alive and a.health == 450, "and back the usual way")
 	# killed on the very tick she stands
 	fresh()
 	a = anka()
@@ -1090,7 +1097,7 @@ func _over() -> void:
 		check(a.kit.memory[State.LEFT] == 0 and not a.kit.rises(), "the round is over %s: so is it" % ("while she rises" if rising else "before she pressed"))
 		keys[a.id] = Command.ULTIMATE
 		run(200)
-		check(not a.alive or a.health == 400, "and she does not stand up by it")
+		check(not a.alive or a.health == 450, "and she does not stand up by it")
 		keys[a.id] = 0
 		Session.server.charging = true
 	# somebody else, or gone
@@ -1214,7 +1221,7 @@ func _others() -> void:
 	tap(r, Command.FIRE)
 	run(100)
 	check(load_(a) > 0 or a.kit.memory[State.FUSE] >= 0, "the blade is weighed once")
-	check(said("caught", a).size() == 1 and a.health == 400, "and turns round at the hammer")
+	check(said("caught", a).size() == 1 and a.health == 450, "and turns round at the hammer")
 	run(60)
 	ready_(r)
 	check(r.kit.can_use(Kit.WEAPON), "back in Reva's hand")

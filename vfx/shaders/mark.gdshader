@@ -79,6 +79,7 @@ void fragment() {
 		float crack = max(1.0 - smoothstep(0.10 * (1.15 - q), 0.10 * (1.15 - q) + 0.05, c), 1.0 - smoothstep(width * 0.6, width * 0.6 + px * 1.5, spokes));
 		crack *= step(q, reach);
 		float glow = crack * step(c, 0.055 * (1.2 - q)) * step(q, reach * 0.94);
+		glow *= step(0.01, crew.r + crew.a); // crew set to clear black: dead stone, nothing burns down there
 		col = mix(vec3(0.018, 0.012, 0.03), tone(tint.rgb, 1.0, step(q, fill * 0.45)), glow * (1.0 - gone));
 		alpha = crack * step(gone * 1.1, n + 0.05);
 	} else if (form < 2.5) {

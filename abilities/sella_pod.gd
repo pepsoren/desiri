@@ -517,10 +517,10 @@ static func together(amounts: Array) -> int:
 ## Who and what a splash of `by`'s at `centre`, `wide` metres round, gets to at `now`. Walls, the cart, bells,
 ## shields and rings stand in its way, as they do for Azza's. `direct` is reached whatever stands round it.
 ## {people, things: the other crew's, screens and rings: those that kept it off someone}
-static func reached(server: RefCounted, by: Node, centre: Vector3, wide: float, now: int, direct: Object = null) -> Dictionary:
+static func reached(server: RefCounted, by: Node, centre: Vector3, wide: float, now: int, direct: Object = null, basic := false) -> Dictionary:
 	var session: Node = server.session()
 	var space: PhysicsDirectSpaceState3D = by.get_world_3d().direct_space_state
-	var out := {"people": [], "things": [], "screens": [], "rings": []}
+	var out := {"people": [], "things": [], "screens": [], "rings": [], "magnets": []}
 	for q: Node in session.players.values():
 		if q.crew == by.crew or not q.alive or q.kit.under > 0:
 			continue
@@ -530,7 +530,7 @@ static func reached(server: RefCounted, by: Node, centre: Vector3, wide: float, 
 		var kept := ["", null]
 		if q != direct:
 			for point: Vector3 in Burst.points(feet, q.hero.body_height):
-				kept = Burst.between(session, space, by.crew, centre, point, now, now, now)
+				kept = Burst.between(session, space, by.crew, centre, point, now, now, now, null, true, basic)
 				if kept[0] == "":
 					break
 		if kept[0] == "":
@@ -539,6 +539,8 @@ static func reached(server: RefCounted, by: Node, centre: Vector3, wide: float, 
 			out.screens.append(kept[1])
 		elif kept[0] == "ring" and not out.rings.has(kept[1]):
 			out.rings.append(kept[1])
+		elif kept[0] == "magnet" and not out.magnets.has(kept[1]):
+			out.magnets.append(kept[1])
 	for t: RefCounted in session.things.targets(by.crew, now) + session.things.walls(now):
 		if t.crew == by.crew and t.ability.thing_foe(t) != by.crew or t.health <= 0: # own walls, not what is theirs to shoot
 			continue
@@ -553,11 +555,11 @@ static func reached(server: RefCounted, by: Node, centre: Vector3, wide: float, 
 ## Every pod in `due` at once: what each reaches is added up per person before anyone is hurt.
 func _pop(server: RefCounted, p: Node, due: Array) -> void:
 	var now: int = server.now()
-	var amounts := {"people": {}, "things": {}, "screens": {}, "rings": {}} # who or what -> [damage of each pod]
+	var amounts := {"people": {}, "things": {}, "screens": {}, "rings": {}, "magnets": {}} # who or what -> [damage of each pod]
 	for pod: RefCounted in due:
 		var centre: Vector3 = place(pod, now)[0]
 		var worth: Array = size(is_big(pod), pod.extra)
-		var got := reached(server, p, centre, worth[1], now)
+		var got := reached(server, p, centre, worth[1], now, null, not is_big(pod)) # big: Harvest did it
 		for kind: String in got:
 			for one: Object in got[kind]:
 				amounts[kind].get_or_add(one, []).append(worth[0])
@@ -570,6 +572,8 @@ func _pop(server: RefCounted, p: Node, due: Array) -> void:
 	for kind: String in ["things", "screens"]:
 		for t: RefCounted in amounts[kind]:
 			server.hurt_thing(t, together(amounts[kind][t]), p)
+	for q: Node in amounts.magnets:
+		server.caught(q, together(amounts.magnets[q]), p, place(due[0], now)[0])
 	for q: Node in amounts.rings:
 		q.kit.earn(together(amounts.rings[q]) * q.hero.charge_per_stopped)
 	if hit:

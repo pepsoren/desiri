@@ -13,7 +13,7 @@ const WIDE := 1760.0
 const TOPS := [168.0, 554.0]
 const HEAD := 50.0
 const ROW := 62.0
-const ITEMS := 398.0 # where the items begin
+const ITEMS := 452.0 # where the items begin
 ## Key, heading, the right end of its numbers.
 const COLUMNS := [["kills", "Kills", 708.0], ["deaths", "Deaths", 814.0], ["assists", "Assists", 926.0], ["damage", "Damage", 1084.0],
 		["taken", "Taken", 1244.0], ["healed", "Healing", 1404.0], ["shielded", "Shielded", 1574.0], ["cart", "At cart", 1736.0]]

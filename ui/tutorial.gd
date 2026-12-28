@@ -62,7 +62,7 @@ func _process(dt: float) -> void:
 	var t := tutorial()
 	var say := t.words() if t else ""
 	if shopping and t:
-		say = "Click one to buy it"
+		say = "Pick one to buy it" if Binds.on_pad else "Click one to buy it"
 	if say != _said:
 		_said = say
 		_new = 0.0
@@ -79,8 +79,13 @@ func _process(dt: float) -> void:
 ## The words and keys of a line: ["text", false] or ["KEY", true].
 static func parts(line: String, hero := Tutorial.HERO) -> Array:
 	var out := []
+	if Binds.on_pad: # one stick walks, the other looks, and nothing is clicked
+		line = line.replace("{move_forward} {move_left} {move_back} {move_right}", "{walk}") \
+				.replace("with the mouse", "with the right stick").replace("click one", "pick one")
 	for piece: String in line.replace("{", "|{").replace("}", "}|").split("|", false):
-		if piece.begins_with("{"):
+		if piece == "{walk}":
+			out.append(["L STICK", true])
+		elif piece.begins_with("{"):
 			var key := Binds.label(piece.substr(1, piece.length() - 2), hero)
 			out.append([key if key else "?", true])
 		elif piece.strip_edges():

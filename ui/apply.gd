@@ -164,6 +164,11 @@ func apply(key: String) -> void:
 			_filter_paint.set_shader_parameter("kind", KINDS.get(settings.colours, 0))
 		"shake":
 			Feel.shake = settings.shake
+		"pad_vibration":
+			Feel.vibration = settings.pad_vibration
+		"pad_signs":
+			if ui and ui.pad:
+				ui.pad.name_again()
 		"reduce_flashes":
 			Feel.calm = settings.reduce_flashes
 		"map":

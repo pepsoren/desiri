@@ -2,7 +2,7 @@
 """Whole bot matches that measure the shop. Two processes at a time, each through tools/gate.sh.
 
   python3 tests/shop/balance.py game 4       4 runs of the game as it is: who earns and affords what
-  python3 tests/shop/balance.py full 8       one crew with six things at level 3 against one with nothing
+  python3 tests/shop/balance.py full 8       one crew with four things at level 3 against one with nothing
   python3 tests/shop/balance.py paid 8       one crew with the eight levels a match pays against nothing
   python3 tests/shop/balance.py none|one|cards|only:salt 8
 Half of the runs give the gear to the other crew, on the same seed. "none" is the control for "game":

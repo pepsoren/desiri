@@ -22,23 +22,25 @@ const PAY := {"damage": DAMAGE, "things": THINGS, "healed": HEALED, "stopped": S
 
 ## What a bot of each hero buys, in order; the same name again is its next level. The same list, read for whoever
 ## sits here, is the shop's one suggested buy. "armour" is Tin plate or Thick coat by what the others hurt with;
-## the items in WHEN are passed over while there is nobody for them to work on.
+## the items in WHEN are passed over while there is nobody for them to work on, and then the last one named takes their
+## place among the four. Without one, the last is never bought: there is no slot left for it.
 const BUILDS := {
-	"sunday": ["stew", "hobnails", "armour", "thermos", "whetstone", "stew", "armour", "hose", "tourniquet", "bandage", "whetstone", "stew"],
-	"ines": ["whetstone", "salt", "whetstone", "armour", "oil", "chalk", "whetstone", "pack", "oil", "armour", "hose", "salt"],
-	"koshen": ["hose", "whetstone", "stew", "hobnails", "salt", "hose", "armour", "chalk", "whetstone", "stew", "matches", "hose"],
-	"merjensy": ["ladle", "stew", "armour", "battery", "ladle", "thermos", "crowbar", "armour", "watch", "stew", "ladle", "battery"],
-	"morra": ["ladle", "watch", "armour", "stew", "ladle", "thermos", "watch", "battery", "armour", "ladle", "crowbar", "stew"],
-	"moda": ["stew", "armour", "whetstone", "hobnails", "hose", "stew", "oil", "thermos", "armour", "bandage", "whetstone", "tourniquet"],
-	"reva": ["whetstone", "salt", "hose", "armour", "whetstone", "oil", "chalk", "pack", "hose", "armour", "tourniquet", "whetstone"],
-	"azza": ["fuse", "salt", "cup", "stew", "fuse", "watch", "armour", "battery", "cup", "fuse", "hobnails", "stew"],
-	"sella": ["fuse", "oil", "stew", "salt", "fuse", "cup", "armour", "watch", "whetstone", "fuse", "hobnails", "cup"],
-	"korda": ["whetstone", "armour", "oil", "salt", "whetstone", "watch", "stew", "armour", "hose", "oil", "hobnails", "chalk"],
-	"anka": ["stew", "armour", "whetstone", "thermos", "hobnails", "stew", "hose", "armour", "battery", "whetstone", "tourniquet", "stew"],
+	"sunday": ["stew", "hobnails", "armour", "whetstone", "stew", "armour", "thermos", "whetstone", "stew", "armour", "whetstone", "hobnails", "thermos", "hobnails", "thermos"],
+	"ines": ["whetstone", "salt", "whetstone", "armour", "oil", "whetstone", "oil", "armour", "salt", "chalk", "oil", "armour", "salt", "chalk", "chalk"],
+	"koshen": ["hose", "whetstone", "stew", "hobnails", "hose", "armour", "whetstone", "stew", "hose", "hobnails", "armour", "whetstone", "stew", "hobnails", "armour"],
+	"merjensy": ["ladle", "stew", "armour", "ladle", "battery", "stew", "armour", "ladle", "battery", "stew", "armour", "battery"],
+	"morra": ["ladle", "watch", "armour", "ladle", "stew", "watch", "armour", "ladle", "stew", "watch", "armour", "stew"],
+	"moda": ["stew", "armour", "whetstone", "hose", "stew", "armour", "whetstone", "hose", "stew", "armour", "whetstone", "hose"],
+	"reva": ["whetstone", "salt", "hose", "armour", "whetstone", "oil", "hose", "armour", "whetstone", "salt", "oil", "hose", "armour", "salt", "oil"],
+	"azza": ["fuse", "salt", "cup", "stew", "fuse", "watch", "cup", "fuse", "stew", "salt", "watch", "cup", "stew", "salt", "watch"],
+	"sella": ["fuse", "oil", "stew", "salt", "fuse", "cup", "oil", "stew", "fuse", "salt", "cup", "oil", "stew", "salt", "cup"],
+	"korda": ["whetstone", "armour", "oil", "salt", "whetstone", "stew", "oil", "armour", "whetstone", "salt", "stew", "oil", "armour", "salt", "stew"],
+	"anka": ["stew", "armour", "whetstone", "thermos", "stew", "armour", "whetstone", "thermos", "stew", "armour", "whetstone", "thermos"],
+	"mender": ["ladle", "stew", "armour", "watch", "ladle", "stew", "armour", "watch", "ladle", "stew", "armour", "watch"],
 }
 # who the others have to have for an item to be worth a bot's scrap
 const WHEN := {
-	"salt": ["merjensy", "morra"],
+	"salt": ["merjensy", "morra", "mender"],
 	"crowbar": ["korda", "merjensy", "moda", "morra", "sella", "sunday"],
 	"hobnails": ["sunday", "koshen", "azza"],
 }
@@ -51,7 +53,7 @@ class Purse:
 	var scrap := 0.0
 	var earned := 0.0 # in this match, without the start
 	var items := Items.none()
-	var fresh: Array[int] = [0, 0, 0, 0, 0, 0] # per slot: paid on this visit for what is in it, comes back whole
+	var fresh: Array[int] = [0, 0, 0, 0] # per slot: paid on this visit for what is in it, comes back whole
 	var done: Array = [] # this visit, for undo: [slot, code before, fresh before, what it did to the scrap]
 	var sets := {} # hero key -> points, only those that differ from the ready-made one
 

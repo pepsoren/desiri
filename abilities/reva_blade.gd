@@ -203,7 +203,7 @@ func on_command(server: RefCounted, p: Node, c: RefCounted, _eye: Vector3) -> vo
 	var stopped := ""
 	if not m.back:
 		# rings and what can be shot are only the server's to judge; bells may already have turned it
-		var met: Array = Aim.stop(session, p, a, b, tick, seen, server.cart_seen(c), true, true)
+		var met: Array = Aim.stop(session, p, a, b, tick, seen, server.cart_seen(c))
 		if m.met:
 			server.hurt_thing(m.met, damage, p)
 			log.things[m.met.id] = true
@@ -238,7 +238,7 @@ func on_command(server: RefCounted, p: Node, c: RefCounted, _eye: Vector3) -> vo
 			continue
 		if Gun.body_hit(a, b, q.track.pos, q.hero.body_radius, q.hero.body_height) < 0.0:
 			continue
-		# on the way back it hurts nobody through a wall, a bell or a ring
+		# on the way back it hurts nobody through a wall, a bell, a ring or a magnet
 		if m.back and not _open(session, p, a, q.track.pos + Vector3(0, q.hero.body_height * 0.55, 0), tick, seen, server.cart_seen(c)):
 			continue
 		done[q.id] = true

@@ -121,6 +121,16 @@ const ALL := {
 		{key = "second_wind", title = "Second Wind", icon = "anka-restart", text = "Stand up with %s more health", step = 15.0, unit = ""},
 		{key = "loud", title = "Live Wire", icon = "anka-restart", text = "Shots you catch charge Restart %s more", step = 10.0, unit = "%"},
 	],
+	"mender": [
+		{key = "quick_gob", title = "Fast Spit", icon = "mender-spit", text = "Spit flies %s faster", step = 3.0, unit = "%"},
+		{key = "fat_gob", title = "Fat Spit", icon = "mender-spit", text = "Spit is %s wider", step = 2.0, unit = " cm"},
+		{key = "deep_quill", title = "Deep Quill", icon = "mender-quill", text = "Quills last %s longer", step = 0.3, unit = " s"},
+		{key = "thick_sap", title = "Thick Sap", icon = "mender-quill", text = "Quills heal %s a second more", step = 1.0, unit = ""},
+		{key = "quick_quill", title = "Quick Quill", icon = "mender-quill", text = "Quill is back %s sooner", step = 0.25, unit = " s", wait = 1},
+		{key = "quick_leap", title = "Quick Leap", icon = "mender-leap", text = "Leap is back %s sooner", step = 0.4, unit = " s", wait = 2},
+		{key = "strong_legs", title = "Strong Legs", icon = "mender-leap", text = "Pinto jumps %s further", step = 3.0, unit = "%"},
+		{key = "barbed", title = "Barbed", icon = "mender-fetch", text = "Fetch's quills stay in %s longer", step = 0.25, unit = " s"},
+	],
 }
 
 ## The set everyone starts with, in the order above.
@@ -136,6 +146,7 @@ const READY_MADE := {
 	"sella": [3, 0, 0, 3, 2, 2, 2, 0],
 	"korda": [0, 3, 3, 2, 0, 0, 2, 2],
 	"anka": [3, 2, 0, 3, 2, 0, 2, 0],
+	"mender": [2, 0, 3, 3, 0, 2, 0, 2],
 }
 
 

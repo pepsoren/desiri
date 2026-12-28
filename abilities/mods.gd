@@ -27,6 +27,7 @@ var cards := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0]) # points on each of the h
 var owed := 0 # hundredths of a tick that attack speed has not yet taken off, part of the predicted state
 
 var _hero := ""
+var _plain := 0 # that hero's own health
 var _plans: Array = [] # [tick, items, cards], oldest first
 var _item := {} # key -> its number at the owned level
 var _card := {} # key -> its number for its points
@@ -38,6 +39,7 @@ var _matches := 0 # and Matches
 
 
 func set_hero(h: RefCounted) -> void:
+	_plain = h.health
 	if h.key != _hero:
 		_hero = h.key
 		cards.fill(0)
@@ -179,7 +181,7 @@ func loud() -> float:
 
 ## Extra health on top of the hero's own.
 func stew() -> int:
-	return int(_item.get("stew", 0.0))
+	return roundi(_plain * _share("stew"))
 
 
 # ---- server only

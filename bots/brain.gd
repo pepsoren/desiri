@@ -25,6 +25,7 @@ const HAULERS := ["escort", "ahead", "behind"]
 const HEAR_STEPS := 13.0 # metres
 const HEAR_FIGHT := 30.0
 const PLACES := 14 # places looked at when choosing where to fight from
+const STILL_HAND := 0.3 # share of its aiming error left on something that stands still
 const WELL := 0.75 # share of health with which it comes back
 
 # Set by the crew
@@ -55,6 +56,9 @@ const SHIMMER_SEEN := 0.6 # share of the shimmer's distance at which a bot makes
 var _me: Player
 var trigger := false # it would shoot now, with whatever it holds
 var shot_speed := 0.0 # metres a second of what it shoots, 0 for at once
+var shot_gravity := 0.0 # and how fast that falls: it then aims over them
+var hand_aim := Vector3.INF # its hero is aiming something else at this spot: the eyes go there, the trigger rests
+var hand_still := false # and that spot does not move: the hand comes to rest on it
 
 var post := Vector3.INF # where its hero would rather stand than at the goal, set by the hero
 
@@ -213,6 +217,8 @@ func _take_hero(p: Player) -> void:
 	var suits: Variant = _hero.get("suits") if _hero else null
 	_suits = suits if suits is Vector3 else Vector3(8, 15, 30)
 	shot_speed = 0.0
+	shot_gravity = 0.0
+	hand_aim = Vector3.INF
 	post = Vector3.INF
 	_spot = Vector3.INF
 
@@ -233,6 +239,7 @@ func _fresh(p: Player, now: int) -> void:
 	_spot = Vector3.INF
 	_shift = Vector3.INF
 	post = Vector3.INF
+	hand_aim = Vector3.INF
 	_last_seen = -1000
 	order = ""
 	via = Vector3.INF
@@ -470,6 +477,8 @@ func _aim(p: Player, now: int, move: Vector3) -> bool:
 		var angle := rng.randf() * TAU
 		_error_goal = Vector2(cos(angle), sin(angle) * 0.6) * rng.randf_range(0.2, 1.0)
 	var off_now: float = level.wander * _shaky * lerpf(1.0, level.steady, _follows)
+	if hand_aim != Vector3.INF and hand_still:
+		off_now *= STILL_HAND
 	_error = _error.lerp(_error_goal * off_now, 0.1)
 
 	var want_yaw := _yaw
@@ -492,6 +501,10 @@ func _aim(p: Player, now: int, move: Vector3) -> bool:
 		var look := _gaze(p, now, move)
 		want_yaw = look.x
 		want_pitch = look.y
+	if hand_aim != Vector3.INF:
+		var h := hand_aim - p.eye()
+		want_yaw = atan2(-h.x, -h.z) + deg_to_rad(_error.x)
+		want_pitch = asin(clampf(h.normalized().y, -1, 1)) + deg_to_rad(_error.y)
 
 	var step := turn_step()
 	var ease: float = level.ease if _target else level.ease * 0.6
@@ -500,7 +513,7 @@ func _aim(p: Player, now: int, move: Vector3) -> bool:
 	_yaw = wrapf(_yaw + clampf(dy * ease, -step, step), -PI, PI)
 	_pitch = clampf(_pitch + clampf(dp * ease, -step, step), -PI / 2, PI / 2)
 
-	if not fresh or now - _seen_since < _react:
+	if not fresh or now - _seen_since < _react or hand_aim != Vector3.INF:
 		return false
 	var off := rad_to_deg(Vector2(wrapf(want_yaw - _yaw, -PI, PI), want_pitch - _pitch).length())
 	if off > maxf(3.0, width * 1.5):
@@ -537,6 +550,8 @@ func _guess(p: Player, now: int) -> Vector3:
 	var at := was + Vector3(0, 1.45 if _high else 1.05, 0)
 	if shot_speed > 0.0:
 		at += Vector3(way.x, 0, way.z) * (p.eye().distance_to(at) / shot_speed + 0.06)
+		var flight := Vector2(at.x - p.eye().x, at.z - p.eye().z).length() / shot_speed
+		at.y += 0.5 * shot_gravity * flight * flight
 	return at
 
 
@@ -573,6 +588,16 @@ func _gaze(p: Player, now: int, move: Vector3) -> Vector2:
 	# standing: watch toward the middle and beyond, sweeping
 	var ahead := -signf(p.global_position.x) if absf(p.global_position.x) > 3.0 else (1.0 if p.crew == 0 else -1.0)
 	return Vector2(atan2(-ahead, 0) + sin(now * 0.02 + p.slot * 1.7) * 1.1, 0.0)
+
+
+## Whether the view has come to `hand_aim`, errors and all, within `within` radians.
+func hand_on(within: float) -> bool:
+	if hand_aim == Vector3.INF or _me == null:
+		return false
+	var h := hand_aim - _me.eye()
+	var dy := wrapf(atan2(-h.x, -h.z) + deg_to_rad(_error.x) - _yaw, -PI, PI)
+	var dp := asin(clampf(h.normalized().y, -1, 1)) + deg_to_rad(_error.y) - _pitch
+	return Vector2(dy, dp).length() <= within
 
 
 ## Keeps the view on `at` while there is nobody to aim at.

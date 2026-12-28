@@ -179,13 +179,19 @@ func _ring() -> void:
 	tap(s, Command.ABILITY_1)
 	keys[out.id] = Command.FIRE
 	run(25)
-	var hurt := 350 - s.health
+	var hurt := 400 - s.health
 	check(hurt > 0, "shots go through while it winds up (%d damage)" % hurt)
 	run(6)
+	Session.server.damage(s, 200)
 	hurt = s.health
+	var gave: float = s.kit.ring_gave # one was stopped already
 	judged.clear()
 	run(100)
-	check(s.health == hurt and judged.size() >= 10 and judged.all(func(j: Dictionary) -> bool: return j.stopped == "ring" and near((j.to - s.global_position - Vector3(0, 1, 0)).length(), 5.0, 0.1)),
+	check(s.health - hurt + gave >= 60 and s.health - hurt + gave <= 80, "half of what it stops heals them (%d)" % (s.health - hurt))
+	s.kit.earn(500.0)
+	run(1)
+	check(near(s.health - hurt + gave, 80, 1) and s.kit.ring_gave == 80.0, "80 at most (%d)" % s.kit.ring_gave)
+	check(judged.size() >= 10 and judged.all(func(j: Dictionary) -> bool: return j.stopped == "ring" and near((j.to - s.global_position - Vector3(0, 1, 0)).length(), 5.0, 0.1)),
 			"%d shots from outside stop at 5 m" % judged.size())
 	# from inside
 	keys[out.id] = 0
@@ -200,7 +206,7 @@ func _ring() -> void:
 	keys[inside.id] = Command.FIRE
 	keys[friend.id] = Command.FIRE
 	run(30)
-	check(s.health < 350, "someone inside the ring can shoot Sunday")
+	check(s.health < 400, "someone inside the ring can shoot Sunday")
 	check(target.health < 200, "the crew can shoot out through it")
 	keys[inside.id] = 0
 	keys[friend.id] = 0
@@ -392,7 +398,7 @@ func _death() -> void:
 	check(acted.is_empty() and not s.alive, "a dead Sunday can use nothing")
 	keys[s.id] = 0
 	run(100)
-	check(s.alive and s.health == 350 and near(s.kit.charge, 4860, 45), "back with 350 health and what was left of the charge")
+	check(s.alive and s.health == 400 and near(s.kit.charge, 4860, 45), "back with 400 health and what was left of the charge")
 	tap(s, Command.ABILITY_1)
 	run(40)
 	check(s.kit.shield() > 0, "the ring is up")
@@ -798,7 +804,7 @@ func _pick() -> void:
 	check(veil.on and veil.hides(1, people[0]) and veil.hero_of(people[0]) != SUNDAY, "and the other crew is not told while the doors are shut")
 	game.rules.debug_skip_vote()
 	run(3, true)
-	check(people[0].hero.index == SUNDAY and people[0].health == 350, "play starts and they are Sunday")
+	check(people[0].hero.index == SUNDAY and people[0].health == 400, "play starts and they are Sunday")
 	check(not veil.on, "the doors open and nothing is hidden")
 	var distinct := func(crew: int) -> bool:
 		var worn := Session.players.values().filter(func(p: Player) -> bool: return p.crew == crew).map(func(p: Player) -> int: return p.hero.index)

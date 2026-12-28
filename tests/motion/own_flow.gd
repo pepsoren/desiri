@@ -102,6 +102,20 @@ func _chains(hero: RefCounted) -> Dictionary:
 				"war cry, then wall": ult + one + gap + gap,
 				"wall, then shotgun": one + alt + gap,
 			})
+		"mender": # Pinto goes with the left one
+			var spit := _act(hero, Kit.WEAPON)
+			var throw := _act(hero, Kit.ALT)
+			var trip := ult.filter(func(q: Array) -> bool: return q[1].phase == W) + [[1.6, {"away": true}]]
+			out.merge({
+				"spits": spit + spit + spit + gap,
+				"spits at a run": _with([[0.5, {}]] + spit + spit + gap, on),
+				"quill": throw + gap + gap,
+				"spit, then quill": spit + throw + gap,
+				"quill, then spit": throw + spit + gap + gap,
+				"fetch": trip + gap + gap,
+				"quill, then fetch": throw + trip + gap,
+				"fetch at a run": _with([[0.5, {}]] + trip + gap, on),
+			})
 		"koshen", "sunday", "merjensy", "morra", "azza":
 			out.merge({"two": two + gap + gap, "ultimate": ult + gap + gap, "one, then two": one + two + gap, "two, then one": two + one + gap})
 			if hero.abilities[Kit.WEAPON]:

@@ -27,7 +27,7 @@ var cost := 0 # ultimate charge, in ticks of play
 var passive := false # no key starts it: it only lives in serve() and its Thing
 var weapon := false # counts as a weapon, like slot 0: no stagger takes it away, other keys may drop it
 var shield := 0.0 # metres: while active, enemy shots from further out stop here
-var catches := false # held up, it takes the other crew's shots out of the air: see catching()
+var catches := false # held up, it takes the other crew's ranged basic attacks out of the air: see catching()
 var takes_along := false # while active it takes one of the other crew along with its user: see carrying()
 var breaks := false # a weapon whose wind-up a stagger does cut off
 var windup_speed := 1.0 # share of normal speed while it winds up
@@ -288,15 +288,10 @@ func bot_react(_p: Node, _c: RefCounted, _brain: RefCounted, _thing: RefCounted,
 	return move
 
 
-# ---- one that takes shots out of the air (`catches`). Where it stands follows from what everyone sees of its user.
+# ---- one that takes ranged basic attacks out of the air (`catches`). Where it stands follows from what everyone sees of its user.
 
-## Whether it is up and has room, going by what can be seen of them: `act` and `shown` as in Kit.
+## Whether it is up, going by what can be seen of them: `act` and `shown` as in Kit.
 func catching(_act: int, _shown: int) -> bool:
-	return false
-
-
-## Server: it has no room for more just now, whatever the shooter's screen said.
-func catches_no_more(_kit: RefCounted) -> bool:
 	return false
 
 
@@ -364,7 +359,12 @@ func on_hurt(_kit: RefCounted) -> void:
 	pass
 
 
-## The same, with how much of it got through.
+## Server: the share of the damage they do to people that comes back to them as health, beside what items give.
+func drinks(_kit: RefCounted) -> float:
+	return 0.0
+
+
+## Server: this player has just been hurt, and how much of it got through.
 func on_damaged(_server: RefCounted, _p: Node, _amount: float) -> void:
 	pass
 
@@ -495,6 +495,11 @@ func on_lands(_server: RefCounted, _thing: RefCounted) -> void:
 ## The share of damage to `p` that gets through because of its Thing.
 func shelters(_thing: RefCounted, _p: Node, _tick: int) -> float:
 	return 1.0
+
+
+## The share of any damage to `p` that is added because of its Thing. Of several the biggest counts.
+func opens(_thing: RefCounted, _p: Node, _tick: int) -> float:
+	return 0.0
 
 
 ## The cart stands as `back` says (its inverse turns a place into the cart's own).

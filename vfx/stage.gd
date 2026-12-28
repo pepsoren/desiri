@@ -6,10 +6,10 @@ const Vfx := preload("res://vfx/vfx.gd")
 const Ink := preload("res://vfx/ink.gd")
 const Gun := preload("res://player/gun.gd")
 
-const BOOKS := ["people", "sunday", "ines", "merjensy", "koshen", "morra", "moda", "reva", "azza", "sella", "korda", "anka"]
+const BOOKS := ["people", "sunday", "ines", "merjensy", "koshen", "morra", "moda", "reva", "azza", "sella", "korda", "anka", "mender"]
 const LISTED := 60 # how many recent moments tests can read back
 const ENDLESS := ["beam_touch", "step", "cart_rolls", "cart_ember", "blade_whirl", "dash_ghost", "rush_air", "dash_air", "rush_wisp", "azza_trail", "azza_light_trail", "azza_frost_mist", "azza_ember", "azza_black_windup",
-		"sella_trail", "sella_breath", "sella_mushroom_grow", "sella_seed_windup", "sella_seed_drift", "sella_spore", "korda_rewind", "anka_run", "anka_drag"] # these come many times a second and are not listed
+		"sella_trail", "sella_breath", "sella_mushroom_grow", "sella_seed_windup", "sella_seed_drift", "sella_spore", "korda_rewind", "anka_run", "anka_drag", "mender_pulse", "mender_trail", "mender_paw", "mender_drip"] # these come many times a second and are not listed
 
 signal played(moment: String, at: Vector3, more: Dictionary) ## For sounds.
 

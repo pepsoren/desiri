@@ -271,19 +271,19 @@ func _heal() -> void:
 	m.kit.charge = 0
 	m.kit.bonus = 0
 	run(60)
-	check(inside.health == 115, "15 per second to a friend whose feet are within 4 m of the spot under it (%d)" % inside.health)
+	check(inside.health == 120, "20 per second to a friend whose feet are within 4 m of the spot under it (%d)" % inside.health)
 	check(outside.health == 100, "nothing at 4.2 m")
 	check(enemy.health == 100, "nothing for the enemy")
-	check(m.health in [107, 108], "they heal half from their own kite (%d)" % m.health)
-	check(near(m.kit.bonus, 15 * 1.5, 1.0), "what they heal on others counts toward the ultimate: 40 points are a second (%.1f ticks)" % m.kit.bonus)
-	check(near(m.kit.charge, 60 + 15 * 1.5, 2.0), "on top of the time that passes (%d)" % m.kit.charge)
+	check(m.health in [110, 111], "they heal half from their own kite (%d)" % m.health)
+	check(near(m.kit.bonus, 20 * 1.5, 1.0), "what they heal on others counts toward the ultimate: 40 points are a second (%.1f ticks)" % m.kit.bonus)
+	check(near(m.kit.charge, 60 + 20 * 1.5, 2.0), "on top of the time that passes (%d)" % m.kit.charge)
 	m.kit.bonus = m.hero.deed_cap - 5
 	m.kit.charge = 0
 	run(60)
 	check(near(m.kit.charge, 65, 1.0), "and never more than 30 s of it in one charge (%d)" % m.kit.charge)
 	hurt(inside, 5)
 	run(60)
-	check(inside.health == 140, "and goes on (%d)" % inside.health)
+	check(inside.health == 156, "and goes on (%d)" % inside.health)
 	inside.health = 200
 	var seat = Session.server._seats[inside.id]
 	seat.hp = 199.9
@@ -297,7 +297,7 @@ func _heal() -> void:
 	run(3)
 	hurt(inside, 100)
 	run(60)
-	check(inside.health == 115, "two kites over someone still heal 15 a second (%d)" % inside.health)
+	check(inside.health == 120, "two kites over someone still heal 20 a second (%d)" % inside.health)
 	check(other.alive, "(both there)")
 	# under a balcony
 	fresh()
@@ -308,7 +308,7 @@ func _heal() -> void:
 	hurt(under, 100)
 	hurt(open, 100)
 	run(60)
-	check(mode(m) == Kite.FULL and open.health == 115 and under.health == 100, "a balcony shelters you from it: same distance, %d in the open, %d under it" % [open.health, under.health])
+	check(mode(m) == Kite.FULL and open.health == 120 and under.health == 100, "a balcony shelters you from it: same distance, %d in the open, %d under it" % [open.health, under.health])
 	# a bell
 	fresh()
 	m = morra(0, YARD)
@@ -336,7 +336,7 @@ func _roofs() -> void:
 	hurt(at22, 100)
 	hurt(at28, 100)
 	run(60)
-	check(Kite.circle(t) == 2.5 and at22.health == 115 and at28.health == 100, "with a 2.5 m circle")
+	check(Kite.circle(t) == 2.5 and at22.health == 120 and at28.health == 100, "with a 2.5 m circle")
 	run(300)
 	check(Kite.count(t) == 0, "no power builds up there")
 	tap(m, Command.ABILITY_2)
@@ -368,7 +368,7 @@ func _roofs() -> void:
 	run(3)
 	hurt(friend, 100)
 	run(60)
-	check(Kite.mode(t) == Kite.FULL and near(t.pos.y, 9.0, 0.1) and friend.health == 115, "on the rooftops it flies 6 m above the roof (%.2f m)" % t.pos.y)
+	check(Kite.mode(t) == Kite.FULL and near(t.pos.y, 9.0, 0.1) and friend.health == 120, "on the rooftops it flies 6 m above the roof (%.2f m)" % t.pos.y)
 	for at: Vector3 in [Vector3(-36, 3, 6.3), Vector3(-30, 3, 7), Vector3(-49, 3, 16), Vector3(-44, 3, 11)]:
 		fresh()
 		m = morra(0, at)
@@ -867,7 +867,7 @@ func _cloth() -> void:
 	hurt(out9, 150)
 	var had := near8.health
 	run(60)
-	check(near(near8.health - had, 25, 1) and out9.health == 50, "25 a second within 9 m (%d), nothing at 9.6 m" % (near8.health - had))
+	check(near(near8.health - had, 35, 1) and out9.health == 50, "35 a second within 9 m (%d), nothing at 9.6 m" % (near8.health - had))
 	had = near8.health
 	Session.server.damage(near8, 20)
 	check(had - near8.health == 17, "friends in it take 15%% less damage (%d of 20)" % (had - near8.health))
@@ -897,7 +897,7 @@ func _cloth() -> void:
 	hurt(friend, 100)
 	var before := friend.health
 	run(60)
-	check(near(friend.health - before, 25, 1), "(still the stronger healing inside what circle there is)")
+	check(near(friend.health - before, 35, 1), "(still the stronger healing inside what circle there is)")
 	while m.kit.phase[Kit.ULTIMATE] == Phase.ACTIVE:
 		run(1)
 	check(near(tick - began, 476, 6), "and the timer keeps running (%d ticks)" % (tick - began))
@@ -989,7 +989,7 @@ func _stops() -> void:
 	tap(m, Command.FIRE)
 	run(40)
 	var ends := said("bolt_end")
-	check(s.health == 350 and ends.size() == 1 and ends[0].stopped == "ring" and near(flat(ends[0].at, s.global_position), 5.0, 0.4), "Sunday's ring stops a bolt at 5 m")
+	check(s.health == 400 and ends.size() == 1 and ends[0].stopped == "ring" and near(flat(ends[0].at, s.global_position), 5.0, 0.4), "Sunday's ring stops a bolt at 5 m")
 	check(s.kit.charge - charge > 40, "and they are paid for it")
 	# the ring does not protect a kite inside it
 	fresh()
@@ -1044,7 +1044,7 @@ func _mirror() -> void:
 	hurt(bf, 100)
 	run(60)
 	check(kite(a) != kite(b) and kite(a).crew == 0 and kite(b).crew == 1, "each has a kite of their own")
-	check(af.health == 115 and bf.health == 115, "each heals only their own crew, 15 a second (%d, %d)" % [af.health, bf.health])
+	check(af.health == 120 and bf.health == 120, "each heals only their own crew, 20 a second (%d, %d)" % [af.health, bf.health])
 	tap(a, Command.ABILITY_1)
 	tap(b, Command.ABILITY_1)
 	run(60)

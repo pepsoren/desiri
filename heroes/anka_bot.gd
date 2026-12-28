@@ -23,7 +23,7 @@ const NEAR := 8.0 # metres: somebody this near gets the scrap
 const RUNS := 9.0 # metres at most to who she charges at
 const THINK := 8 # ticks between ideas
 const WORTH := 10.0 # metres round her within which there has to be something to get up for
-const HEALERS := ["merjensy", "morra"]
+const HEALERS := ["merjensy", "morra", "mender"]
 
 var suits := Vector3(0, 2.5, 4) # metres to who she fights: at least, best, at most
 
@@ -84,7 +84,7 @@ func _think(p: Player, c: Command, brain: RefCounted, target: Player, far: float
 		if q.crew == p.crew or not q.alive or q.protected or not brain.knows(q, 60):
 			continue
 		var d := q.global_position.distance_to(p.global_position)
-		if d > SEEN or d < 4.0 or q.hero.key == "merjensy" or q.hero.bot_reach < 6.0 and not q.hero.gun or not brain._sees(p, q):
+		if d > SEEN or d < 4.0 or q.hero.bot_reach < 6.0 and not q.hero.gun or not brain._sees(p, q):
 			continue
 		var way := (q.center() - p.center()).normalized()
 		if way.dot(Basis(Vector3.UP, q.yaw) * Vector3.BACK) > 0.8 and way.dot(Basis(Vector3.UP, brain._yaw) * Vector3.FORWARD) > 0.4:

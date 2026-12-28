@@ -20,6 +20,7 @@ const OVER := 60.0 # seconds: long past
 var arms: Arms
 var clock := 0.0
 var rest_t := 0.0 ## Seconds of nothing at all.
+var lands := 1.0 ## How hard a landing drives his hands down.
 var since := {} ## move -> seconds since it began
 
 var _body: Node3D
@@ -221,7 +222,7 @@ func _land() -> void:
 	var down: bool = _player.grounded
 	var v: float = (_player.velocity as Vector3).y
 	if down and not _was_grounded:
-		var hard := clampf(_fell, 0.0, 14.0)
+		var hard := clampf(_fell, 0.0, 14.0) * lands
 		for i in 2:
 			arms.shove(i, Vector3((0.012 - 0.024 * i) * hard, -0.045 * hard, -0.02 * hard), Vector3(-0.22 * hard, 0, 0))
 	elif not down and _was_grounded and v > 3.0:

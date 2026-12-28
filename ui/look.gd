@@ -69,12 +69,17 @@ static func font(kind := "text", spacing := 0) -> Font:
 
 
 static func width(what: String, size: int, kind := "text", spacing := 0) -> float:
+	if what in SIGNS:
+		return size * SIGN_WIDE
 	return font(kind, spacing).get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
 ## Text with a dark edge so it reads over sky, floor and fog. `at` is the baseline: left, middle or
 ## right end of the text depending on `align` (-1, 0, 1).
 static func text(on: CanvasItem, at: Vector2, what: String, size: int, color := BONE, align := 0, kind := "text") -> float:
+	if what in SIGNS:
+		_sign(on, at + Vector2(1, 2), what, size, Color(TEAL, color.a * 0.8), align)
+		return _sign(on, at, what, size, color, align)
 	var f := font(kind)
 	var wide := f.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var from := at - Vector2(wide * (align + 1) / 2.0, 0)
@@ -90,6 +95,8 @@ static func num(on: CanvasItem, at: Vector2, what: String, size: int, color := B
 
 ## Text on a flat ground: no edge. `spacing` for the tracked capitals.
 static func plain(on: CanvasItem, at: Vector2, what: String, size: int, color := BONE, align := -1, kind := "text", spacing := 0) -> float:
+	if what in SIGNS:
+		return _sign(on, at, what, size, color, align)
 	var f := font(kind, spacing)
 	var wide := f.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x - spacing
 	on.draw_string(f, at - Vector2(wide * (align + 1) / 2.0, 0), what, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
@@ -98,6 +105,54 @@ static func plain(on: CanvasItem, at: Vector2, what: String, size: int, color :=
 
 static func caps(on: CanvasItem, at: Vector2, what: String, size: int, color := DIM, align := -1) -> float:
 	return plain(on, at, what.to_upper(), size, color, align, "text", roundi(size * 0.12))
+
+
+# ---- the pad's shapes
+
+## The buttons of a pad that are shapes and not letters (Binds.PAD_NAMES), drawn by hand wherever one is the
+## whole of what is written.
+const SIGNS := ["✕", "○", "□", "△", "↑", "↓", "←", "→", "≡", "⧉"]
+const SIGN_WIDE := 0.8 # of the size of the letters
+
+
+## Stands where the letters would: `at` on their baseline. Returns how wide it is.
+static func _sign(on: CanvasItem, at: Vector2, what: String, size: int, color: Color, align: int) -> float:
+	var wide := size * SIGN_WIDE
+	var c := Vector2(at.x - wide * (align + 1) / 2.0 + wide / 2.0, at.y - size * 0.36)
+	var r := size * 0.33
+	var line := maxf(2.0, size * 0.11)
+	match what:
+		"✕":
+			on.draw_line(c - Vector2(r, r) * 0.9, c + Vector2(r, r) * 0.9, color, line, true)
+			on.draw_line(c - Vector2(r, -r) * 0.9, c + Vector2(r, -r) * 0.9, color, line, true)
+		"○":
+			on.draw_arc(c, r, 0.0, TAU, 32, color, line, true)
+		"□":
+			on.draw_rect(Rect2(c - Vector2(r, r) * 0.88, Vector2(r, r) * 1.76), color, false, line)
+		"△":
+			var up := Vector2(0, -r * 1.1)
+			var shape := PackedVector2Array([c + up, c + up.rotated(TAU / 3), c + up.rotated(-TAU / 3), c + up])
+			for i in shape.size():
+				shape[i].y += r * 0.18
+			on.draw_polyline(shape, color, line, true)
+		"↑", "↓", "←", "→": # the pad's cross with that arm filled
+			var arm := r * 0.72
+			var way: Vector2 = {"↑": Vector2.UP, "↓": Vector2.DOWN, "←": Vector2.LEFT, "→": Vector2.RIGHT}[what]
+			var faint := Color(color, color.a * 0.35)
+			on.draw_rect(Rect2(c.x - arm / 2, c.y - r * 1.15, arm, r * 2.3), faint)
+			for side: float in [-1.0, 1.0]:
+				on.draw_rect(Rect2(c.x + (arm / 2 if side > 0 else -r * 1.15), c.y - arm / 2, r * 1.15 - arm / 2, arm), faint)
+			var tip := c + way * r * 1.15
+			var root := c + way * arm / 2
+			var half := way.orthogonal().abs() * arm / 2
+			on.draw_rect(Rect2(tip.min(root) - half, (tip - root).abs() + half * 2), color)
+		"≡":
+			for i in 3:
+				on.draw_line(c + Vector2(-r, (i - 1) * r * 0.75), c + Vector2(r, (i - 1) * r * 0.75), color, line, true)
+		"⧉":
+			on.draw_rect(Rect2(c + Vector2(-r, -r * 0.3), Vector2(r, r) * 1.3), color, false, line)
+			on.draw_rect(Rect2(c + Vector2(-r * 0.3, -r), Vector2(r, r) * 1.3), color, false, line)
+	return wide
 
 
 # ---- the heading letters

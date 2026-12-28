@@ -2,7 +2,7 @@
 blender -b -P build/rig.py -- ines|morra|koshen|merjensy   (props without bones: ines_gun, morra_kite, morra_charge)"""
 import sys, os, math, bpy, numpy as np
 from mathutils import Vector, Matrix, Euler
-here = os.path.dirname(os.path.abspath(__file__)); K = sys.argv[-1]; src = os.path.join(here, '..', 'out', K); V = Vector; OUT = K; TORN = K == 'korda_torn'; K = 'korda' if TORN else K; sys.path.insert(0, here)
+here = os.path.dirname(os.path.abspath(__file__)); K = sys.argv[-1]; src = os.path.join(here, '..', 'out', K); V = Vector; OUT = K; TORN = K == 'korda_torn'; K = 'korda' if TORN else K; ALONE = K == 'mender'; CREATURE = K == 'mender_buddy'; K = 'mender' if K.startswith('mender') else K; src = os.path.join(here, '..', 'out', K) if K == 'mender' else src; sys.path.insert(0, here)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def fr(d, s): d = V(d).normalized(); s = V(s); s = (s - d * s.dot(d)).normalized(); return d, s, s.cross(d)
@@ -18,9 +18,15 @@ C = dict(
  korda=dict(hips=.96, spine=1.07, chest=1.24, neck=1.545, head=1.615, hy=.006, SH=(.200, -.012, 1.475), EL=(.415, -.032, 1.270), WR=(.615, .045, 1.080), D=(.60, .22, -.77), S=(-.25, .95, .05), k=.74, HIP=(.094, 0, .88), KN=(.120, .010, .50), AN=(.134, -.018, .11), TOE=(.168, .13, .02), split=((1.0, 1.12), (1.16, 1.34)), leg=((.76, .92), (.42, .56), (.08, .15)), drop=32, fdrop=8),
  anka=dict(hips=1.00, spine=1.13, chest=1.27, neck=1.595, head=1.700, hy=-.020, SH=(.245, -.012, 1.560), EL=(.372, -.022, 1.292), WR=(.486, .048, 1.050), D=(.10, .10, -.99), S=(-.35, .93, .05), k=.80, HIP=(.112, 0, .94), KN=(.190, .010, .575), AN=(.232, -.022, .150), TOE=(.278, .165, .03), split=((1.10, 1.20), (1.19, 1.31)), leg=((.84, 1.00), (.51, .63), (.11, .19)), drop=14, fdrop=8),
  moda=dict(hips=.86, spine=.98, chest=1.22, neck=1.70, head=1.78, hy=.05, SH=(.440, -.035, 1.60), EL=(.680, -.025, 1.285), WR=(.940, .075, 1.045), D=(.60, .10, -.79), S=(-.36, 1, -.15), k=1.0, HIP=(.215, .0, .82), KN=(.245, .02, .485), AN=(.285, -.02, .15), TOE=(.31, .20, .03), split=((.86, 1.06), (1.10, 1.36)), leg=((.66, .84), (.40, .50), (.10, .16)), drop=22, fdrop=8,
-  right=((.55, 0, 1.56), (.80, -.03, 1.20), (.952, .284, .811), (.28, .58, -.72), (-.2, .8, .55)))).get(K)
+  right=((.55, 0, 1.56), (.80, -.03, 1.20), (.952, .284, .811), (.28, .58, -.72), (-.2, .8, .55))),
+ mender=dict(hips=.98, spine=1.08, chest=1.26, neck=1.585, head=1.665, hy=-.004, SH=(.220, -.005, 1.484), EL=(.408, -.022, 1.262), WR=(.556, .040, 1.058), D=(.18, .10, -.98), S=(-.30, .95, .04), k=.66, HIP=(.088, 0, .93), KN=(.128, .012, .54), AN=(.150, -.030, .110), TOE=(.178, .11, .02), split=((1.02, 1.14), (1.18, 1.34)), leg=((.80, .96), (.47, .61), (.07, .13)), drop=26, fdrop=10, thumb=(.064, .082),
+  right=((.220, -.005, 1.484), (.418, -.022, 1.172), (.590, .040, .872), (.10, .10, -.99), (-.30, .95, .06)))).get(K)
 CAPE_ = [(0, -.125, 1.50), (0, -.255, 1.10), (0, -.345, .66), (0, -.395, .20)]
 EXTRA = {'korda': {'reelR': ((.176, -.292, 1.615), (.176, -.392, 1.615), 'chest'), 'reelL': ((-.176, -.292, 1.615), (-.176, -.392, 1.615), 'chest')}, 'azza': {'cape1': (CAPE_[0], CAPE_[1], 'chest'), 'cape2': (CAPE_[1], CAPE_[2], 'cape1'), 'cape3': (CAPE_[2], CAPE_[3], 'cape2'), 'plait': ((.086, .158, 1.42), (.084, .150, 1.02), 'chest')}, 'reva': {'cloth1': ((.120, .134, 1.075), (.150, .176, .86), 'hips'), 'cloth2': ((.150, .176, .86), (.172, .155, .58), 'cloth1')}, 'moda': {'barrels': ((1.10, .60, .43), (1.127, .656, .36), 'forearmR')}, 'ines': {'tail1': ((0, -.13, 1.755), (0, -.150, 1.62), 'head'), 'tail2': ((0, -.150, 1.62), (0, -.166, 1.48), 'tail1')}, 'koshen': {'sign': ((0, -.24, 1.10), (0, -.33, 1.50), 'chest')}, 'morra': {}, 'merjensy': {}}.get(K, {})
+if K == 'mender':
+    import mender_bones as buddy
+    EXTRA = {'hat': ((0, .008, 1.850), (0, .008, 1.95), 'head'), **{'fringe' + n: ((x * .268, .008 + y * .268, 1.842), (x * .268, .008 + y * .268, 1.745), 'hat') for n, x, y in (('F', 0, 1), ('B', 0, -1), ('R', 1, 0), ('L', -1, 0))}, 'tail1': ((-.170, .030, .985), (-.206, .028, .80), 'hips'), 'tail2': ((-.206, .028, .80), (-.222, .006, .56), 'tail1'), **({} if ALONE else buddy.BONES)}
+    if CREATURE: C = None
 if TORN:
     from korda_whips import WHIPS, curve
     for n_, (p_, P_) in WHIPS.items():
@@ -56,6 +62,10 @@ if C:
         if K == 'ines': B['coatF' + s] = (f((.11, .11, 1.02)), f((.24, .13, .25)), 'hips'); B['coatB' + s] = (f((.11, -.08, 1.02)), f((.20, -.24, .40)), 'hips')
     B.update(EXTRA); B['weapon'] = (hd(.10, 0, -.045), hd(.10, 0, -.045) + V((0, .1, 0)), 'handR')
     arm = bpy.data.armatures.new('Rig'); rig = bpy.data.objects.new('Rig', arm); bpy.context.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
+    for n, (a, t, p) in B.items(): e = arm.edit_bones.new(n); e.head, e.tail = a, t; e.parent = arm.edit_bones[p] if p else None
+    bpy.ops.object.mode_set(mode='OBJECT'); names = list(B)
+if CREATURE:        # its own skeleton, standing on its own ground
+    B = {n: (a, t, None if p == 'chest' else p) for n, (a, t, p) in buddy.B.items()}; arm = bpy.data.armatures.new('Rig'); rig = bpy.data.objects.new('Rig', arm); bpy.context.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
     for n, (a, t, p) in B.items(): e = arm.edit_bones.new(n); e.head, e.tail = a, t; e.parent = arm.edit_bones[p] if p else None
     bpy.ops.object.mode_set(mode='OBJECT'); names = list(B)
 I = {n: i for i, n in enumerate(names)}; zero = lambda P: np.zeros((len(P), len(names)))
@@ -126,12 +136,23 @@ def armw(s, soft=0.0, claw=None):
         P = P * np.array((m, 1, 1)); W = zero(P); sh, el, wr, d, sd = (np.array(v) for v in J[s][:5])
         def at(p, a, b, w): n = a / np.linalg.norm(a) + b / np.linalg.norm(b); n /= np.linalg.norm(n); return ss(-w, w, (P - p) @ n)
         e = at(el, el - sh, wr - el, .06 if soft == 0 else .09); h = at(wr, wr - el, d, .05 * k); t = (P - wr) @ d / k; q = (P - wr) @ sd / k
-        th = ss(.090, .125, q) * ss(.050, .095, t); f1 = ss(.115, .155, t) * (1 - th); f2 = ss(.200, .235, t) * (1 - th); f1 = f1 - f2; r = e * h; u = 1 - e; b = np.zeros(len(P))
+        th = ss(*C.get('thumb', (.090, .125)), q) * ss(.050, .095, t); f1 = ss(.115, .155, t) * (1 - th); f2 = ss(.200, .235, t) * (1 - th); f1 = f1 - f2; r = e * h; u = 1 - e; b = np.zeros(len(P))
         if soft: b = (1 - ss(-soft, soft * .7, (P - sh) @ ((el - sh) / np.linalg.norm(el - sh)) + .35 * (P[:, 0] - sh[0]))) * u
         W[:, I['chest']] = b; W[:, I['upperarm' + s]] = u - b; W[:, I['forearm' + s]] = e * (1 - h); W[:, I['thumb' + s]] = r * th; W[:, I['fingers' + s]] = r * f1; W[:, I['tips' + s]] = r * f2; W[:, I['hand' + s]] = r * (1 - th - f1 - f2); return W
     return f
+def menneck(P): W = zero(P); n = ss(1.585, 1.64, P[:, 2]); h = ss(1.63, 1.70, P[:, 2]) * .5; t = trunk(P) * (1 - n)[:, None]; t[:, I['neck']] += n * (1 - h); t[:, I['head']] += n * h; return t
+def fringew(P):
+    W = zero(P); x, y, z = P.T; d = ss(1.842, 1.80, z); y = y - .008; r = np.maximum(np.hypot(x, y), 1e-6); a = np.stack([np.clip(v / r, 0, 1)**2 for v in (y, -y, x, -x)], 1); W[:, I['hat']] = 1 - d
+    for i, n in enumerate('FBRL'): W[:, I['fringe' + n]] = d * a[:, i]
+    return W
+def tailcloth(P): W = zero(P); z = P[:, 2]; a, b = 1 - ss(.90, .985, z), 1 - ss(.72, .84, z); W[:, I['hips']] = 1 - a; W[:, I['tail1']] = a * (1 - b); W[:, I['tail2']] = a * b; return W
 def who(part, n):
     base = n.split('.')[0]; s = 'L' if base.endswith('L') else 'R'
+    if K == 'mender':
+        if part.startswith('buddy/'): return buddy.follow(part[6:], base, I, len(names))
+        if part == 'wraps' and base.startswith('Cap'): return mix(**{'upperarm' + s: .4, 'shoulder' + s: .2, 'chest': .4})
+        if part == 'head': return (lambda P: (lambda h: rigid('head')(P) * h + rigid('neck')(P) * (1 - h))(ss(1.60, 1.675, P[:, 2])[:, None])) if base == 'NeckSkin' else rigid('head')
+        return {'body': menneck, 'wraps': trunk, 'tail': tailcloth, 'legs': legw, 'shoes': rigid('foot' + s), 'armR': armw('R', .10), 'armL': armw('L', .10), 'hat': rigid('hat'), 'fringe': fringew}[part]
     if not C: return lambda P: np.ones((len(P), 1))
     if K == 'ines':
         if part == 'hair': return tailw if base.startswith('Tail') or base == 'Tie' else rigid('head')
@@ -175,8 +196,8 @@ def who(part, n):
     return rigid(('foot' if any(q in base for q in ('Ankle', 'Foot')) else 'shin' if any(q in base for q in ('Knee', 'Shin', 'StreakS')) else 'thigh') + s)
 # ---------- join ----------
 Vs, Ns, Fs, Cs, Ws, Gs, mats = [], [], [], [], [], [], ['paint']; b0 = 0; glow = {}
-for part in sorted(f[:-4] for f in os.listdir(src) if f.endswith('.glb')):
-    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(src, part + '.glb'))
+for part in ([] if CREATURE else sorted(f[:-4] for f in os.listdir(src) if f.endswith('.glb'))) + (['buddy/' + f[:-4] for f in sorted(os.listdir(src + '/../buddy')) if f.endswith('.glb')] if K == 'mender' and not ALONE else []):
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(src, ('../' if '/' in part else '') + part + '.glb'))
     for o in [o for o in bpy.data.objects if o not in old]:
         if o.type != 'MESH' or not len(o.data.polygons): continue
         me = o.data; M = o.matrix_world; flip = M.determinant() < 0; me.calc_loop_triangles(); P = np.array([M @ v.co for v in me.vertices]); N3 = M.to_3x3().inverted().transposed(); lv = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', lv)
@@ -197,7 +218,9 @@ for part in sorted(f[:-4] for f in os.listdir(src) if f.endswith('.glb')):
         if g.startswith('glow'):
             if g not in mats: mats.append(g); glow[g] = col
             gi = mats.index(g)
-        Vs.append(P); Ns.append(nv); Fs.append(T + b0); b0 += len(P); Cs.append(np.tile(col, (len(P), 1)) * tint); Gs.append(np.full(len(T), gi)); Ws.append(who(part, o.name)(P)); bpy.data.objects.remove(o)
+        w_ = who(part, o.name)(P)
+        if '/' in part and not CREATURE: q_ = np.array(buddy.RIDE); P = P @ q_[:3, :3].T + q_[:3, 3]; nv = nv @ q_[:3, :3].T
+        Vs.append(P); Ns.append(nv); Fs.append(T + b0); b0 += len(P); Cs.append(np.tile(col, (len(P), 1)) * tint); Gs.append(np.full(len(T), gi)); Ws.append(w_); bpy.data.objects.remove(o)
 Va, Na, Fa, Ca, Wa, Ga = (np.concatenate(x) for x in (Vs, Ns, Fs, Cs, Ws, Gs))
 if K == 'ines_gun': Va = Va * .88        # 1.76 m: the butt then sits in her shoulder with both hands on it
 me = bpy.data.meshes.new(K); me.from_pydata(Va.tolist(), [], Fa.tolist()); ob = bpy.data.objects.new(K, me); bpy.context.collection.objects.link(ob)
@@ -208,7 +231,7 @@ for g in mats:
 me.polygons.foreach_set('material_index', Ga.astype(np.int32)); me.polygons.foreach_set('use_smooth', np.ones(len(Fa), bool)); ca = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', Ca.ravel()); me.normals_split_custom_set_from_vertices(Na.tolist())
 opts = dict(export_format='GLB', export_yup=True, export_vertex_color='ACTIVE')
 print('RIG', K, 'tris', len(Fa), 'verts', len(Va), 'bones', len(B), 'colours', len(np.unique(Ca.round(3), axis=0)), 'surfaces', mats)
-if not C: bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', K + '_done.glb'), export_animations=False, **opts); sys.exit()
+if not C and not CREATURE: bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', K + '_done.glb'), export_animations=False, **opts); sys.exit()
 bad = np.abs(Wa.sum(1) - 1) > .01; print('weights off:', int(bad.sum()))
 for i, n in enumerate(names):
     vg = ob.vertex_groups.new(name=n)
@@ -231,7 +254,7 @@ def reach(s, wrist, pole, d, sd):
 def key(f):
     for pb in PB: pb.keyframe_insert('rotation_quaternion', frame=f)
     PB['hips'].keyframe_insert('location', frame=f)
-dr, fd = C['drop'], C['fdrop']
+dr, fd = (C['drop'], C['fdrop']) if C else (0, 0)
 def hang(): 
     P = {}
     for s, m in (('R', 1), ('L', -1)): P.update({'upperarm' + s: (4, dr * m, 0), 'forearm' + s: (14, fd * m, 8 * m), 'fingers' + s: (0, 20 * m, 0), 'tips' + s: (0, 26 * m, 0), 'thumb' + s: (0, 8 * m, 0)})
@@ -296,8 +319,13 @@ def stand(b):
         if K == 'azza': staff((.405, .235, 1.225 - .003 * b), (.03, .02, 1), (-.25, 1, 0), (.8, -.6, -.4))
         if K == 'ines': hold((.165, .270, 1.055 - .003 * b), (-.52, .10, .85), (.84, .12, .5), .30, (.9, -.5, -.35), (-.9, -.1, -.75))
     return f
+if CREATURE:
+    clips = {}; exec("def clip0(): \n    for pb in PB: pb.rotation_mode = 'QUATERNION'; pb.keyframe_insert('rotation_quaternion', frame=0)"); rig.animation_data_create(); rig.animation_data.action = bpy.data.actions.new('stand'); clip0()
+    bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', OUT + '_rigged.glb'), export_animation_mode='ACTIONS', export_all_influences=False, **opts); sys.exit()
+if K == 'mender' and not ALONE:
+    exec(compile(open(os.path.join(here, 'mender_poses.py')).read(), 'mender_poses', 'exec')); bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', OUT + '_rigged.glb'), export_animation_mode='ACTIONS', export_all_influences=False, **opts); sys.exit()
 clip('idle', [(i * 6, torn(2 * math.pi * i / 10)) for i in range(11)] if TORN else [(0, stand(0)), (15, stand(.8)), (30, stand(1.6)), (45, stand(.8)), (60, stand(0))])
-A = dict(ines=(36, 66, -8), morra=(38, 70, -10), koshen=(30, 48, -6), merjensy=(27, 52, -7), reva=(42, 78, -14), azza=(34, 60, -7), sella=(44, 74, -9), moda=(24, 40, -5), anka=(28, 50, -7), korda=(38, 68, -9))[K]
+A = dict(ines=(36, 66, -8), morra=(38, 70, -10), koshen=(30, 48, -6), merjensy=(27, 52, -7), reva=(42, 78, -14), azza=(34, 60, -7), sella=(44, 74, -9), moda=(24, 40, -5), anka=(28, 50, -7), korda=(38, 68, -9), mender=(38, 70, -9))[K]
 def stride(p):
     def f():
         s, c = math.sin(p), math.cos(p); P = hang(); amp, bend, lean = A

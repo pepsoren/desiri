@@ -63,7 +63,7 @@ def main():
 
     a = bought["Ana"]
     # pack at level 3, Oil can 2 and Stew 1: the Salt was taken back and the Chalk sold again
-    check(a["items"] == [code("pack", 3), code("oil", 2), code("stew", 1), 0, 0, 0], f"Ana owns what she bought and kept: {a['items']}")
+    check(a["items"] == [code("pack", 3), code("oil", 2), code("stew", 1), 0], f"Ana owns what she bought and kept: {a['items']}")
     check(a["on"][0] == a["items"], "and her kit on the server wears it")
     check(ana["items"] == end["Ana"]["items"] and ana["cards"] == end["Ana"]["cards"], f"her own machine agrees {ana['items']} {ana['cards']}")
     check(end["Ana"]["cards"] == MINE, "with the cards she brought")
@@ -76,7 +76,7 @@ def main():
     check(far < 0.25, "and never moved by more than 25 cm")
 
     b = vote["Bo"]
-    one = [code("whetstone", 1), 0, 0, 0, 0, 0]
+    one = [code("whetstone", 1), 0, 0, 0]
     check(b["items"] == one and 100 < b["scrap"] < 200, f"Bo got one thing for his scrap and no more: {b['items']}, {b['scrap']:.0f} left")
     check(b["cards"] != MINE and sum(b["cards"]) <= 12 and max(b["cards"]) <= 4 and sum(x > 0 for x in b["cards"]) <= 5, f"no illegal cards: {b['cards']}")
     b = bought["Bo"]

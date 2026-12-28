@@ -41,9 +41,8 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, eye: 
 	var hit := {} # player -> [pellets, damage]
 	var broken := {} # bell, thing or screen -> damage
 	var ringed := {} # who holds the ring -> damage
-	var taken := {} # who holds the magnet -> damage
 	for i in PELLETS:
-		var m: Dictionary = server.trace(p, c, eye, way(p, c, i), REACH)
+		var m: Dictionary = server.trace(p, c, eye, way(p, c, i), REACH, false)
 		server.show_shot(p, eye, m.to)
 		var hurt := damage_at(m.d) if m.d < INF else 0.0
 		if hurt <= 0.0:
@@ -56,8 +55,6 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, eye: 
 			broken[m.thing] = broken.get(m.thing, 0.0) + hurt
 		elif m.met == "ring":
 			ringed[m.thing] = ringed.get(m.thing, 0.0) + hurt
-		elif m.met == "magnet":
-			taken[m.thing] = taken.get(m.thing, 0.0) + hurt
 	for q: Node in hit:
 		server.damage(q, roundi(hit[q][1]), p.id)
 		if hit[q][0] >= PUSH_FROM:
@@ -66,8 +63,6 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, eye: 
 		server.hurt_thing(t, roundi(broken[t]), p)
 	for q: Node in ringed:
 		q.kit.earn(ringed[q] * q.hero.charge_per_stopped)
-	for q: Node in taken:
-		server.caught(q, roundi(taken[q]), p, eye)
 	server.acted.emit({ability = "shotgun", player = p.id, tick = c.tick, asked = c.view,
 			hit = hit.keys().map(func(q: Node) -> int: return q.id), pellets = hit.values().map(func(v: Array) -> int: return v[0]),
 			stopped = broken.size() + ringed.size()})
@@ -89,7 +84,7 @@ func on_client(session: Node, p: Node, c: RefCounted, moment: Moment, eye: Vecto
 		return false
 	var met := false
 	for i in PELLETS:
-		var m: Dictionary = session.client.trace(p, c, eye, way(p, c, i), REACH)
+		var m: Dictionary = session.client.trace(p, c, eye, way(p, c, i), REACH, false)
 		p.shot.emit(eye, m.to)
 		met = met or m.victim != null and damage_at(m.d) > 0.0
 	return met

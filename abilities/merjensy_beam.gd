@@ -23,7 +23,7 @@ func _init() -> void:
 
 
 ## What the beam from `eye` along `direction` meets: {d, what: "lamp" (her own, to feed), "thing" (an
-## enemy's), "body", "bell", "ring", "cart", "" (nothing or a wall), who}. Lamps are not covered by a ring.
+## enemy's), "body", "bell", "ring", "magnet", "cart", "" (nothing or a wall), who}. Lamps are not covered by a ring.
 ## The server judges others where the shooter saw them, at `seen`; a client by what is on its screen.
 func meet(session: Node, p: Node, eye: Vector3, direction: Vector3, tick: int, seen: float, picture: float) -> Dictionary:
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
@@ -95,6 +95,8 @@ func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, eye: 
 			server.hurt_thing(m.who, damage, p)
 		"ring":
 			m.who.kit.earn(damage * m.who.hero.charge_per_stopped)
+		"magnet":
+			server.caught(m.who, damage, p, eye)
 	server.acted.emit({ability = "beam", player = p.id, tick = c.tick, asked = c.view, used = seen, what = m.what, hit = hit, d = m.d})
 
 

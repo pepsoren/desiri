@@ -11,6 +11,8 @@ const BACK := 0.20
 const BALL := 0.22 # metres it keeps from a wall
 const NEAREST := 3.5 # metres: the line is taken to end no nearer, or the view would squint
 
+var stands := PLACE ## Where, for whoever wants it elsewhere: set it once.
+var back := BACK ## Seconds it takes to go in again.
 var out := 0.0 ## 0 in their eyes, 1 all the way behind them.
 
 var _reach := 1.0 # how much of the way there is room for
@@ -25,12 +27,12 @@ func step(p: Node, want: bool, dt: float) -> bool:
 	if out <= 0.0:
 		_far = _end(p)
 		_reach = 1.0
-	out = move_toward(out, 1.0 if want else 0.0, dt / (OUT if want else BACK))
+	out = move_toward(out, 1.0 if want else 0.0, dt / (OUT if want else back))
 	if out <= 0.0:
 		leave(camera)
 		return false
 	var k := out * out * (3.0 - 2.0 * out)
-	var place := PLACE * k
+	var place := stands * k
 	# room: at once when something is in the way, slowly when it is gone
 	var room := _room(p, place)
 	_reach = room if room < _reach else move_toward(_reach, room, dt * 2.5)

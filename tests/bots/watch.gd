@@ -18,9 +18,9 @@ const REST := 360 # ticks without dealing or taking damage until the next is a n
 class Server extends "res://net/server_side.gd":
 	var watcher: Node
 
-	func damage(p: Node, amount: int, by := 0, area := false, weapon := false) -> float:
+	func damage(p: Node, amount: int, by := 0, area := false, weapon := false, at_most := INF) -> float:
 		var was: int = p.health
-		var taken := super.damage(p, amount, by, area, weapon)
+		var taken := super.damage(p, amount, by, area, weapon, at_most)
 		if p.health < was:
 			watcher.hurt(p, was - p.health, by, amount)
 		return taken

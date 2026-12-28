@@ -6,15 +6,15 @@ There are no talents.
 
 ## Items
 
-Bought with **scrap** (the hex nut). **Six slots, any mix.** The four headings only help you find things. Nothing is owned
+Bought with **scrap** (the hex nut). **Four slots, any mix.** The four headings only help you find things. Nothing is owned
 twice; each item has three levels, and level 2 costs twice the first price, level 3 three times. Scrap is the limit: a match
-pays for about eight levels, so six things at level 3 never happens. Go deep or go wide.
+pays for about eight levels, so four things at level 3 never happens. Which four is the choice.
 
 **Selling** gives back three quarters of what was paid. What you bought on this visit comes back whole, and undo takes back
 the last buy or sale exactly. So nobody is stuck: swap a Thick coat for a Tin plate when you learn what is killing you.
 
 You can buy while the doors are shut, in your base's start room, in a tunnel room of your own, and while you are down.
-**B** opens the shop. 1 to 4 picks the heading, then 1 to 5 the item. 5, then 1 to 6, sells a slot. **Space** buys what is
+**B** opens the shop. 1 to 4 picks the heading, then 1 to 5 the item. 5, then 1 to 4, sells a slot. **Space** buys what is
 suggested. **R** takes back.
 
 | Heading | Item | Price (level 1) | Does | Level 1 / 2 / 3 |
@@ -22,14 +22,14 @@ suggested. **R** takes back.
 | Weapon | Whetstone | 300 | Your weapon hurts more | +6 / 12 / 18% |
 | Weapon | Oil can | 300 | You attack more often | +7 / 14 / 21% |
 | Weapon | Hose | 350 | Weapon damage heals you | 8 / 14 / 20% of it |
-| Weapon | Salt | 300 | Who you hit is healed less, for 2 s | 15 / 30 / 45% |
+| Weapon | Salt | 300 | Who you hit is healed less, for 2 s | 10 / 20 / 30% |
 | Weapon | Crowbar | 250 | Lamps, kites, pegs and bells break faster | +20 / 40 / 60% |
 | Ability | Fuse | 300 | Your abilities hurt more | +6 / 12 / 18% |
 | Ability | Tin cup | 350 | Ability damage heals you | 8 / 14 / 20% of it |
 | Ability | Old watch | 350 | Abilities are back sooner | -4 / 8 / 12% |
 | Ability | Battery | 350 | Ultimate is ready sooner | -5 / 10 / 15% |
 | Ability | Chalk | 250 | You hurt more for 6 s after a takedown | +5 / 10 / 15% |
-| Defence | Stew | 300 | More health | +12 / 24 / 36 |
+| Defence | Stew | 300 | More health | +6 / 12 / 18% |
 | Defence | Tin plate | 300 | Weapons hurt you less | -5 / 10 / 15% |
 | Defence | Thick coat | 300 | Abilities hurt you less | -6 / 12 / 18% |
 | Defence | Tourniquet | 250 | Below a third of your health you are hurt less | -10 / 20 / 30% |
@@ -65,7 +65,7 @@ whatever the attacker bought.
   health on top of full, not from the part of a hit beyond the last point. A blast or volley that reaches several gives the
   full share for the first and a third for each more. Salt cuts it like any healing. It pays no scrap, and it looks like
   any other healing.
-- **Stew** raises your full health. Your health goes up and down with it, so selling and buying never heals you, and never kills.
+- **Stew** raises your full health by a share of the hero's own, so it is worth as much to a big one as to a small one. Your health goes up and down with it, so selling and buying never heals you, and never kills.
 
 ### Why these
 
@@ -82,7 +82,7 @@ whatever the attacker bought.
 
 Every hero has a build list in `sim/shop_rules.gd`; bots buy it in order, and the same list makes the one "next" suggestion
 on the shop page. Salt is only bought against healers, Crowbar against lamps, kites, shields and pods, Hobnails against
-holds, and the armour is Tin plate or Thick coat by what the other crew hurts with. A bot with six full slots sells what no
+holds, and the armour is Tin plate or Thick coat by what the other crew hurts with. A bot with four full slots sells what no
 longer works on anybody. Bots buy during the vote only once their hero is locked.
 
 ### Scrap
@@ -223,10 +223,10 @@ cut off them (the items shorten the wait, the Loop then runs what is left faster
 - **Paladins.** Four items once one per category, then the lock was lifted in 2.1: with four free slots the categories are
   only headings. ×1 / ×2 / ×3 levels, selling in the spawn room, an autobuy for new players, shrinking returns when one
   effect is stacked, and anti-heal that grows for everybody.
-  [Items](https://paladins.fandom.com/wiki/Items). Here: no lock, six slots, caps instead of shrinking returns (a player can
+  [Items](https://paladins.fandom.com/wiki/Items). Here: no lock, four slots, caps instead of shrinking returns (a player can
   read "+12%" and get it), one suggested buy instead of autobuy.
 - **Cauterize** (Paladins' anti-heal item) was 30/60/90% and became the one item everyone had to have; it was then given to
-  everyone for free. Salt stays weak (15/30/45%) and Crowbar answers the same healers another way.
+  everyone for free. Salt stays weak (10/20/30%, since 28 Dec: it was 15/30/45%, with only two healers to use it on) and Crowbar answers the same healers another way.
 - **Cards Unbound** (2018) made card levels something you collect, was hated as pay to win and taken back within two months.
   So: no levels to collect, ever.
 - **Deadlock** dropped category slots for universal ones in 2025 ([Flex slots](https://deadlock.wiki/Flex_Slots)), sells back
@@ -234,7 +234,7 @@ cut off them (the items shorten the wait, the Loop then runs what is left faster
   anything that is not a hero and stacks by multiplying ([Lifesteal](https://deadlock.wiki/Lifesteal)). Here: full refund on
   the same visit, a kinder 75% later because a match is short; no life steal from things at all.
 - **Smite 2**: six items, sold back at two thirds, undo until you leave the fountain, attack speed as a share of the base
-  ([Items](https://wiki.smite2.com/w/Items)). Here: six slots, undo until you leave, attack speed as a share.
+  ([Items](https://wiki.smite2.com/w/Items)). Here: four slots, undo until you leave, attack speed as a share.
 - **Predecessor**: weapon and ability life steal are separate, area damage heals a third, life steal is on damage after armour,
   and anti-heal is 40% for 3 s ([Lifesteal](https://predecessor.wiki.gg/wiki/Lifesteal)). Here: Hose and Tin cup apart, a
   third for each further person, on health really taken.

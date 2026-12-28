@@ -28,7 +28,7 @@ const LOOK := preload("res://heroes/moda_look.gd")
 const Phase := Ability.Phase
 
 const GUNNER := 0
-const CITY_PARTS := ["numbers", "spin", "fire", "range", "heat", "shell", "push", "wall", "stops", "swings", "flights",
+const CITY_PARTS := ["numbers", "spin", "fire", "range", "heat", "shell", "push", "wall", "stops", "swings", "drinks", "flights",
 		"ines", "lamps", "cart", "rally", "faster", "cards", "mirror", "death", "state", "glow"]
 const HILL_PARTS := ["cart", "slope", "fall"]
 
@@ -208,7 +208,7 @@ func _numbers() -> void:
 	var m := moda(0, yard)
 	var h := m.hero
 	var sunday: RefCounted = Heroes.all()[SUNDAY]
-	check(h.key == "moda" and h.title == "MODA" and h.health == 400 and m.health == 400, "Moda, 400 health")
+	check(h.key == "moda" and h.title == "MODA" and h.health == 450 and m.health == 450, "Moda, 450 health")
 	check(h.speed < Tuning.RUN_SPEED and h.speed > Tuning.RUN_SPEED * 0.85, "a little slower than others: %.2f against %.1f m/s" % [h.speed, Tuning.RUN_SPEED])
 	check(h.eye == sunday.eye and h.body_radius == sunday.body_radius and h.body_height == sunday.body_height, "body as Sunday's")
 	check(h.charge == 9000, "150 s of charge")
@@ -416,7 +416,7 @@ func _shell() -> void:
 	for s: Array in mine:
 		wide = maxf(wide, rad_to_deg((s[2] - s[1]).angle_to(aim)))
 	check(wide <= 4.6 and wide > 2.0, "in a 9 degree cone (%.2f to a side)" % wide)
-	check(e.health == 400 - 99, "all nine at close range: 99 damage (%d)" % (400 - e.health))
+	check(e.health == 450 - 99, "all nine at close range: 99 damage (%d)" % (450 - e.health))
 	check(said("shotgun")[0].pellets == [9], "all nine hit")
 	check(m.kit.phase[Kit.ALT] == Phase.WAITING and near(m.kit.left[Kit.ALT], 300, 20), "then 5 s of waiting")
 	mend(e)
@@ -445,9 +445,9 @@ func _shell() -> void:
 				hits += 1
 				worth += Shotgun.damage_at(line[1].distance_to(line[2]))
 		if metres < 14.0:
-			check(hits > 0 and e.health == 400 - roundi(worth), "at %.1f m, %d pellets take %d: %.1f each" % [metres, hits, 400 - e.health, worth / maxi(1, hits)])
+			check(hits > 0 and e.health == 450 - roundi(worth), "at %.1f m, %d pellets take %d: %.1f each" % [metres, hits, 450 - e.health, worth / maxi(1, hits)])
 		else:
-			check(e.health == 400, "nothing past 14 m")
+			check(e.health == 450, "nothing past 14 m")
 	check(Shotgun.damage_at(5.0) == 11.0 and Shotgun.damage_at(9.5) == 5.5 and Shotgun.damage_at(14.0) == 0.0, "a pellet: 11 to 5 m, 5.5 at 9.5 m, 0 at 14 m")
 	# works without a spin-up and with the minigun hot
 	fresh()
@@ -688,6 +688,22 @@ func _swings() -> void:
 	check(hold(s, Command.FIRE, 40, e) > 0, "a friend's clapper reaches through it")
 
 
+func _drinks() -> void:
+	var m := moda(0, yard)
+	var e := someone(1, ahead(11), KOSHEN)
+	run(3)
+	Session.server.damage(m, 200)
+	Session.server.damage(e, 60, m.id, false, true)
+	check(near(m.health, 250, 0.1), "without his shield his hits give him nothing")
+	var t := wall(m)
+	Session.server.damage(e, 60, m.id, false, true)
+	check(near(m.health, 265, 0.1), "while it stands a quarter of the damage comes back to him (%d of 60)" % (m.health - 250))
+	Session.server.hurt_thing(t, 1000, e)
+	run(40)
+	Session.server.damage(e, 60, m.id, false, true)
+	check(near(m.health, 265, 0.1), "broken, no more")
+
+
 func _flights() -> void:
 	# Koshen's rubble
 	var m := moda(0, yard)
@@ -698,7 +714,7 @@ func _flights() -> void:
 	aims[e.id] = m.center()
 	tap(e, Command.ALT)
 	run(60)
-	check(m.health == 400 and t.health == 450, "thrown rubble stops on it (%d)" % t.health)
+	check(m.health == 450 and t.health == 450, "thrown rubble stops on it (%d)" % t.health)
 	# Morra's bolt
 	fresh()
 	m = moda(0, yard)
@@ -709,7 +725,7 @@ func _flights() -> void:
 	aims[e.id] = m.center()
 	tap(e, Command.FIRE)
 	run(60)
-	check(m.health == 400 and t.health < 500, "her bolts stop on it (%d)" % t.health)
+	check(m.health == 450 and t.health < 500, "her bolts stop on it (%d)" % t.health)
 	# a friend's bolt flies through
 	var friend := someone(0, yard + Vector3(0.5, 0, 0.5), MORRA)
 	aims[friend.id] = e.center()
@@ -748,7 +764,7 @@ func _flights() -> void:
 	aims[e.id] = m.global_position
 	tap(e, Command.ULTIMATE)
 	run(150)
-	check(m.health == 300, "the cave-in takes him behind it (%d)" % m.health)
+	check(m.health == 350, "the cave-in takes him behind it (%d)" % m.health)
 	# Sunday's ring and his bell stand by themselves
 	fresh()
 	m = moda(0, yard)
@@ -772,7 +788,7 @@ func _ines() -> void:
 	aims[e.id] = m.center()
 	tap(e, Command.FIRE)
 	run(20)
-	check(m.health == 400 and t.health == 430, "Ines's shot stops on it (%d)" % t.health)
+	check(m.health == 450 and t.health == 430, "Ines's shot stops on it (%d)" % t.health)
 	check(Shots.marks(e, tick).is_empty(), "and leaves no hanging shot")
 	# Recall: her hanging shots fly back into it
 	fresh()
@@ -787,7 +803,7 @@ func _ines() -> void:
 	t = wall(m)
 	tap(e, Command.ABILITY_1)
 	run(90)
-	check(m.health == 400 and t.health < 500, "Recall stops on it on the way back (%d)" % t.health)
+	check(m.health == 450 and t.health < 500, "Recall stops on it on the way back (%d)" % t.health)
 	# Reel pulls her through it: it is light, not a wall
 	fresh()
 	m = moda(0, yard)
@@ -992,7 +1008,7 @@ func _rally() -> void:
 	Session.server.damage(m, 40)
 	check(m.health == had - 15 and Session.things.extra_health(m, tick) == 0, "then his own")
 	mend(m)
-	check(m.health == 400 and Session.things.extra_health(m, tick) == 0, "healing gives it back to full, never the extra")
+	check(m.health == 450 and Session.things.extra_health(m, tick) == 0, "healing gives it back to full, never the extra")
 	check(m.kit.hurry == 0.2, "the speed stays when the extra is gone")
 	while tick < t.gone:
 		run(1)
@@ -1110,7 +1126,7 @@ func _cards() -> void:
 	var own := func(m: Player, key: String, points: int) -> void:
 		var p := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 		p[keys_of.find(key)] = points
-		m.kit.mods.own(PackedByteArray([0, 0, 0, 0, 0, 0]), p)
+		m.kit.mods.own(PackedByteArray([0, 0, 0, 0]), p)
 	own.call(m, "cold_barrels", 4)
 	check(Minigun.full(m.kit) == 360, "Cold Barrels: overheats 1 s later at four points")
 	own.call(m, "quick_vent", 4)
@@ -1184,7 +1200,7 @@ func _state() -> void:
 	m.kit.memory.fill(0)
 	m.kit.load_state(saved)
 	check(m.kit.memory == words and saved[0] == MODA, "spin and heat are part of the predicted state")
-	check(m.hero.health_step == 2, "his health is told in steps of 2")
+	check(m.hero.health_step == 3, "his health is told in steps of 3")
 
 
 ## The red of his barrels: what it follows, and that it is gone when he dies.

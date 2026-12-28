@@ -44,10 +44,10 @@ var flight := 30 # ticks from the throw until it lights
 var rebuild := 360
 var pickup := 0.7 # metres
 var light := 4.0
-var heal := 20.0 # a second
+var heal := 25.0 # a second
 var big_light := 6.0
-var big_heal := 35.0
-var fed_heal := 45.0
+var big_heal := 45.0
+var fed_heal := 60.0
 var reveal_tail := 30 # ticks an enemy stays outlined after leaving
 
 

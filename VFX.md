@@ -32,6 +32,7 @@ Risk of Rain 2 first, Deadlock second: flat shapes with hard cut edges in two or
 | Sella | bone white, soft pink | round, soft, matt: puffs, drops and rings of spores. Never a line. |
 | Korda | magenta `ff2fb0`, glossy brown-black tape | thin lines and flat strips that run, whip and tear away, scraps that tumble. Nothing round and soft, never a star. |
 | Anka | pale mint `7ff0c4`, dark scrap iron `4b5257`, dead grey stone | plates, bolts, bent bars and shavings that fly to the magnet, stick, shiver and fly out again; thin jagged arcs from metal to metal and light *in* cracks; stone chips and dust. Heavy: the ground answers. The mint is always a line, never round and never on the floor as light, so it is not taken for Merjensy's lamps. |
+| the healer (`mender`) | bruised teal `2c8d97` and `1d4a5c`, dusty coral `e8806f`, slate, dirty bone `e4e2c4` | spit: a lumpy gob on a sagging string, teal outside and raw coral inside, never lit from within (heat 0). Quills: slim, a little bent, plain bone; one shape for all of them, in the air, in walls, in people. Dust the colour of the street with slate in it. Coral is only for wounds and for the sign over somebody who takes more damage. |
 
 ## How to play one
 
@@ -55,12 +56,13 @@ A new moment: write a function with its name in the right `vfx/book_*.gd` and ad
 - **Sella:** `sella_toss`, `sella_trail`, `sella_stick`, `sella_ripe`, `sella_breath`, `sella_swell`, `sella_pop`, `sella_hit`, `sella_wither`, `sella_break`, `sella_harvest`, `sella_fill`, `sella_full`, `sella_mushroom_cast`, `sella_mushroom_grow`, `sella_mushroom_up`, `sella_bounce`, `sella_mushroom_hit`, `sella_mushroom_break`, `sella_mushroom_wither`, `sella_seed_windup`, `sella_seed_open`, `sella_seed_drift`, `sella_rain`, `sella_seed_hit`, `sella_seed_down`, `sella_seed_tear`, `sella_seed_land`, `sella_spore`
 - **Korda:** `korda_needle`, `korda_needle_end`, `korda_lash_wind`, `korda_lash`, `korda_lash_end`, `korda_rewind`, `korda_rewound`, `korda_tie`, `korda_untie`, `korda_torn`, `korda_guard`, `korda_guard_hit`, `korda_catch`, `korda_flip_wind`, `korda_flip_far`, `korda_flip_first`, `korda_loop_throw`, `korda_loop_land`, `korda_loop_start`, `korda_loop_hit`, `korda_loop_break`, `korda_loop_end`, `korda_playback_wind`, `korda_playback`, `korda_playback_end`, `korda_echo_on`, `korda_echo_hit`, `korda_echo_sent`, `korda_echo_off`, `korda_marked`, `korda_reel_wind`, `korda_reel_open`, `korda_reel_end`
 - **Anka:** `anka_swing`, `anka_hit`, `anka_wall`, `anka_break`, `anka_lift`, `anka_hook`, `anka_full`, `anka_blast`, `anka_puff`, `anka_drop`, `anka_lower`, `anka_run`, `anka_grab`, `anka_drag`, `anka_slam`, `anka_stop`, `anka_aside`, `anka_falls`, `anka_beat`, `anka_restart`, `anka_turns`, `anka_rise`
+- **The healer:** `mender_spit`, `mender_splat`, `mender_spit_hit`, `mender_quill`, `mender_quill_wall`, `mender_quill_in`, `mender_quill_out`, `mender_pulse`, `mender_leap`, `mender_trail`, `mender_bound`, `mender_down`, `mender_paw`, `mender_pounce`, `mender_burst`, `mender_pierced`, `mender_drip`, `mender_shed`
 
 ## The parts
 
 | File | What |
 |---|---|
-| `vfx/kit.gd` | the pieces: `bit` (a small shape), `strip` (a line), `chunk` (a lump), `sheet` (a swept surface), `mark` (on the ground) and `mark_on` (on a wall), `scrap` (a plate, bolt, bar or shaving that flies and bounces), `flash` (a light), and `still`/`cord`/`stuck` (a piece of scrap held in place), which must be said again every frame |
+| `vfx/kit.gd` | the pieces: `bit` (a small shape), `strip` (a line), `chunk` (a lump), `sheet` (a swept surface), `mark` (on the ground) and `mark_on` (on a wall), `scrap` (a plate, bolt, bar, shaving or quill that flies and bounces), `flash` (a light), and `still`/`cord`/`stuck` (a piece of scrap held in place), which must be said again every frame |
 | `vfx/stage.gd` | the moments by name, and groups many share: `pop`, `puffs`, `slivers`, `rubble`, `hoop`, `blast`, `jolt` |
 | `vfx/book_*.gd` | what each moment is made of |
 | `vfx/show_*.gd`, `lamp.gd`, `bolt.gd` | what lasts: Sunday's Ring, Merjensy's beam and lamps, Morra's circle and bolt, Anka's field, the scrap on her hammer and the arcs round her |
@@ -107,6 +109,7 @@ round it, shapes are held to a share of the view (crosses and smoke the least). 
 ```
 tools/window_m.sh 115 <log> --audio-driver Dummy res://tests/vfx/shots.tscn -- <hero|people|world> [only=toll]
 tests/motion/window.sh 80 <log> --audio-driver Dummy res://tests/vfx/anka_shots.tscn -- hammer|breaks|magnet|far|charge|slam|restart|own_restart|steps
+tests/motion/window.sh 90 <log> --audio-driver Dummy res://tests/vfx/mender_shots.tscn -- [only=own] [hill] [reduced] spit|quill|healed|leap|fetch|burst|marked|cost
 tests/vfx/strips.sh          # side by side: screens/vfx/strip_*.png
 tools/window_m.sh 90 <log> --audio-driver Dummy res://tests/vfx/perf.tscn -- --seconds=45 [--off=effects] [--pictures]
 ```

@@ -10,6 +10,7 @@ const Look := preload("res://ui/look.gd")
 const Heroes := preload("res://main/heroes_link.gd")
 const Finish := preload("res://ui/finish.gd")
 const WallButton := preload("res://ui/wall_button.gd")
+const Binds := preload("res://player/binds.gd")
 const Places := preload("res://ui/places.gd")
 const Built := preload("res://heroes/list.gd")
 const Drop := preload("res://abilities/drop.gd")
@@ -85,7 +86,7 @@ func begin() -> void:
 	game.loading_here = true
 	show()
 	# with a mouse nothing is lit; the screen itself takes the keys away from the page under it
-	(_cancel if Input.get_connected_joypads() else self as Control).grab_focus.call_deferred()
+	(_cancel if Binds.on_pad else self as Control).grab_focus.call_deferred()
 	queue_redraw()
 	_page.queue_redraw()
 

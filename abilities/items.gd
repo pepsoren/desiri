@@ -1,9 +1,9 @@
 extends RefCounted
-## The shop's items: twenty, under four headings that are only there to find them by. Anyone owns any six, each
+## The shop's items: twenty, under four headings that are only there to find them by. Anyone owns any four, each
 ## once, at three levels. Why these and these numbers: CARDS-ITEMS.md. An owned item is one byte,
 ## code(index, level): 0 is an empty slot.
 
-const SLOTS := 6
+const SLOTS := 4
 const LEVELS := 3
 const SHELF := 5 # items under each heading, one after another in ALL
 const HEADINGS := ["WEAPON", "ABILITY", "DEFENCE", "UTILITY"]
@@ -16,7 +16,7 @@ const HASTE_MOST := 0.35 # Oil can together with Moda's roar
 const HEALED_MOST := 0.40 # Bandage with a healer's Ladle
 const AREA_SHARE := 1.0 / 3.0 # of the life steal, from the second person one blast or volley reaches
 const LOW := 0.34 # of full health: Tourniquet works at and below this
-const STEW_MOST := 36 # health
+const STEW_MOST := 0.18 # of the hero's own health
 const RETURN := 4.0 # Reva's blade comes home this many times her share of attack speed faster
 const SALT_TICKS := 120
 const AFTER_TICKS := 360 # how long Chalk and Matches last
@@ -27,7 +27,7 @@ const ALL := [
 	{key = "whetstone", title = "Whetstone", price = 300, icon = "item-whetstone", text = "Your weapon hurts more", steps = [6, 12, 18], sign = "+", unit = "%"},
 	{key = "oil", title = "Oil can", price = 300, icon = "item-oil", text = "You attack more often", steps = [7, 14, 21], sign = "+", unit = "%"},
 	{key = "hose", title = "Hose", price = 350, icon = "item-hose", text = "Weapon damage heals you", steps = [8, 14, 20], sign = "", unit = "%"},
-	{key = "salt", title = "Salt", price = 300, icon = "item-salt", text = "Who you hit is healed less for 2 s", steps = [15, 30, 45], sign = "-", unit = "%"},
+	{key = "salt", title = "Salt", price = 300, icon = "item-salt", text = "Who you hit is healed less for 2 s", steps = [10, 20, 30], sign = "-", unit = "%"},
 	{key = "crowbar", title = "Crowbar", price = 250, icon = "item-crowbar", text = "Lamps, kites and bells break faster", steps = [20, 40, 60], sign = "+", unit = "%"},
 
 	{key = "fuse", title = "Fuse", price = 300, icon = "item-fuse", text = "Your abilities hurt more", steps = [6, 12, 18], sign = "+", unit = "%"},
@@ -36,7 +36,7 @@ const ALL := [
 	{key = "battery", title = "Battery", price = 350, icon = "item-battery", text = "Your ultimate is ready sooner", steps = [5, 10, 15], sign = "-", unit = "%"},
 	{key = "chalk", title = "Chalk", price = 250, icon = "item-chalk", text = "You hurt more for 6 s after a takedown", steps = [5, 10, 15], sign = "+", unit = "%"},
 
-	{key = "stew", title = "Stew", price = 300, icon = "item-stew", text = "More health", steps = [12, 24, 36], sign = "+", unit = ""},
+	{key = "stew", title = "Stew", price = 300, icon = "item-stew", text = "More health", steps = [6, 12, 18], sign = "+", unit = "%"},
 	{key = "plate", title = "Tin plate", price = 300, icon = "item-plate", text = "Weapons hurt you less", steps = [5, 10, 15], sign = "-", unit = "%"},
 	{key = "coat", title = "Thick coat", price = 300, icon = "item-coat", text = "Abilities hurt you less", steps = [6, 12, 18], sign = "-", unit = "%"},
 	{key = "tourniquet", title = "Tourniquet", price = 250, icon = "item-tourniquet", text = "Below a third health you are hurt less", steps = [10, 20, 30], sign = "-", unit = "%"},
@@ -70,7 +70,7 @@ static func item(owned: int) -> Dictionary:
 	return ALL[index] if index >= 0 else {}
 
 
-## Six empty slots.
+## Empty slots.
 static func none() -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(SLOTS)

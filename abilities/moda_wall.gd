@@ -18,6 +18,7 @@ const TALL := 2.4
 const BEND := 4.0 # metres: the radius of its curve, round his side
 const HALF := 0.5974 # radians to each side of that: asin(WIDE / 2 / BEND)
 const HEALTH := 500
+const DRINK := 0.25 # of the damage he does to people while it stands comes back to him as health
 const NEAR_CART := 2.0 # metres from the wall to the cart's side
 const RIDES := 256
 
@@ -72,6 +73,10 @@ func over(p: Node, c: RefCounted) -> bool:
 		if t.owner == p.slot and t.slot == slot and t.lands <= c.tick and t.gone > c.tick - 30:
 			return c.tick >= t.gone
 	return false
+
+
+func drinks(kit: RefCounted) -> float:
+	return DRINK if kit.phase[slot] == Phase.ACTIVE else 0.0
 
 
 static func yaw_byte(yaw: float) -> int:

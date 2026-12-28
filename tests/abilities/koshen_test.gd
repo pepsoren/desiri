@@ -218,7 +218,7 @@ func _rubble() -> void:
 	aims[k.id] = sun.global_position + Vector3(0, 1.4, 0)
 	tap(k, Command.ALT)
 	run(50)
-	check(sun.health == 350 and bell.health == 250, "a bell takes it (%d of 300 left)" % bell.health)
+	check(sun.health == 400 and bell.health == 250, "a bell takes it (%d of 300 left)" % bell.health)
 
 
 # ---- digging
@@ -883,7 +883,7 @@ func _sunday() -> void:
 	tap(k, Command.ALT)
 	run(60)
 	var end: Array = acted.filter(func(x: Dictionary) -> bool: return x.ability == "rubble")
-	check(s.health == 350 and end.size() == 1 and end[0].met == "ring", "Sunday's Ring stops rubble")
+	check(s.health == 400 and end.size() == 1 and end[0].met == "ring", "Sunday's Ring stops rubble")
 	# a cave-in cannot reach under a bell
 	fresh()
 	s = someone(1, YARD + Vector3(0, 0, -12), SUNDAY)

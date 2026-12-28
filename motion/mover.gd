@@ -43,6 +43,7 @@ var grips := [null, null] ## how a hand is turned instead of by its curve, see t
 var hang: Callable ## func(mover): the hero's own way to set the arms before the hands are moved
 var carry: Callable ## func(mover, pitch): the hero's own way to move both arms, once the body stands and the shoulders are where they are
 var world := Transform3D()
+var tumble := Transform3D.IDENTITY ## the whole figure turned over by its hero: what hangs feels it
 
 var _arms: Array = []
 var _hands := [0, 0]
@@ -227,7 +228,7 @@ func step(pitch: float, dt: float) -> bool:
 		_wake_on(dt)
 	if style.has("skirt"):
 		_skirt(false)
-	links.step(rig, world, dt)
+	links.step(rig, world * tumble, dt)
 	if style.has("skirt"):
 		_skirt(true)
 	rig.finish()

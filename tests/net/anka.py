@@ -175,7 +175,7 @@ def pulled(s, cs, loss):
 
 def cheat(which):
     PROXIES.clear()
-    s, cs = run.play(f"anka-{which}", ["keeper", "walker"], 100, 0, 0, seconds=30, extra=["--fast", f"--cheat={which}"], SCENE=SCENE)
+    s, cs = run.play(f"anka-{which}", ["keeper", "walker"], 100, 0, 0, seconds=45, extra=["--fast", f"--cheat={which}"], SCENE=SCENE)
     print(f"\n== a machine that says she can: {which}")
     basics(s, cs)
     her = next(c for c in cs if c["hero"] == "anka")

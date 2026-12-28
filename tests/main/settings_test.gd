@@ -94,11 +94,14 @@ func _files() -> void:
 			"screen": 1, "render_scale": 0.65, "upscaler": "fsr2", "fps_cap": 144, "vsync": "adaptive", "shadows": "off", "effects": "low",
 			"aa": "taa", "view": 87.0, "brightness": 1.2, "show_fps": true, "volume": 0.3, "effects_volume": 0.4, "interface_volume": 0.5, "announcer_volume": 0.6, "voices_volume": 0.65, "captions": true, "ears": "speakers",
 			"device": "Some speakers", "mute_unfocused": false, "hud_size": 1.2, "minimap_size": 0.8, "enemy": 2, "colours": "tritanopia",
-			"damage_numbers": false, "health_bars": false, "shake": 0.2, "reduce_flashes": true, "bots": "hard", "map": "city", "tutorial_done": true}
+			"damage_numbers": false, "health_bars": false, "shake": 0.2, "reduce_flashes": true, "bots": "hard", "map": "city", "tutorial_done": true,
+			"pad_look_x": 1.5, "pad_look_y": 0.6, "pad_deadzone": 0.22, "pad_aim_help": false, "pad_vibration": false, "pad_signs": "playstation"}
 	for key: String in changed:
 		a.set(key, changed[key])
 	a.set_key("jump", 1, "M:4")
 	a.set_key("ability_1", 0, "K:84", "sunday")
+	a.set_key("jump", 1, "J:1", "", true)
+	a.set_key("ability_1", 0, "A:5:1", "sunday", true)
 	a.set_crosshair("ines", "shape", "circle")
 	a.set_crosshair("ines", "color", "ffb02e")
 	a.save()
@@ -107,8 +110,9 @@ func _files() -> void:
 	var wrong := changed.keys().filter(func(k: String) -> bool: return b.get(k) != changed[k] and not (b.get(k) is float and is_equal_approx(b.get(k), changed[k])))
 	check(wrong.is_empty(), "every option is saved and read back (%s)" % [wrong])
 	check(b.keys_of("jump") == ["K:32", "M:4"] and b.keys_of("ability_1", "sunday") == ["K:84", ""] and b.keys_of("ability_1", "ines") == ["M:2", ""], "keys, for all and for one hero")
+	check(b.keys_of("jump", "", true) == ["J:0", "J:1"] and b.keys_of("ability_1", "sunday", true) == ["A:5:1", ""] and b.keys_of("ability_1", "ines", true) == ["A:4:1", ""], "pad buttons the same way")
 	check(b.crosshair_of("ines").shape == "circle" and b.crosshair_of("ines").color == "ffb02e" and b.crosshair_of("morra").shape == "crossdot", "crosshairs per hero")
-	var covered := changed.keys() + ["binds", "hero_binds", "crosshair", "hero_crosshairs"]
+	var covered := changed.keys() + ["binds", "hero_binds", "pad_binds", "pad_hero_binds", "crosshair", "hero_crosshairs"]
 	var missing := []
 	for section: String in Settings.SECTIONS:
 		missing.append_array(Settings.SECTIONS[section].filter(func(k: String) -> bool: return not k in covered))
@@ -137,6 +141,16 @@ func _files() -> void:
 	check(d.crosshair.shape == "crossdot" and d.crosshair.length == 40.0 and d.crosshair.color == "ffffff" and d.crosshair.gap == 9.0 and d.crosshair.dot == 8.0
 			and d.hero_crosshairs.is_empty(), "a damaged crosshair is mended")
 
+	write("[controls]\npad_look_x=99\npad_look_y=\"fast\"\npad_deadzone=nan\npad_aim_help=3\npad_vibration=\"no\"\n"
+			+ "pad_binds={\"jump\": [\"J:999\", \"A:5:1\"], \"reload\": [\"K:74\", \"A:3:1\"], \"fire\": [\"A:4:-1\", \"J:x\"], \"pause\": [\"J:1\", \"J:2\"], \"no_such\": [\"J:1\"]}\n"
+			+ "pad_hero_binds=7\n")
+	var p := made()
+	p.load_file()
+	check(p.pad_look_x == 3.0 and p.pad_look_y == 1.0 and p.pad_deadzone == 0.15 and p.pad_aim_help and p.pad_vibration and p.pad_hero_binds.is_empty(),
+			"wrong pad values are fitted or left at the default")
+	check(p.keys_of("jump", "", true) == ["", "A:5:1"] and p.keys_of("reload", "", true) == ["", ""] and p.keys_of("fire", "", true) == ["", ""]
+			and p.keys_of("pause", "", true) == ["J:6", "J:2"] and p.keys_of("jump") == ["K:32", ""], "bad pad buttons are dropped, Menu stays the menu")
+
 	write("[video\nthis is not a settings file {{{\n")
 	var e := made()
 	e.load_file()
@@ -157,11 +171,16 @@ func _files() -> void:
 
 # ---- keys
 
+## What of the keyboard and mouse the input map has for an action: the pad's buttons are in it too.
+func keyed(action: String) -> Array:
+	return InputMap.action_get_events(action).filter(func(e: InputEvent) -> bool: return e is InputEventKey or e is InputEventMouseButton)
+
+
 func _keys() -> void:
 	var s := made()
 	s.use_binds()
 	Binds.apply()
-	check(InputMap.action_get_events("ability_1").size() == 1 and Binds.label("ability_1") == "RMB" and Binds.label("ultimate") == "E"
+	check(keyed("ability_1").size() == 1 and Binds.label("ability_1") == "RMB" and Binds.label("ultimate") == "E"
 			and Binds.label("ability_3") == "F" and Binds.key("merjensy", Kit.ONE) == "Q" and Binds.key("merjensy", Kit.TWO) == "RMB", "the usual keys")
 	var plain := s.clashes("jump") + s.clashes("ability_1") + s.clashes("vote_1") + s.clashes("reload")
 	check(plain.is_empty(), "no clashes as it comes (%s)" % [plain])
@@ -187,7 +206,7 @@ func _keys() -> void:
 	s.set_key("jump", 0, "")
 	s.set_key("jump", 1, "M:%d" % MOUSE_BUTTON_WHEEL_DOWN)
 	Binds.apply()
-	check(InputMap.action_get_events("jump").size() == 1 and Binds.label("jump") == "WHEEL DN", "the wheel can be bound, a place left empty")
+	check(keyed("jump").size() == 1 and Binds.label("jump") == "WHEEL DN", "the wheel can be bound, a place left empty")
 	s.reset_keys()
 	Binds.apply()
 	check(Binds.label("jump") == "SPACE" and Binds.label("ultimate", "sunday") == "E", "reset brings every key back")

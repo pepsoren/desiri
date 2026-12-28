@@ -1,4 +1,4 @@
-// Scrap metal: plates, bolts, bent bars and shavings, all in one mesh (vfx/kit.gd _junk); an instance shows one of them.
+// Scrap metal: plates, bolts, bent bars, shavings, and quills, all in one mesh (vfx/kit.gd _junk); an instance shows one of them.
 // Thrown once, it flies, falls, bounces and lies there; or it is held somewhere and said again every frame.
 //   columns  3: from     0: velocity, or held: x, y, z of its turn (a quaternion, w positive)
 //            1: size, spin (rad/s), height of the floor     2: pull down, which one + drag / 20, how much light runs along its edges
@@ -9,6 +9,8 @@ render_mode unshaded, shadows_disabled, skip_vertex_transform, cull_disabled;
 
 varying flat vec3 tint;
 varying flat float wake;
+varying float raw; // the cut root of a quill
+varying flat float quill;
 varying vec3 wpos;
 varying vec3 wnrm;
 
@@ -58,6 +60,8 @@ void vertex() {
 	NORMAL = (VIEW_MATRIX * vec4(wnrm, 0.0)).xyz;
 	tint = COLOR.rgb;
 	wake = m.z;
+	raw = UV.y;
+	quill = step(3.5, which);
 }
 
 void fragment() {
@@ -65,8 +69,9 @@ void fragment() {
 	vec3 eye = normalize(CAMERA_POSITION_WORLD - wpos);
 	n = dot(n, eye) < 0.0 ? -n : n;
 	float l = dot(n, normalize(vec3(-0.55, 0.72, 0.32)));
-	vec3 lit = tint * (1.0 + 1.1 * step(0.70, l)); // a plate that catches the sky is a hard bright patch
-	vec3 dark = tint * vec3(0.30, 0.36, 0.44);
+	vec3 tint_ = raw > 0.5 ? vec3(0.115, 0.075, 0.085) : tint;
+	vec3 lit = tint_ * (1.0 + 1.1 * step(0.70, l) * (1.0 - quill)); // a plate that catches the sky is a hard bright patch
+	vec3 dark = tint_ * mix(vec3(0.30, 0.36, 0.44), vec3(0.60, 0.68, 0.78), quill); // horn lets some through
 	vec3 col = mix(dark, lit, step(0.05, l));
 	float edge = 1.0 - dot(n, eye);
 	vec3 mint = vec3(0.212, 0.871, 0.552);

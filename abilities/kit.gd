@@ -64,6 +64,8 @@ var swift := 0.0 # share by which waits run faster, not the ultimate's
 var memory := PackedInt32Array() # the hero's own predicted state, Hero.memory words of 16 bits. Abilities say what they mean
 var mods := Mods.new() # what this player's items and cards change
 var stopped := 0.0 # server: what earn() has given since the shop last looked
+var ringed := 0.0 # server: damage's worth of that which a Ring stopped and nobody has looked at yet, in ticks of charge
+var ring_gave := 0.0 # server: health their last Ring has given back so far
 var _owed := 0.0 # server: parts of a tick of charge not yet given
 
 ## What happened in the last step: [slot, Moment]. Not state; read it right after step().
@@ -398,9 +400,11 @@ func can_fire() -> bool:
 	return not moments.any(func(m: Array) -> bool: return m[1] == Moment.LAND and hero.abilities[m[0]].windup_holds_fire)
 
 
-## Charge for what the ring or the bell stops.
-func earn(ticks: float) -> void:
+## Charge for what the ring or, with `ring` false, something else of theirs stops.
+func earn(ticks: float, ring := true) -> void:
 	stopped += ticks
+	if ring:
+		ringed += ticks
 	_build(ticks * mods.loud())
 
 

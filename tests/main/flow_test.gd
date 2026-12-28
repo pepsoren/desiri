@@ -203,8 +203,8 @@ func _on_event(e: Dictionary) -> void:
 		moved_at_start = left_again + joined
 	elif e.type == "match_end":
 		var rows: Array = e.get("table", [])
-		note(rows.size() == Session.players.size() and rows == game.flow.table and rows.all(func(r: Dictionary) -> bool: return r.name != "" and r.hero != "" and r.items.size() == 6),
-				"the table has everyone in it, with a hero, a name and six places for items")
+		note(rows.size() == Session.players.size() and rows == game.flow.table and rows.all(func(r: Dictionary) -> bool: return r.name != "" and r.hero != "" and r.items.size() == 4),
+				"the table has everyone in it, with a hero, a name and four places for items")
 		var sums := [{}, {}]
 		for r: Dictionary in rows:
 			for key: String in game.flow.COLUMNS:

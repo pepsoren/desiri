@@ -225,7 +225,7 @@ func _pick(me) -> void:
 	pick.roles.index_pressed.emit(4) # support
 	pick.roles.hide()
 	await wait(0.2)
-	check(pick.doors.keys() == [3, 4], "and filter the doors (%s)" % [pick.doors.keys()])
+	check(pick.doors.keys() == [3, 4, 11], "and filter the doors (%s)" % [pick.doors.keys()])
 	pick.roles.index_pressed.emit(0)
 	await wait(0.2)
 	check(pick.doors.size() == HeroesLink.list().size(), "all roles again")

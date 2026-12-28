@@ -12,7 +12,7 @@ const Rock := preload("res://desiri_look/rock.gd")
 enum { SPLAT, SPLAT2, PUFF, PUFF2, STAR, BURST, SHARD, DROP, RING, CRESCENT, PLUS, SCRAP, SMEAR, NEEDLE, CURL, CHIP }
 enum { FACE, ALONG, FLAT } ## How a bit lies.
 enum { TORN, SOLID, DASHES, FLAME, OWN_FLAME, NEAR } ## Styles of a line. NEAR: solid, and whole before one's own eyes.
-enum { PLATE, BOLT, BAR, SHAVING } ## What scrap there is.
+enum { PLATE, BOLT, BAR, SHAVING, QUILL } ## What scrap there is. A quill's point is up its y.
 enum { AREA, CRACKS, SPLASH, SOUND, GOOD, PIT } ## Forms of a mark.
 
 const BITS := 1024
@@ -22,7 +22,7 @@ const STRIPS := 192
 const CORDS := 160
 const CHUNKS := 256
 const SCRAPS := 192
-const STUCK := 112
+const STUCK := 192
 const SHEETS := 40
 const MARKS := 64
 const LIGHTS := 4
@@ -273,7 +273,7 @@ func chunk(at: Vector3, way: Vector3, size: float, life: float, color: Color, fl
 	_chunks.set_instance_custom_data(i, Color(clock + more.get("late", 0.0), life, _rng.randf(), 0))
 
 
-## Scrap metal, thrown: it flies, falls, jumps once and lies there. which: PLATE, BOLT, BAR or SHAVING.
+## Scrap metal, thrown: it flies, falls, jumps once and lies there. which: PLATE, BOLT, BAR, SHAVING or QUILL.
 ## more: pull, drag, spin, glow (0..1, light along its edges), late
 func scrap(which: int, at: Vector3, way: Vector3, size: float, life: float, color: Color, floor_y: float, more := {}) -> void:
 	if off:
@@ -439,7 +439,8 @@ static func _weave(rows: Array) -> ArrayMesh:
 	return st.commit()
 
 
-## Four pieces of scrap in one mesh, each about a metre long; UV.x says which one a corner belongs to.
+## Five pieces of scrap in one mesh, each about a metre long; UV.x says which one a corner belongs to, and UV.y how
+## raw it is there: the root of a quill.
 static func _junk() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -458,6 +459,17 @@ static func _junk() -> ArrayMesh:
 	_slab(st, BAR, beam, 0.26, Transform3D(Basis(Vector3.BACK, -1.75), Vector3(0.36, 0.33, 0)))
 	# a shaving
 	_slab(st, SHAVING, [Vector2(-0.5, 0.0), Vector2(0.0, -0.10), Vector2(0.5, 0.03), Vector2(0.02, 0.07)], 0.03, Transform3D.IDENTITY)
+	# a quill: a dark cut root, a belly and a long point, a little bent like the ones on its back
+	const RINGS: Array[Vector3] = [Vector3(-0.50, 0.014, 1.0), Vector3(-0.465, 0.031, 0.55), Vector3(-0.28, 0.036, 0.0), Vector3(0.08, 0.023, 0.0), Vector3(0.50, 0.001, 0.0)] # how high, how thick, how dark
+	for i in RINGS.size() - 1:
+		for side in 4:
+			var out := [Vector2.from_angle(side * TAU / 4.0), Vector2.from_angle((side + 1) * TAU / 4.0)]
+			var at := func(ring: Vector3, k: int) -> Array: return [Vector3(out[k].x * ring.y + 0.035 * (1.0 - 4.0 * ring.x * ring.x), ring.x, out[k].y * ring.y), ring.z]
+			var n := Vector3(out[0].x + out[1].x, 0.0, out[0].y + out[1].y).normalized()
+			for v: Array in [at.call(RINGS[i], 0), at.call(RINGS[i + 1], 0), at.call(RINGS[i + 1], 1), at.call(RINGS[i], 0), at.call(RINGS[i + 1], 1), at.call(RINGS[i], 1)]:
+				st.set_uv(Vector2(QUILL, v[1]))
+				st.set_normal(n)
+				st.add_vertex(v[0])
 	return st.commit()
 
 

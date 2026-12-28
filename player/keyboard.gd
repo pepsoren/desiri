@@ -1,9 +1,11 @@
 extends Node
-## Turns mouse and keys into commands for the player at this machine.
+## Turns mouse, keys and pad buttons into commands for the player at this machine. The sticks come by way of
+## player/pad.gd.
 
 const Command := preload("res://net/command.gd")
 const Binds := preload("res://player/binds.gd")
 const Kit := preload("res://abilities/kit.gd")
+const Pad := preload("res://player/pad.gd")
 
 var player: Node
 var sensitivity := 0.0022 # radians per mouse count
@@ -62,9 +64,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if look_always or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			# counts of the mouse itself: the same turn whatever the window or the resolution
-			var by: Vector2 = event.screen_relative * invert * sensitivity * (aim_sensitivity if _aiming() else 1.0)
-			player.look.x = wrapf(player.look.x - by.x, -PI, PI)
-			player.look.y = clampf(player.look.y - by.y, -PI / 2, PI / 2)
+			turn(event.screen_relative * sensitivity)
 		return
 	# apart, not one or the other: a key may be bound twice, and a wheel step is over at once
 	if event.is_action_pressed("jump"):
@@ -77,6 +77,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	for action: String in _keys:
 		if event.is_action_pressed(action):
 			_press(_keys[action])
+
+
+## Turns the view by this much, in radians: the way in for the mouse and for the right stick.
+func turn(by: Vector2) -> void:
+	by *= invert * (aim_sensitivity if _aiming() else 1.0)
+	player.look.x = wrapf(player.look.x - by.x, -PI, PI)
+	player.look.y = clampf(player.look.y - by.y, -PI / 2, PI / 2)
 
 
 func _press(bit: int) -> void:
@@ -124,7 +131,8 @@ func fill(_player: Node, c: Command) -> void:
 		_reload = false
 		_taps = 0
 		return
-	c.set_direction(Input.get_vector("move_left", "move_right", "move_forward", "move_back"))
+	var way := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	c.set_direction(way if way else Pad.walk)
 	if _jump or Input.is_action_pressed("jump"):
 		c.buttons |= Command.JUMP
 	if _fire or Input.is_action_pressed("fire"):

@@ -13,7 +13,7 @@ static func make() -> Hero:
 	var h: Hero = load("res://heroes/moda.gd").new()
 	h.key = "moda"
 	h.title = "MODA"
-	h.health = 400
+	h.health = 450
 	h.speed = T.RUN_SPEED * 0.92 # a little slower than the others
 	h.eye = 1.72 # body as Sunday's
 	h.body_radius = 0.55

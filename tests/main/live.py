@@ -106,7 +106,7 @@ def hero():
     check(not errors, f"no script errors {errors[:3]}")
     people = r["heroes"]
     host = next(p for p in people if p["id"] == 1)
-    check(host["hero"] == "sunday" and host["health"] == 350, f"the host is Sunday with 350 health {host}")
+    check(host["hero"] == "sunday" and host["health"] == 400, f"the host is Sunday with 400 health {host}")
     crews = [[p["hero"] for p in people if p["crew"] == c] for c in (0, 1)]
     check(len(people) == 10 and crews[host["crew"]].count("sunday") == 1 and all(len(set(c)) == 5 for c in crews), f"and the bots were dealt the rest, nobody twice in a crew {crews}")
 

@@ -114,9 +114,16 @@ const ALL := {
 	"anka_grab": [2, "big", 0.0], "anka_slam": [2, "big", 0.0], "anka_slam_bare": [2, "big", 0.0], "anka_aside": [3, "act", 0.0],
 	"anka_beat": [1, "act", 0.0], "anka_ready": [1, "warn", 4.0], "anka_click": [2, "act", 0.0], "anka_restart": [1, "ult", 2.0], "anka_rise": [1, "ult", 0.0],
 	"anka_coat": [3, "step", 0.0],
+	# Jubal and Pinto
+	"mender_spit": [8, "gun", 0.0], "mender_spit_hit": [8, "hit", 2.0], "mender_spit_wall": [6, "hit", 0.0],
+	"mender_quill": [6, "act", 0.0], "mender_quill_in": [4, "act", 0.0], "mender_quill_wall": [5, "hit", 0.0], "mender_take": [4, "act", 0.0],
+	"mender_leap": [3, "act", 0.0], "mender_bound": [3, "big", 0.0], "mender_down": [3, "act", 0.0],
+	"mender_send": [1, "ult", 0.0], "mender_off": [1, "ult", 0.0], "mender_pounce": [1, "ult", 0.0], "mender_burst": [2, "ult", 0.0],
+	"mender_pierced": [4, "act", 2.0], "mender_opened": [1, "act", 0.0], "mender_home": [2, "act", 0.0],
+	"mender_idle": [8, "hush", 0.0], "mender_coat": [3, "step", 0.0],
 	# everyone
 	"fall_sunday": [1, "fall", 0.0], "fall_ines": [1, "fall", 0.0], "fall_koshen": [1, "fall", 0.0],
-	"fall_merjensy": [1, "fall", 0.0], "fall_morra": [1, "fall", 0.0], "fall_reva": [1, "fall", 0.0], "fall_moda": [1, "fall", 0.0], "fall_azza": [1, "fall", 0.0], "fall_sella": [1, "fall", -1.5], "fall_korda": [1, "fall", 0.0], "fall_anka": [1, "fall", 0.0], "fall_gun": [1, "fall", 0.0],
+	"fall_merjensy": [1, "fall", 0.0], "fall_morra": [1, "fall", 0.0], "fall_reva": [1, "fall", 0.0], "fall_moda": [1, "fall", 0.0], "fall_azza": [1, "fall", 0.0], "fall_sella": [1, "fall", -1.5], "fall_korda": [1, "fall", 0.0], "fall_anka": [1, "fall", 0.0], "fall_mender": [1, "fall", 0.0], "fall_gun": [1, "fall", 0.0],
 	"near_miss": [5, "act", 0.0], "ult_ready": [1, "act", 0.0],
 	"step_heavy_stone": [6, "step", 0.0], "step_heavy_wood": [6, "step", 0.0], "step_heavy_water": [6, "step", 0.0],
 	"step_boots_stone": [6, "step", 0.0], "step_boots_wood": [6, "step", 0.0], "step_boots_water": [6, "step", 0.0],
@@ -129,6 +136,8 @@ const ALL := {
 	"land_child": [3, "step", 0.0],
 	"step_plate_stone": [6, "step", 0.0], "step_plate_wood": [6, "step", 0.0], "step_plate_water": [6, "step", 0.0],
 	"land_plate": [3, "step", 0.0],
+	"step_rags_stone": [6, "step", 0.0], "step_rags_wood": [6, "step", 0.0], "step_rags_water": [6, "step", 0.0],
+	"land_rags": [3, "step", 0.0],
 	"land_heavy": [3, "step", 0.0], "land_boots": [3, "step", 0.0], "land_wire": [3, "step", 0.0], "land_paws": [3, "step", 0.0], "land_thin": [3, "step", 0.0],
 }
 ## What others hear is another recording than what is at your own ear: name -> {ending: variants}.
@@ -141,9 +150,10 @@ const VERSIONS := {
 	"sella_toss": {"_near": 5},
 	"korda_needle": {"_near": 5}, "korda_lash": {"_near": 4},
 	"anka_sweep": {"_near": 5},
+	"mender_spit": {"_near": 6, "_far": 4}, "mender_quill": {"_near": 5},
 	"moda_fire_end": {"_near": 3, "_far": 2},
 }
-const GUNS := {"shot": true, "ines_shot": true, "ines_bore": true, "bolt_fire": true, "moda_fire_end": true}
+const GUNS := {"shot": true, "ines_shot": true, "ines_bore": true, "bolt_fire": true, "moda_fire_end": true, "mender_spit": true}
 ## Loops: name -> dB. ui/sound.gd looper() makes them, run() starts them.
 const LOOPS := {
 	"ambient": 8.0, "cart_loop": 0.0, "capture_loop": 0.0, "low_health": 5.0,
@@ -153,6 +163,7 @@ const LOOPS := {
 	"sella_seed_hum": 3.0,
 	"korda_loop_play": 3.0, "korda_echo_hum": 3.0, "korda_reel_play": 4.0, "korda_reel_man": 4.0,
 	"anka_magnet_hum": 0.0, "anka_magnet_load": 0.0,
+	"mender_mend": 0.0, "mender_run": 0.0,
 	"moda_fire": -1.5, "moda_fire_near": 0.0, "moda_fire_far": 0.0, "moda_barrels": 0.0, "moda_heat": 0.0, "moda_steam": 0.0,
 }
 
@@ -167,8 +178,8 @@ const DRAWN := {"ring_hit": "hit", "bell_hit": "hit", "rubble_hit": "hit", "hole
 		"jump": "step", "cart_creak": "act", "cart_go": "act", "cart_stop": "act", "capture_step": "big"}
 
 ## How each hero walks; everyone else wears boots.
-const FEET := {"sunday": "heavy", "koshen": "paws", "merjensy": "thin", "ines": "wire", "moda": "heavy", "reva": "boots", "azza": "robe", "sella": "child", "korda": "boots", "anka": "plate"}
+const FEET := {"sunday": "heavy", "koshen": "paws", "merjensy": "thin", "ines": "wire", "moda": "heavy", "reva": "boots", "azza": "robe", "sella": "child", "korda": "boots", "anka": "plate", "mender": "rags"}
 ## When this is heard, that wind-up of the same player is over.
 const ENDS := {"lamp_break": "overload_whine", "overload_burst": "overload_whine", "kite_snap": "sail_crack", "bell_break": "bell_fall",
 		"korda_rewound": "korda_rewind", "korda_flip_wind": "korda_rewind", "korda_reel_open": "korda_flip_far",
-		"anka_charge": "anka_charge_wind", "anka_rise": "anka_restart"}
+		"anka_charge": "anka_charge_wind", "anka_rise": "anka_restart", "mender_bound": "mender_leap"}

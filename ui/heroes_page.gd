@@ -13,6 +13,7 @@ const KitPage := preload("res://ui/kit_page.gd")
 const Faces := preload("res://ui/faces.gd")
 const Finish := preload("res://ui/finish.gd")
 const WallButton := preload("res://ui/wall_button.gd")
+const PadMenu := preload("res://ui/pad_menu.gd")
 
 const TILE := Vector2(108, 134)
 const RIGHT := 870.0
@@ -110,6 +111,12 @@ func _ready() -> void:
 		var b := _clear(Rect2(RIGHT + i % 4 * (wide + 14.0), 492 + i / 4 * 212, wide, 200), _page)
 		b.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
 		b.gui_input.connect(_card_input.bind(i))
+		b.set_meta("pad", func() -> void:
+			if _can_add(i):
+				add_point(i)
+			else: # full: start this one again
+				set_point(i, 0))
+		b.set_meta("pad_x", take_point.bind(i))
 		cards.append(b)
 	back = WallButton.new("back", 50, "amber")
 	back.position = Vector2(780, 932)
@@ -415,7 +422,7 @@ func _draw_tile(b: Button, key: String) -> void:
 	Faces.draw(b, info, box)
 	if on:
 		Look.outline(b, Look.arch(box, 1), Look.BONE, 6.0, false)
-	elif b.is_hovered() or b.has_focus():
+	elif PadMenu.lit(b) or b.has_focus():
 		Look.outline(b, Look.arch(box, 1), Color(Look.BONE, 0.6), 4.0, false)
 
 
@@ -443,7 +450,7 @@ func _draw_face() -> void:
 	var all := Cards.list(hero)
 	for i in all.size():
 		var b := cards[i]
-		CardFace.draw(_face, Rect2(b.position, b.size), all[i], points[i], _can_add(i), b.is_hovered() or b.has_focus())
+		CardFace.draw(_face, Rect2(b.position, b.size), all[i], points[i], _can_add(i), PadMenu.lit(b) or b.has_focus())
 		if b.has_focus():
 			_face.draw_rect(Rect2(b.position, b.size).grow(3), Look.AMBER, false, 3.0)
 
@@ -454,7 +461,7 @@ func _draw_abilities() -> void:
 		var b := abilities[i]
 		var a: Dictionary = _rows[i]
 		var box := Rect2(b.position, b.size)
-		var lit := b.is_hovered() or b.has_focus()
+		var lit := PadMenu.lit(b) or b.has_focus()
 		if lit:
 			shown = i
 		_face.draw_rect(box, Look.FILL if lit else Look.LIFT)

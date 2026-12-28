@@ -172,7 +172,7 @@ func hud(on: Control) -> void:
 	on.draw_set_transform(on.size / 2.0, 0.0, Vector2.ONE * on.settings.hud_size)
 	var mid := Vector2.ZERO
 	on.draw_arc(mid, ARC, FROM * PI, TO * PI, 24, Color(Look.TEAL, 0.75), 11.0, true)
-	var color: Color = Look.pale(Look.RED) if seen.full else State.MINT
+	var color := State.MINT
 	if seen.load > 0.0:
 		on.draw_arc(mid, ARC, FROM * PI, lerpf(FROM, TO, seen.load) * PI, 24, color, 6.0, true)
 	if seen.full:

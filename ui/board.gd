@@ -59,5 +59,5 @@ static func _crew(on: CanvasItem, game: Node, me: Player, crew: int, at: Vector2
 		Look.plain(on, Vector2(at.x + 882, y + 46), str(r.deaths), 32, ink, 0, "black")
 		var owned: Array = game.shop.of(id)
 		if owned:
-			Worn.row(on, Vector2(at.x + 512, y + 14), owned[1], 36, 6, ink, Color(ink, 0.13))
+			Worn.row(on, Vector2(at.x + 548, y + 14), owned[1], 36, 6, ink, Color(ink, 0.13))
 		y += ROW

@@ -15,6 +15,7 @@ signal map_chosen(key: String) ## For a match on this machine.
 
 const Look := preload("res://ui/look.gd")
 const WallButton := preload("res://ui/wall_button.gd")
+const PadMenu := preload("res://ui/pad_menu.gd")
 const Door := preload("res://net/door.gd")
 const Version := preload("res://net/version.gd")
 
@@ -271,7 +272,7 @@ func _process(dt: float) -> void:
 
 
 func _draw_name() -> void:
-	var lit := name_button.is_hovered() or name_box.visible
+	var lit := PadMenu.lit(name_button) or name_box.visible
 	Look.icon(name_button, "crew", Vector2(28, 32), 44, Look.BLUE)
 	var wide := Look.text(name_button, Vector2(64, 42), _shown_name, 32, Look.WHITE if lit else Look.BONE, -1)
 	var x := 64 + wide + 16

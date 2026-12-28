@@ -14,6 +14,7 @@ const WallButton := preload("res://ui/wall_button.gd")
 const Player := preload("res://player/player.gd")
 const Worn := preload("res://ui/worn.gd")
 const Binds := preload("res://player/binds.gd")
+const PadMenu := preload("res://ui/pad_menu.gd")
 const Kit := preload("res://abilities/kit.gd")
 
 var game: Node
@@ -194,7 +195,7 @@ func _draw_face() -> void:
 	_draw_abilities()
 	if route_tab.visible:
 		var box := Rect2(route_tab.position, route_tab.size)
-		_face.draw_rect(box, Look.FILL if route_tab.is_hovered() else Look.LIFT)
+		_face.draw_rect(box, Look.FILL if PadMenu.lit(route_tab) else Look.LIFT)
 		Look.wall(_face, Vector2(box.get_center().x, box.position.y + 24), "route", 28, Look.BONE, 0)
 
 
@@ -239,7 +240,7 @@ func _draw_door(me: Player, index: int, box: Rect2) -> void:
 	elif mates[1]:
 		who = mates[1][0]
 		_dashes(Look.arch(box, -3))
-	if not mine and doors[index].is_hovered() and not game.picks.locked(me.id):
+	if not mine and PadMenu.lit(doors[index]) and not game.picks.locked(me.id):
 		Look.outline(_face, Look.arch(box, -5), Color(Look.BONE, 0.55), 5.0, false) # it can be clicked
 	if who != 0:
 		var high := 38.0 if _many else 56.0
@@ -305,7 +306,7 @@ func _draw_abilities() -> void:
 	if hero.is_empty():
 		return
 	abilities_button.size.x = hero.abilities.size() * 132 + 40
-	if abilities_button.is_hovered():
+	if PadMenu.lit(abilities_button):
 		_face.draw_rect(Rect2(abilities_button.position, abilities_button.size), Look.LIFT)
 	Worn.key(_face, Vector2(80 + hero.abilities.size() * 132, 906), Binds.label("abilities"), 28.0, Look.FILL, Look.BONE)
 	var x := 139.0

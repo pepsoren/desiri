@@ -10,14 +10,14 @@ const Things := preload("res://abilities/things.gd")
 
 ## What the shot from `from` to `to` meets first: [metres, "bell", Thing], [metres, "thing", Thing] for
 ## one of the other crew's that can be shot, [metres, "screen", Thing] for a screen of theirs, [metres, "ring", player],
-## [metres, "magnet", player] for one who takes shots out of the air (only with `bends`), [metres, "cart", null], or [INF, "", null]. Favours the shooter in all cases:
+## [metres, "magnet", player] for one who takes basic attacks out of the air (only with `basic`), [metres, "cart", null], or [INF, "", null]. Favours the shooter in all cases:
 ## - A bell stands from the tick it was announced for on everyone's clock, so it is judged by the tick
 ##   of the command: fired before it landed on the shooter's own screen, the shot goes through.
 ## - A ring moves with its player, so it is judged where and whether the shooter saw it, at `seen`.
 ## - The cart is judged where it was on their screen, at `picture` (see Cart.picture).
 ## - So does what takes shots out of the air; `wide` is the shot's own radius for it.
 ## With `things` false what can be shot is left out: see thing().
-static func stop(session: Node, shooter: Node, from: Vector3, to: Vector3, tick: int, seen: float, picture: float, things := true, bends := false, wide := 0.0) -> Array:
+static func stop(session: Node, shooter: Node, from: Vector3, to: Vector3, tick: int, seen: float, picture: float, things := true, basic := true, wide := 0.0) -> Array:
 	var out := [INF, "", null]
 	var cart: float = session.cart.blocks(from, to, picture)
 	if cart > 0.0: # 0: they are wedged in it, and shoot out of it
@@ -40,7 +40,7 @@ static func stop(session: Node, shooter: Node, from: Vector3, to: Vector3, tick:
 			out = [d, "ring", q]
 	if object and object[0] < out[0]:
 		out = [object[0], "thing", object[1]]
-	if bends:
+	if basic:
 		var taken := magnet(session, shooter.crew, from, to, seen, wide)
 		if taken[0] < out[0]:
 			out = [taken[0], "magnet", taken[1]]
@@ -48,13 +48,13 @@ static func stop(session: Node, shooter: Node, from: Vector3, to: Vector3, tick:
 
 
 ## The first of the other crew than `crew` who takes a shot on its way from->to out of the air, where and whether the
-## shooter saw them holding it up at `seen`: [metres, player] or [INF, null]. On the server only if it still has room.
+## shooter saw them holding it up at `seen`: [metres, player] or [INF, null].
 static func magnet(session: Node, crew: int, from: Vector3, to: Vector3, seen: float, wide := 0.0) -> Array:
 	var out := [INF, null]
 	for q: Node in session.players.values():
 		if q.crew == crew or not q.hero.catcher or not q.alive or not q.track.sample(seen) or not q.track.alive:
 			continue
-		if session.server and (q.track.life != q.life or q.hero.catcher.catches_no_more(q.kit)) or not q.hero.catcher.catching(q.track.act, q.track.shown):
+		if session.server and q.track.life != q.life or not q.hero.catcher.catching(q.track.act, q.track.shown):
 			continue
 		var bell: RefCounted = session.things.over(q.track.pos, int(seen))
 		if bell and session.things.over(from, int(seen)) != bell: # nothing gets in to it

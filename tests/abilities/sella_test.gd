@@ -1266,7 +1266,7 @@ func _death() -> void:
 
 func _cards() -> void:
 	await _open_way()
-	var none := PackedByteArray([0, 0, 0, 0, 0, 0])
+	var none := PackedByteArray([0, 0, 0, 0])
 	var own := func(who: Player, i: int, n: int) -> void:
 		var c := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
 		c[i] = n

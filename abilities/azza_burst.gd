@@ -14,10 +14,11 @@ static func points(feet: Vector3, height: float) -> Array[Vector3]:
 
 
 ## What is between `from` and `to` for one of the crew `crew`: ["", null] if nothing, else "wall", "cart",
-## "bell", "screen" or "ring" and the thing or the player. `skip`: the bell that is being looked at.
+## "bell", "screen", "ring" or "magnet" and the thing or the player. `skip`: the bell that is being looked at.
 ## With `shields` false only what is solid counts: flames under someone's feet.
+## With `basic`, for what a weapon does, so does a magnet: "magnet".
 static func between(session: Node, space: PhysicsDirectSpaceState3D, crew: int, from: Vector3, to: Vector3,
-		tick: int, seen: float, picture: float, skip: RefCounted = null, shields := true) -> Array:
+		tick: int, seen: float, picture: float, skip: RefCounted = null, shields := true, basic := false) -> Array:
 	if Ground.ray(space, from, to):
 		return ["wall", null]
 	if session.cart.blocks(from, to, picture) >= 0.0:
@@ -35,7 +36,8 @@ static func between(session: Node, space: PhysicsDirectSpaceState3D, crew: int, 
 			continue
 		if Shape.enter_ball(from, to, q.track.pos + Vector3(0, 1.0, 0), q.hero.shield) >= 0.0:
 			return ["ring", q]
-	return ["", null]
+	var taken := Aim.magnet(session, crew, from, to, seen) if basic else [INF, null]
+	return ["magnet", taken[1]] if taken[1] else ["", null]
 
 
 ## Metres from `at` to the body of someone whose feet are at `feet`, 0 inside it.
@@ -85,7 +87,7 @@ static func burst(server: RefCounted, by: Node, at: Vector3, radius: float, amou
 		for point: Vector3 in points(v[1], q.hero.body_height):
 			if open:
 				break
-			kept = between(session, space, by.crew, at, point, tick, seen, picture)
+			kept = between(session, space, by.crew, at, point, tick, seen, picture, null, true, weapon)
 			open = kept[0] == ""
 		if open:
 			server.damage(q, damage, by.id, true, weapon)
@@ -96,6 +98,8 @@ static func burst(server: RefCounted, by: Node, at: Vector3, radius: float, amou
 				server.hurt_thing(kept[1], damage, by)
 			elif kept[0] == "ring":
 				kept[1].kit.earn(damage * kept[1].hero.charge_per_stopped)
+			elif kept[0] == "magnet":
+				server.caught(kept[1], damage, by, at)
 	for t: RefCounted in session.things.targets(by.crew, tick) + session.things.walls(tick):
 		if t.crew == by.crew and t.ability.thing_foe(t) != by.crew or t.health <= 0: # own walls, not what is theirs to shoot
 			continue

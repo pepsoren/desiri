@@ -26,8 +26,8 @@ Gentle giant with a cracked bell from a drowned city.
 - Answer: every ring has a wind-up, the bell can be broken open, and he has no protection while it is down.
 
 Starting numbers for the first build (the basic gun does 120 damage a second, people have 200 health):
-- Health 350. Clapper: reach 4.5 m, a 70 degree sweep, 55 damage, one swing every 0.9 s; the hit lands 0.25 s in.
-- Ring (right click): 0.5 s wind-up, then for 2 s shots from outside stop at a 5 m ring around him. 12 s wait.
+- Health 400. Clapper: reach 4.5 m, a 70 degree sweep, 55 damage, one swing every 0.9 s; the hit lands 0.25 s in.
+- Ring (right click): 0.5 s wind-up, then for 2 s shots from outside stop at a 5 m ring around him. Half of what it stops heals him, 80 at most. 12 s wait.
 - Drop (Q): aims at a spot up to 12 m off, a marker shows for 0.7 s, then the bell lands. 2.2 m wide, 300 health, stands 4 s. Nobody and no shot gets in or out. Whoever is inside can break it too. No Ring while it is down. 14 s wait from when it is back.
 - Toll (E, ultimate): 1.5 s wind-up everyone can hear, 15 m, through walls. Enemies are slowed by 60% and can't use abilities for 1.5 s; they can still shoot. Ready after about 150 s, a little sooner for fighting well. Interrupted during the wind-up (death, stagger): half the charge is lost. Same rule for every hero's ultimate (the designer, 2026-12-26).
 
@@ -58,11 +58,11 @@ Flies a huge kite of old solar cloth on a long line.
 
 Starting numbers (changed: the kite is always with her, so Ride and Stake are her two abilities):
 - Health 200. Charges: one every 0.6 s, 45 damage, growing to 58 after 10 s of flying. They take time to arrive (60 m a second), reach 40 m, spread 0.5 degrees, no reload.
-- Kite (always on): flies 6 m up and follows her slowly (3 m a second). Friends in the 4 m circle under it heal 15 a second (she heals half). 250 health. Shot down, it takes 10 s to come back.
+- Kite (always on): flies 6 m up and follows her slowly (3 m a second). Friends in the 4 m circle under it heal 20 a second (she heals half). 250 health. Shot down, it takes 10 s to come back.
 - Ceilings: under a 5 m roof the kite is small (2.5 m circle, no power build-up). Lower than that it folds and does nothing.
 - Stake (right click): 0.6 s wind-up, pegs the line to the ground or the cart. The kite stays there (or rides the cart) for 10 s while she goes elsewhere, but her charges drop to 45. The peg has 100 health. 8 s wait after it comes back.
 - Ride (Q): 0.5 s wind-up, she is hauled up to just under the kite and hangs up to 3 s, shooting. Easy to see and hit. Needs open sky and the kite in hand. 10 s wait.
-- Full cloth (E, ultimate): 1.5 s wind-up with a loud sail crack. The circle grows to 9 m, heals 25 a second, friends in it take 15% less damage, the kite has 500 health. Lasts 8 s. Needs open sky. Ready after about 150 s.
+- Full cloth (E, ultimate): 1.5 s wind-up with a loud sail crack. The circle grows to 9 m, heals 35 a second, friends in it take 15% less damage, the kite has 500 health. Lasts 8 s. Needs open sky. Ready after about 150 s.
 - Answers: shoot the kite or the peg, shoot her while she hangs, take the fight under a roof.
 
 ## In for the blockout (the designer liked the names; kits not reviewed yet)
@@ -92,10 +92,10 @@ Caretaker robot who kept the lights on in an empty shelter for centuries. EMERGE
 
 Starting numbers (changed: her beam can feed one of her lamps, and a burst lamp warns first):
 - Health 200. Beam: 90 damage a second while held on someone, reaches 18 m, no spread, no reload.
-- Feed: point the beam at her own lamp (up to 30 m) and that light heals 45 a second while she holds it. She does no damage meanwhile.
-- Lamp (right click): throws one up to 12 m, it lights after 0.5 s and stays until broken. 0.5 s between throws. She has 3, hung on her rack so everyone can count what is left. 4 m of light: friends heal 20 a second (she heals half), enemies in it are seen by her crew. 75 health. A broken lamp is rebuilt in 6 s.
+- Feed: point the beam at her own lamp (up to 30 m) and that light heals 60 a second while she holds it. She does no damage meanwhile.
+- Lamp (right click): throws one up to 12 m, it lights after 0.5 s and stays until broken. 0.5 s between throws. She has 3, hung on her rack so everyone can count what is left. 4 m of light: friends heal 25 a second (she heals half), enemies in it are seen by her crew. 75 health. A broken lamp is rebuilt in 6 s.
 - Overload (Q): look at a lamp. It flickers and whines for 0.8 s, then bursts: 90 damage within 4 m. The lamp is lost until rebuilt. 10 s wait.
-- Every light (E, ultimate): 1.5 s wind-up, all lights stutter and buzz. For 8 s lamps light 6 m and heal 35 a second, and her crew sees enemies through walls within 18 m of any lamp or of her. Ready after about 150 s.
+- Every light (E, ultimate): 1.5 s wind-up, all lights stutter and buzz. For 8 s lamps light 6 m and heal 45 a second, and her crew sees enemies through walls within 18 m of any lamp or of her. Ready after about 150 s.
 - Answers: shoot the lamps (also stops a burst), step out of the light, move the fight somewhere she has not lit.
 
 Morra and Merjensy differ on purpose: Morra's healing travels with the cart, Merjensy's holds a place.
@@ -104,10 +104,10 @@ Morra and Merjensy differ on purpose: Morra's healing travels with the cart, Mer
 ### Moda (front line) - his name was "motor"
 One object: his right arm, a minigun spun by an old motor.
 **His look (the designer, 2026-12-26):** a big, bulky, bionic man. His right arm IS the minigun (motor at the elbow, shotgun mouth under the barrels); his left is a normal hand. Scrappy armour. So the minigun and the shotgun fire from the right arm, and the left hand slams the shield down and goes up for the war cry.
-- Health 400, a little slower than others (like Sunday). Body as Sunday's.
+- Health 450, a little slower than others (like Sunday). Body as Sunday's.
 - **Minigun (left click, held).** 0.6 s to spin up (heard by everyone), then 11 shots a second, 9 damage each, hits at once, full damage to 16 m, falling to 4 at 32 m, nothing past 45 m. Spread 2.6 degrees when it starts, 1.4 after 1 s of firing. He walks at 65% while it spins. 5 s of firing overheats it: 2 s of steam, no minigun, everything else works. It cools at twice the speed it heats. Letting go keeps it spinning 0.4 s, so tapping does not cost the whole spin-up.
 - **Shotgun (right click).** 0.25 s wind-up, 9 pellets of 11 damage in a 9 degree cone, falling to nothing at 14 m. Whoever takes 5 or more is pushed back 3.5 m (never through walls, never off a protected spot; pushed off the map counts as his kill). 5 s wait. Works while the minigun is hot. Does not need a spin-up.
-- **Shield (Q).** Slams a curved wall of old light down 2 m in front of him: 4.5 m wide, 2.4 m high, 500 health, 6 s. His crew's shots, throws and beams pass, the other crew's stop on it. People walk through it. Set within 2 m of the cart it rides with the cart. 0.35 s wind-up, 13 s wait from when it is gone. One at a time. Koshen's holes, Morra's peg and Merjensy's lamps are not stopped by it; bursts (Overload, cave-in) are not either.
+- **Shield (Q).** Slams a curved wall of old light down 2 m in front of him: 4.5 m wide, 2.4 m high, 500 health, 6 s. His crew's shots, throws and beams pass, the other crew's stop on it. People walk through it. While it stands a quarter of the damage he does to people heals him. Set within 2 m of the cart it rides with the cart. 0.35 s wind-up, 13 s wait from when it is gone. One at a time. Koshen's holes, Morra's peg and Merjensy's lamps are not stopped by it; bursts (Overload, cave-in) are not either.
 - **Rally (E, ultimate).** 1.2 s wind-up: he roars. He and friends within 15 m that he could shout to (through walls is fine) get for 8 s: 75 extra health on top of full that is lost first and not healed, 20% faster running, 20% faster attacks and reloads. Friends are clearly marked for both crews. Costs 150 s of charge like the others. Interrupted in the wind-up: half is lost (kit.gd does it).
 - Answers: he is slow and loud, get behind the wall, wait out the heat, stay past 20 m, interrupt the roar.
 - Bot: holds a corner or the cart's front, fires in bursts so as not to overheat, wall when two or more enemies see him or when the cart is being contested, shotgun within 7 m, Rally when three friends are near and a fight has started.
@@ -121,6 +121,14 @@ One object: a big old rotor blade he throws and that always comes back.
 - **Unseen (E, ultimate).** 0.5 s wind-up with a sound everybody near hears. Invisible until his next attack (throwing), at most 12 s. Dash and Rush do not end it. Being hurt makes him flicker for 0.4 s but does not end it. Within 4 m an enemy sees a faint shimmer. His first hit within 1 s after coming out does 50% more. He does not count for the point or the cart while unseen. Lamps' light, Listen and Every light still show him. The server does not send his place to the other crew while they may not know it (beyond the shimmer distance), the same way as "gone under". Own crew sees him faintly. Costs 150 s of charge.
 - Answers: he has nothing in his hand while the blade is out, turn your back to a wall, lamps, and he is weak in the open.
 - Bot: goes round by the flank paths, throws when an enemy is alone or already fighting, dashes away under 40% health, Unseen to get behind the crew around the cart.
+
+### Jubal and Pinto (support) - names, looks and kit are the designer's, 2026-12-28; numbers mine
+A tall man in a fringed hat, and Pinto, the mutated two-headed creature that rides on his shoulder. Full rules: work/kits/MENDER.md (key `mender`).
+- Health 200.
+- **Spit (left click).** Pinto spits; it flies in an arc. 70 damage, one a second, 45 m.
+- **Quill (right click).** A quill off Pinto's back, thrown at a friend; it has to be aimed. Heals 35 a second for 6 s and marks them. 4 s wait, 2 s if it misses.
+- **Leap (Q).** Up with Pinto held over his head, over onto Pinto's feet, and Pinto jumps on with him. 12.4 m in all, 10 s wait. Seen from behind himself.
+- **Fetch (E, ultimate).** Marks a spot up to 22 m off; Pinto runs there, jumps in and his quills go off: 30 damage within 6 m, and everyone hit takes 25% more damage from everybody for 6 s. Jubal can only walk until Pinto is back.
 
 ## Parked
 - **Frajo** (flank): smuggler in a crate who can hide on the cart.

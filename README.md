@@ -20,7 +20,7 @@ A five against five first-person hero shooter that takes its time. Two crews of 
 
 Taking the middle is one point at once, bringing the cart home makes it two. Stealing it and bringing it home is two for the thieves. First crew to five wins, on the spot. Bots fill the empty places.
 
-Scrap from fighting and hauling buys items between rounds: six slots, twenty items, any mix, and you can sell again.
+Scrap from fighting and hauling buys items between rounds: four slots, twenty items, any mix, and you can sell again.
 
 New here? The menu has a short tutorial, and a practice area with every hero.
 
@@ -39,6 +39,7 @@ New here? The menu has a short tutorial, and a practice area with every hero.
 | **Korda** | damage | two sides of one tape: thin threads on the first, a black lash on the other |
 | **Merjensy** | support | a caretaker robot whose lanterns heal and show enemies |
 | **Morra** | support | flies a kite that heals whoever is under it |
+| **Jubal** | support | throws healing quills from the back of Pinto, the creature on his shoulder, and sends him running into the enemy |
 
 ## The world
 
@@ -57,7 +58,7 @@ You need [Godot 4.7.2](https://godotengine.org).
     godot -- --practice --hero=sella     # the practice area
     godot -- --join=ADDRESS              # into a friend's match, UDP 8810
 
-Left click attacks; right click, Q and E are the abilities, F1 explains them, B is the shop.
+Left click attacks; right click, Q and E are the abilities, F1 explains them, B is the shop. Controllers work too, with the right signs for Xbox and PlayStation.
 
 ## What is where
 

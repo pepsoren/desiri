@@ -3,6 +3,7 @@ extends Button
 ## "bone": a flat block with plain capitals.
 
 const Look := preload("res://ui/look.gd")
+const PadMenu := preload("res://ui/pad_menu.gd")
 
 var word := "": set = set_word
 var tall := 56.0 ## Height of the capitals.
@@ -35,7 +36,7 @@ func _init(text_word := "", cap := 56.0, style := "word") -> void:
 func _move() -> void:
 	if kind != "word" or not is_inside_tree():
 		return
-	var to := 1.0 if (is_hovered() or held) and not disabled else 0.0
+	var to := 1.0 if (PadMenu.lit(self) or held) and not disabled else 0.0
 	create_tween().tween_method(func(t: float) -> void:
 		_slid = t
 		queue_redraw(), _slid, to, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -47,7 +48,7 @@ func set_word(to: String) -> void:
 
 
 func _draw() -> void:
-	var lit := (is_hovered() or has_focus()) and not disabled
+	var lit := (PadMenu.lit(self) or has_focus()) and not disabled
 	match kind:
 		"amber":
 			var color := Look.AMBER.lightened(0.25) if lit else Look.AMBER

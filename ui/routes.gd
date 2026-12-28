@@ -7,6 +7,7 @@ signal hero_wanted ## Your own picture, in the first vote: the way to your cards
 
 const Look := preload("res://ui/look.gd")
 const Binds := preload("res://player/binds.gd")
+const PadMenu := preload("res://ui/pad_menu.gd")
 const Faces := preload("res://ui/faces.gd")
 const Heroes := preload("res://main/heroes_link.gd")
 const Player := preload("res://player/player.gd")
@@ -157,11 +158,14 @@ func _process(_dt: float) -> void:
 				buttons[i].position = plate(i).position
 	var mouse := _page.get_local_mouse_position()
 	_hover = -1
-	for i in MapData.route_count():
-		if plate(i).has_point(mouse):
-			_hover = i
-	if _hover < 0:
-		_hover = route_near(mouse)
+	if Binds.on_pad:
+		_hover = buttons.find(PadMenu.picked)
+	else:
+		for i in MapData.route_count():
+			if plate(i).has_point(mouse):
+				_hover = i
+		if _hover < 0:
+			_hover = route_near(mouse)
 	queue_redraw()
 	_page.queue_redraw()
 
@@ -317,7 +321,7 @@ func _draw_hero(me: Player) -> void:
 	var face := Rect2(hero_button.position + Vector2(8, 0), Vector2(86, 118))
 	var first: bool = game.state.round == 1
 	hero_button.disabled = not first
-	var hot := first and hero_button.is_hovered()
+	var hot := first and PadMenu.lit(hero_button)
 	_page.draw_colored_polygon(Look.arch(face, 5), Look.BONE if hot else Look.BLUE)
 	Faces.draw(_page, hero, face)
 	Look.wall(_page, Vector2(face.end.x + 18, face.position.y + 26), hero.title, 30, Look.BONE, -1, true)

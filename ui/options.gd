@@ -1,5 +1,6 @@
 extends Control
-## The settings page, over the menu or over a paused match: one section at a time.
+## The settings page, over the menu or over a paused match: one section at a time. The controls are for the
+## mouse and keys or for the pad, whichever was in the hand when the page opened.
 
 signal changed(key: String) ## One setting is different now.
 signal closed
@@ -28,10 +29,13 @@ const WORDS := {
 	"fxaa": "FXAA", "smaa": "SMAA", "msaa2": "MSAA 2x", "msaa4": "MSAA 4x", "taa": "TAA", "standard": "Standard",
 	"deuteranopia": "Deuteranopia", "protanopia": "Protanopia", "tritanopia": "Tritanopia", "easy": "Easy", "normal": "Normal",
 	"hard": "Hard", "cross": "Cross", "dot": "Dot", "circle": "Circle", "t": "T", "crossdot": "Cross and dot",
+	"auto": "By the controller", "playstation": "PlayStation", "xbox": "Xbox",
 }
 ## Shown as parts of a hundred.
 const PERCENT := ["volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume", "hit_volume", "render_scale", "brightness", "hud_size",
-		"minimap_size", "shake", "opacity", "outline_strength"]
+		"minimap_size", "shake", "opacity", "outline_strength", "pad_deadzone"]
+## Of the shop's numbers and the like the pad has none: it moves about the page.
+const NOT_ON_PAD := ["slot_"]
 ## The enemy colour that goes best with each colour set.
 const SET_ENEMY := {"standard": 0, "deuteranopia": 1, "protanopia": 1, "tritanopia": 0}
 const FPS := [30, 60, 90, 120, 144, 165, 240, 360, 0]
@@ -43,6 +47,7 @@ const NARROW := 880.0 # beside the crosshair preview
 var settings: Settings
 var section := "controls"
 var hero := "" ## Whose keys, or whose crosshair; "" for everyone's.
+var pad_view := false ## The controls shown are the pad's.
 var back: WallButton
 var tabs := {} ## section -> Button
 var fields := {} ## setting (or "cross.shape" and the like) -> the control that sets it
@@ -105,6 +110,7 @@ func _ready() -> void:
 
 
 func open(page := "") -> void:
+	pad_view = Binds.on_pad
 	show()
 	show_section(page if page else section)
 
@@ -165,8 +171,8 @@ func _process(dt: float) -> void:
 func reset() -> void:
 	_unask()
 	if section == "controls" and hero:
-		settings.reset_keys(hero)
-		changed.emit("hero_binds")
+		settings.reset_keys(hero, pad_view)
+		changed.emit("pad_hero_binds" if pad_view else "hero_binds")
 	else:
 		settings.reset(section)
 		for key: String in Settings.SECTIONS[section]:
@@ -175,6 +181,11 @@ func reset() -> void:
 
 
 # ---- the rows of one section
+
+## The other device is in the hand: the names on the buttons are read again.
+func name_anew() -> void:
+	if section == "controls" and not waiting():
+		_again.call_deferred()
 
 ## Builds the section again, where it was scrolled to.
 func _again() -> void:
@@ -201,13 +212,26 @@ func _build() -> void:
 
 
 func _build_controls() -> void:
-	_hero_choice("Keys of", "controls")
+	_choice("input", "Input", ["Mouse and keys", "Controller"], int(pad_view), func(i: int) -> void:
+		pad_view = i == 1
+		_again.call_deferred())
+	_hero_choice("Buttons of" if pad_view else "Keys of", "controls")
 	if not hero:
-		_slider("sensitivity", "Sensitivity")
+		if pad_view:
+			_slider("pad_look_x", "Look sideways")
+			_slider("pad_look_y", "Look up and down")
+		else:
+			_slider("sensitivity", "Sensitivity")
 		_slider("aim_sensitivity", "Aiming sensitivity")
+		if pad_view:
+			_slider("pad_deadzone", "Stick deadzone")
+			_toggle("pad_aim_help", "Aim help")
+			_toggle("pad_vibration", "Vibration")
+			_words("pad_signs", "Button signs", Settings.CHOICES.pad_signs)
 		_toggle("invert_y", "Invert up and down")
 		_toggle("invert_x", "Invert left and right")
-		_toggle("raw_mouse", "Raw mouse input")
+		if not pad_view:
+			_toggle("raw_mouse", "Raw mouse input")
 		_choice("aim_toggle", "Aimed abilities", ["Hold", "Toggle"], int(settings.aim_toggle), func(i: int) -> void: _store("aim_toggle", i == 1))
 		_gap()
 	var names := {}
@@ -224,7 +248,7 @@ func _build_controls() -> void:
 	var order: Array = ACTIONS.keys()
 	order.append_array(names.keys().filter(func(a: String) -> bool: return not ACTIONS.has(a)))
 	for action: String in order:
-		if names.has(action) and action in Binds.actions():
+		if names.has(action) and action in Binds.actions() and not (pad_view and NOT_ON_PAD.any(func(n: String) -> bool: return action.begins_with(n))):
 			_key_row(action, names[action])
 
 
@@ -388,7 +412,7 @@ func _cross(key: String, value: Variant) -> void:
 static func _shown(key: String, value: float) -> String:
 	if key.trim_prefix("cross.") in PERCENT:
 		return "%d" % roundi(value * 100.0)
-	if key in ["sensitivity", "aim_sensitivity"]:
+	if key in ["sensitivity", "aim_sensitivity", "pad_look_x", "pad_look_y"]:
 		return "%.2f" % value
 	return ("%d" % roundi(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value
 
@@ -403,6 +427,7 @@ func _number_row(key: String, title: String, limits: Array, value: float, use: C
 	slider.custom_minimum_size = Vector2(_width - 340 - 130 - 70, 36)
 	slider.scrollable = false # the wheel scrolls the page
 	var field := LineEdit.new()
+	field.set_meta("pad_skip", true) # a pad moves the slider
 	field.custom_minimum_size = Vector2(130, 44)
 	field.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	field.text = _shown(key, value)
@@ -532,17 +557,17 @@ func _hero_choice(title: String, page: String) -> void:
 		_again.call_deferred())
 
 
-# ---- keys
+# ---- keys, or the pad's buttons
 
 func _key_row(action: String, title: String) -> void:
-	var pair := settings.keys_of(action, hero)
+	var pair := settings.keys_of(action, hero, pad_view)
+	var theirs: Dictionary = settings.pad_hero_binds if pad_view else settings.hero_binds
 	var widgets: Array = []
-	var inherited: bool = hero != "" and not settings.hero_binds.get(hero, {}).has(action)
+	var inherited: bool = hero != "" and not theirs.get(hero, {}).has(action)
 	for i in 2:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(230, 46)
 		b.clip_text = true
-		b.text = Binds.name_of(pair[i]) if pair[i] else "-"
 		b.add_theme_font_override("font", Look.font("black"))
 		b.add_theme_font_size_override("font_size", 26)
 		if inherited or not pair[i]:
@@ -550,6 +575,8 @@ func _key_row(action: String, title: String) -> void:
 		var locked: bool = action == "pause" and i == 0
 		b.disabled = locked
 		b.pressed.connect(wait_for.bind(action, i))
+		b.draw.connect(_draw_sign.bind(b))
+		_key_text(b, Binds.name_of(pair[i]) if pair[i] else "-")
 		keys["%s:%d" % [action, i]] = b
 		var x := Button.new()
 		x.text = "x"
@@ -563,7 +590,7 @@ func _key_row(action: String, title: String) -> void:
 		both.add_child(b)
 		both.add_child(x)
 		widgets.append(both)
-	var shared := settings.clashes(action, hero)
+	var shared := settings.clashes(action, hero, pad_view)
 	if shared:
 		var mark := Label.new()
 		mark.text = "also " + ", ".join(shared.map(func(a: String) -> String: return ACTIONS.get(a, a.capitalize())))
@@ -581,11 +608,29 @@ func _key_row(action: String, title: String) -> void:
 	_row(title, widgets)
 
 
-## The next key or mouse button goes here. Esc keeps what was there.
+## A pad's shape is drawn, not written (ui/look.gd).
+func _key_text(b: Button, words: String) -> void:
+	if words in Look.SIGNS:
+		b.text = ""
+		b.set_meta("sign", words)
+	else:
+		b.text = words
+		b.remove_meta("sign")
+	b.queue_redraw()
+
+
+func _draw_sign(b: Button) -> void:
+	if b.has_meta("sign"):
+		var color := b.get_theme_color("font_color")
+		Look.plain(b, Vector2(b.size.x / 2.0, b.size.y / 2.0 + 10), b.get_meta("sign"), 30, color, 0)
+
+
+## The next key or mouse button goes here, or on the pad's page the pad's next. Esc keeps what was there,
+## and so does the pad's Menu.
 func wait_for(action: String, index: int) -> void:
 	_waiting = [action, index]
 	var b: Button = keys["%s:%d" % [action, index]]
-	b.text = "press"
+	_key_text(b, "press")
 	b.add_theme_color_override("font_color", Look.AMBER)
 	b.add_theme_color_override("font_focus_color", Look.AMBER)
 
@@ -595,28 +640,45 @@ func waiting() -> bool:
 
 
 func _bind(action: String, index: int, code: String) -> void:
-	settings.set_key(action, index, code, hero)
-	changed.emit("hero_binds" if hero else "binds")
+	settings.set_key(action, index, code, hero, pad_view)
+	changed.emit(("pad_" if pad_view else "") + ("hero_binds" if hero else "binds"))
 	_again()
 
 
 func _input(event: InputEvent) -> void:
 	if not visible or _waiting.is_empty():
 		return
-	if not (event is InputEventKey or event is InputEventMouseButton):
+	var from_pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
+	if not (from_pad or event is InputEventKey or event is InputEventMouseButton):
 		return
 	get_viewport().set_input_as_handled() # nothing else hears it, Esc neither
-	if not event.pressed or event.is_echo():
-		return
 	var action: String = _waiting[0]
+	var code := ""
+	if event is InputEventJoypadMotion:
+		# a stick only for walking, pushed right over; the triggers come as buttons, from player/pad.gd
+		if not (pad_view and action.begins_with("move_") and absf(event.axis_value) > 0.8):
+			return
+		code = Binds.code(event)
+		if not code:
+			return
+	elif not event.pressed or event.is_echo():
+		return
+	elif event is InputEventKey and (event.physical_keycode == KEY_ESCAPE or event.keycode == KEY_ESCAPE):
+		pass
+	elif event is InputEventJoypadButton:
+		# Menu keeps what was there; on the keys' page B does too, so that a pad is never stuck
+		if event.button_index != JOY_BUTTON_START and (pad_view or event.button_index != JOY_BUTTON_B):
+			if not pad_view:
+				return
+			code = Binds.code(event)
+	elif not pad_view:
+		code = Binds.code(event)
 	var index: int = _waiting[1]
 	_waiting = []
-	if event is InputEventKey and (event.physical_keycode == KEY_ESCAPE or event.keycode == KEY_ESCAPE):
-		_again.call_deferred()
-		return
-	var code := Binds.code(event)
 	if code:
 		_bind.call_deferred(action, index, code)
+	else:
+		_again.call_deferred()
 
 
 # ---- the crosshair's code and preview
@@ -626,6 +688,7 @@ var _code: LineEdit
 
 func _code_row() -> void:
 	_code = LineEdit.new()
+	_code.set_meta("pad_skip", true) # Copy and Paste do it
 	_code.custom_minimum_size = Vector2(522, 46)
 	_code.text = Crosshair.encode(settings.crosshair_of(hero))
 	_code.add_theme_font_size_override("font_size", 26)

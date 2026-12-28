@@ -36,6 +36,7 @@ static func list() -> Array:
 			_hero("sella", "Sella", "damage", Vector3(0.50, 0.5, 1.0), [["Spore pod", Kit.WEAPON, "sella-pod"], ["Harvest", Kit.ALT, "sella-harvest"], ["Mushroom", Kit.ONE, "sella-mushroom"], ["Seed head", Kit.ULTIMATE, "sella-seed"]]),
 			_hero("korda", "Korda", "damage", Vector3(0.49, 0.28, 1.0), [["Thread", Kit.WEAPON, "korda-thread"], ["Flip", Kit.ALT, "korda-flip"], ["Loop", Kit.ONE, "korda-loop"], ["Playback", Kit.TWO, "korda-playback"], ["Last reel", Kit.ULTIMATE, "korda-reel"]]),
 			_hero("anka", "Anka", "front", Vector3(0.55, 0.28, 1.0), [["Hammer", Kit.WEAPON, "anka-hammer"], ["Magnet", Kit.ALT, "anka-magnet"], ["Charge", Kit.ONE, "anka-charge"], ["Restart", Kit.ULTIMATE, "anka-restart"]]),
+			_hero("mender", "Jubal", "support", Vector3(0.50, 0.5, 1.0), [["Spit", Kit.WEAPON, "mender-spit"], ["Quill", Kit.ALT, "mender-quill"], ["Leap", Kit.ONE, "mender-leap"], ["Fetch", Kit.ULTIMATE, "mender-fetch"]]),
 		]
 		for i in extra:
 			var h := _hero("new%d" % i, ["Frajo", "Ysa", "Reva", "Jiva", "Funda", "Anjo", "Sain", "Danja", "Shewta", "Lekchik", "Azna", "Undara", "Lasla", "Karyum", "Chezha"][i % 15], ["front", "damage", "flank", "support"][i % 4], Vector3.ZERO, [])

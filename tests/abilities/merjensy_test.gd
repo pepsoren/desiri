@@ -239,7 +239,7 @@ func _numbers() -> void:
 	var light := ability(m, Kit.ULTIMATE)
 	check(beam.reach == 18.0 and beam.feed_reach == 30.0 and beam.damage == 9, "beam: 18 m, feeds within 30 m, 9 a hit")
 	check(lamp.reach == 12.0 and lamp.health == 75 and lamp.rebuild == 360 and lamp.light == 4.0 and Lamp.COUNT == 3, "lamps: three, 12 m, 75 health, 6 s, 4 m")
-	check(lamp.heal == 20.0 and lamp.fed_heal == 45.0 and lamp.big_heal == 35.0 and lamp.big_light == 6.0, "20 a second, 45 fed, 35 at 6 m under Every light")
+	check(lamp.heal == 25.0 and lamp.fed_heal == 60.0 and lamp.big_heal == 45.0 and lamp.big_light == 6.0, "25 a second, 60 fed, 45 at 6 m under Every light")
 	check(overload.windup == 48 and overload.wait == 600 and overload.reach == 30.0 and overload.aim_deg == 5.0 and overload.burst == 4.0 and overload.damage == 90, "Overload: 0.8 s, 10 s, 30 m, 5 degrees, 4 m, 90")
 	check(light.windup == 90 and light.active == 480 and light.sight == 18.0 and light.cost == 9000, "Every light: 1.5 s, 8 s, 18 m")
 	check(m.kit.shown() & 15 == 3, "everyone sees three lamps on her rack")
@@ -517,20 +517,20 @@ func _heal() -> void:
 	var had := friend.health
 	healed.clear()
 	run(120)
-	check(friend.health - had == 40, "20 a second (%d in 2 s)" % (friend.health - had))
+	check(friend.health - had in [50, 51], "25 a second (%d in 2 s)" % (friend.health - had))
 	check(healed.size() == 120 and healed[0].healer == m.id and healed[0].target == friend.id, "every tick, decided by the server")
 	# two lamps on one person: only the strongest counts
 	plant(m, YARD + Vector3(-1, 0, 0))
 	hurt(friend, 80)
 	had = friend.health
 	run(120)
-	check(friend.health - had == 40, "two lamps still give 20 a second (%d in 2 s)" % (friend.health - had))
+	check(friend.health - had == 50, "two lamps still give 25 a second (%d in 2 s)" % (friend.health - had))
 	# herself: half
 	m.place(t.pos + Vector3(0, 0.02, 1.5), 0)
 	hurt(m, 150)
 	had = m.health
 	run(120)
-	check(m.health - had == 20, "she heals half: 10 a second (%d in 2 s)" % (m.health - had))
+	check(m.health - had == 25, "she heals half: 12.5 a second (%d in 2 s)" % (m.health - had))
 	# no more than full
 	fresh()
 	m = merjensy(0, YARD + Vector3(0, 0, 9))
@@ -563,14 +563,14 @@ func _feed() -> void:
 	run(2)
 	had = friend.health
 	run(60)
-	check(friend.health - had == 45, "held on the lamp it gives 45 a second (%d)" % (friend.health - had))
+	check(friend.health - had == 60, "held on the lamp it gives 60 a second (%d)" % (friend.health - had))
 	check(t.extra & Lamp.FED != 0, "and everyone can see the lamp is fed")
 	check(e.health == 200 and t.health == 75, "no damage meanwhile, to them or the lamp")
 	keys[m.id] = 0
 	run(8)
 	had = friend.health
 	run(60)
-	check(friend.health - had == 20 and t.extra & Lamp.FED == 0, "back to 20 as soon as she lets go")
+	check(friend.health - had == 25 and t.extra & Lamp.FED == 0, "back to 25 as soon as she lets go")
 	# one lamp at a time
 	var other := plant(m, YARD + Vector3(-8, 0, -6))
 	var second := someone(0, YARD + Vector3(-8, 0, -4.5))
@@ -582,7 +582,7 @@ func _feed() -> void:
 	had = friend.health
 	var had2 := second.health
 	run(60)
-	check(friend.health - had == 45 and second.health - had2 == 20 and other.extra & Lamp.FED == 0, "only the lamp it is on (%d and %d)" % [friend.health - had, second.health - had2])
+	check(friend.health - had == 60 and second.health - had2 == 25 and other.extra & Lamp.FED == 0, "only the lamp it is on (%d and %d)" % [friend.health - had, second.health - had2])
 	keys[m.id] = 0
 	# an enemy in front of the lamp takes the beam
 	e.place(YARD + Vector3(0, 0.02, 1.0), 0)
@@ -801,14 +801,14 @@ func _ultimate() -> void:
 	check(t.extra & Lamp.BIG != 0, "(the lamps say so)")
 	had = friend.health
 	run(60)
-	check(friend.health - had == 35, "lamps reach 6 m and give 35 a second (%d)" % (friend.health - had))
+	check(friend.health - had == 45, "lamps reach 6 m and give 45 a second (%d)" % (friend.health - had))
 	aims[m.id] = t.pos + Vector3(0, 0.35, 0)
 	keys[m.id] = Command.FIRE
 	run(3)
 	hurt(friend, 5) # so that natural healing does not come into it
 	had = friend.health
 	run(60)
-	check(friend.health - had == 45, "feeding still raises one to 45 (%d)" % (friend.health - had))
+	check(friend.health - had == 60, "feeding still raises one to 60 (%d)" % (friend.health - had))
 	keys[m.id] = 0
 	var on := 0
 	while m.kit.phase[Kit.ULTIMATE] == Phase.ACTIVE and on < 900:
@@ -988,7 +988,7 @@ func _sunday() -> void:
 	keys[m.id] = Command.FIRE
 	run(30)
 	keys[m.id] = 0
-	check(s.health == 350 and s.kit.charge - charge > 30, "the Ring stops her beam from outside, and Sunday earns from it")
+	check(s.health == 400 and s.kit.charge - charge > 30, "the Ring stops her beam from outside, and Sunday earns from it")
 	aims[shooter.id] = foe.pos + Vector3(0, 0.35, 0)
 	keys[shooter.id] = Command.FIRE
 	run(40)
@@ -1074,7 +1074,7 @@ func _mirror() -> void:
 	var ha := af.health
 	var hb := bf.health
 	run(60)
-	check(af.health - ha == 20 and bf.health - hb == 20, "two lamps 3 m apart: each crew healed by its own only (%d, %d)" % [af.health - ha, bf.health - hb])
+	check(af.health - ha in [25, 26] and bf.health - hb in [25, 26], "two lamps 3 m apart: each crew healed by its own only (%d, %d)" % [af.health - ha, bf.health - hb])
 	check(shows(a, bf) and shows(b, af) and not shows(a, af) and not shows(b, bf), "each sees only the other crew")
 	check(Session.reveals.packet(0, af.slot, tick)[0] == 2, "somebody in both lights is told they are seen, and sees the other")
 	aims[a.id] = tb.pos + Vector3(0, 0.35, 0)

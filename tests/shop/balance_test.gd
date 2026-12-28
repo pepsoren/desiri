@@ -1,7 +1,7 @@
 extends "res://tests/main/bots_test.gd"
 ## Whole bot matches that watch the shop: who earns what, who affords what, and whether items win.
 ## --gear: "both" (as in the game), "none", "one" (only one crew buys and plays cards), "cards" (only one crew
-## has cards), "full" (one crew has six things at level 3 and its cards, the other nothing at all: more than a
+## has cards), "full" (one crew has four things at level 3 and its cards, the other nothing at all: more than a
 ## match ever pays), "paid" (the same, but the eight levels a match does pay)
 ## --only=KEY: one crew owns that single item at level 3, the other nothing. --crew=0|1: which crew that is.
 
@@ -68,7 +68,7 @@ func _fit_out() -> void:
 			purse.scrap = 0.0
 
 
-## What their build buys first: the first eight levels of it, or its first six things at level 3.
+## What their build buys first: the first eight levels of it, or its first four things at level 3.
 func _set_for(p: Player, full: bool) -> PackedByteArray:
 	var foes := []
 	for q: Player in Session.players.values():

@@ -94,12 +94,16 @@ class Arm:
         if frame: hp = pw; pw = s.WR + hp @ s.R3.T; nw = nw @ s.R3.T; T = T[:, ::-1] if np.linalg.det(s.R3) < 0 else T
         else: hp = (pw - s.WR) @ s.R3
         s.parts.append((pw, nw, inv[T], ((lin if frame else lin_of)(me.materials[0]) * tint)[first], (how or s.weights)(hp), int(glow), only))
-    def save(s, name, done, out, glow='glow_vein', glowcol='a64dff', past=.14, root=False):
+    def save(s, name, done, out, glow='glow_vein', glowcol='a64dff', past=.14, root=False, same=False):
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
         bpy.ops.import_scene.gltf(filepath=done); rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
         for o in [o for o in bpy.data.objects if o is not rig]: bpy.data.objects.remove(o)
         for m in list(bpy.data.materials): bpy.data.materials.remove(m)
         bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); eb = rig.data.edit_bones
+        if same:                                                # both arms as long as this one, whatever the model's are
+            for sd, m in (('R', 1), ('L', -1)):
+                for nm, a, b in (('upperarm', s.SH, s.EL), ('forearm', s.EL, s.WR), ('hand', s.WR, s.W((.13 * s.K, 0, 0)))): q = eb[nm + sd]; q.use_connect = False; q.head, q.tail = (Vector(V3(p) * V3((m, 1, 1))) for p in (a, b))
+            r, l = eb['fingersR'], eb['fingersL']; l.use_connect = False; l.head, l.tail = (Vector(V3(p) * V3((-1, 1, 1))) for p in (r.head, r.tail))       # the root of the fingers too: the game reads from it where a hand points
         for sd, m in (('R', 1), ('L', -1)):
             if root: q = eb['upperarm' + sd]; q.use_connect = False; q.head = Vector(s.SH * V3((m, 1, 1)))       # an upper arm longer than the model's
             def add(nm, a, b, up): x = eb.new(nm); x.head, x.tail = (Vector(s.W(p) * V3((m, 1, 1))) for p in (a, b)); x.parent = eb[up]; x.use_deform = True

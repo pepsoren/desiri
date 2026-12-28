@@ -5,6 +5,7 @@ const Look := preload("res://ui/look.gd")
 const Cards := preload("res://abilities/cards.gd")
 const Heroes := preload("res://main/heroes_link.gd")
 const PresetList := preload("res://ui/preset_list.gd")
+const PadMenu := preload("res://ui/pad_menu.gd")
 
 var game: Node
 var list := PresetList.new() ## Under the cards: which of your presets.
@@ -40,7 +41,7 @@ func _draw() -> void:
 	var all := Cards.list(hero)
 	if all.is_empty():
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Look.FILL if is_hovered() else Look.LIFT)
+	draw_rect(Rect2(Vector2.ZERO, size), Look.FILL if PadMenu.lit(self) else Look.LIFT)
 	Look.wall(self, Vector2(22, size.y / 2.0 - 13), "cards", 26, Look.BONE)
 	var points: PackedByteArray = game.shop.mine(hero)
 	var x := size.x - 34.0

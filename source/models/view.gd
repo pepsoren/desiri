@@ -75,6 +75,17 @@ func _run() -> void:
 		hold.rotation_degrees.y = 180.0; cam.position = Vector3(0.0011, 1.692 + 185.0 / 1780.0 * 0.985, 6); cam.rotation = Vector3.ZERO; await _save("%s-tf" % key)
 		cam.size = 756.0 / 1740.0 * 0.985; hold.rotation_degrees.y = 90.0; cam.position = Vector3(-0.034 - 18.0 / 1740.0 * 0.985, 1.692 + 169.0 / 1740.0 * 0.985, 6); await _save("%s-ts" % key)
 		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	if "hands" in what: # close to both hands, from the front and the outside
+		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; view.size = Vector2i(700, 700); cam.fov = 9
+		for h: Array in [["R", Vector3(0.605, 0.80, -0.045)], ["L", Vector3(-0.575, 0.985, -0.045)]]:
+			for t: Array in [["1", 180.0], ["2", 90.0], ["3", -90.0], ["4", 0.0]]:
+				hold.rotation_degrees.y = t[1]; var at: Vector3 = hold.basis * (h[1] as Vector3); cam.position = at + Vector3(0, 0.12, 2.6); cam.look_at(at)
+				await _save("%s-hand%s%s" % [key, h[0], t[0]])
+	if "beast" in what: # the creature's two faces
+		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; view.size = Vector2i(800, 800); cam.fov = 14
+		for t: Array in [["f1", 180.0], ["f2", 145.0], ["f3", 218.0], ["f4", 100.0]]:
+			hold.rotation_degrees.y = t[1]; var at: Vector3 = hold.basis * Vector3(0, 0.40, -0.20); cam.position = at + Vector3(0, 0.05, 1.75); cam.look_at(at)
+			await _save("%s-%s" % [key, t[0]])
 	if "face" in what:
 		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74
 		view.size = Vector2i(800, 800); cam.fov = 14

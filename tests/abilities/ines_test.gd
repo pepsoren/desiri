@@ -249,7 +249,7 @@ func _miss() -> void:
 	tap(sunday, Command.ABILITY_1)
 	run(40)
 	shoot(s, sunday.center())
-	check(sunday.kit.shield() > 0 and marks(s).is_empty() and sunday.health == 350, "Sunday's Ring destroys a shot: it does not hang")
+	check(sunday.kit.shield() > 0 and marks(s).is_empty() and sunday.health == 400, "Sunday's Ring destroys a shot: it does not hang")
 	# rooms
 	fresh()
 	var inside := Vector3(-79, 1.0, 0)
@@ -502,10 +502,10 @@ func _stops() -> void:
 		windup(s, Command.ABILITY_1)
 		run(RECALL_WINDUP + 60)
 		if case == "outside":
-			check(victim.health == 200 and sunday.health == 350, "a Ring stops a recalled shot from outside")
+			check(victim.health == 200 and sunday.health == 400, "a Ring stops a recalled shot from outside")
 			check(sunday.kit.charge > had + 110, "and Sunday gains from what it stopped")
 		else:
-			check(victim.health == 160 and sunday.health == 310, "one that starts inside flies out")
+			check(victim.health == 160 and sunday.health == 360, "one that starts inside flies out")
 	# the bell: nothing in or out
 	for case: String in ["own", "enemy"]:
 		fresh()
@@ -844,7 +844,7 @@ func _ultimate() -> void:
 	acted.clear()
 	var had: int = sunday.kit.charge
 	run(20)
-	check(bores().size() == 1 and bores()[0].met == "ring" and a.health == 200 and sunday.health == 350 and not bores()[0].hung, "so does a Ring, and nothing hangs there")
+	check(bores().size() == 1 and bores()[0].met == "ring" and a.health == 200 and sunday.health == 400 and not bores()[0].hung, "so does a Ring, and nothing hangs there")
 	check(sunday.kit.charge > had + 90, "and Sunday gains from it (%d)" % (sunday.kit.charge - had))
 	fresh()
 	s = ines(0, YARD)

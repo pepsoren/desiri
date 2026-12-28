@@ -13,7 +13,7 @@ extends RefCounted
 ##   seen.wind       0..1 of the wind-up, 1 once it is over
 ##   seen.side       hammer: 1.0 this swing goes from her right to her left, -1.0 back again
 ##   seen.load       magnet: 0..1, how full. Kept while it is let go of, 0 once it has gone off
-##   seen.full       magnet: it holds all it can and catches nothing more
+##   seen.full       magnet: it holds all it can: it still stops shots, but its blast grows no more
 ##   seen.caught     true for the one frame in which something more was caught
 ##   seen.blast      true for the one frame in which it goes off: State.BLAST_AFTER ticks after she lets go
 ##   seen.force      0..1: how full it was at that blast. 0 is the small puff of an empty one

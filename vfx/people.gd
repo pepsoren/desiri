@@ -9,9 +9,10 @@ const Husk := preload("res://vfx/husk.gd")
 const Act := preload("res://abilities/kit.gd")
 const Player := preload("res://player/player.gd")
 const Anka := preload("res://abilities/anka_state.gd")
+const Quill := preload("res://abilities/mender_quill.gd")
 const HEAVY := ["anka"] # their steps and landings are felt
 
-const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA, "korda": Ink.KORDA, "anka": Ink.ANKA}
+const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA, "korda": Ink.KORDA, "anka": Ink.ANKA, "mender": Ink.MENDER}
 const BLOW := 0.13 # seconds the torn patches of a blow stay on them
 
 var view: Node3D # abilities/things_view.gd
@@ -100,7 +101,7 @@ func _one(p: Player, was: Dictionary, act: int, alive: bool, dt: float) -> void:
 			Vfx.play("hit", chest - way * p.hero.body_radius + Vector3(randf_range(-0.12, 0.12), randf_range(-0.25, 0.3), 0), {"side": side, "way": way, "big": clampf(lost / 90.0, 0.1, 1.0)})
 	was.heal -= dt
 	if lost < 0 and was.alive and was.heal <= 0.0 and p.health < p.max_health() + 1:
-		was.heal = 0.16
+		was.heal = 0.42 if quilled(p) else 0.16 # a quill has a slow pulse of its own, abilities/mender_view.gd
 		Vfx.play("heal", chest, {"color": healer(p), "own": p.is_local})
 	was.blow = maxf(0.0, was.blow - dt)
 	was.guard = move_toward(was.guard, 1.0 if p.protected else 0.0, dt * 4.0)
@@ -119,8 +120,18 @@ static func _rises(p: Player) -> bool:
 	return p.hero.key == "anka" and (p.kit.shown() if p.is_local else p.track.shown) & Anka.SHOWN_RISING != 0
 
 
-## Whose light or shadow they stand in, for the colour of their healing.
+## Healed by a quill: they have one in them, or one of theirs is in a friend.
+func quilled(p: Player) -> bool:
+	for t: RefCounted in Session.things.all:
+		if t.ability is Quill and (t.extra == p.slot or t.owner == p.slot) and t.lands < t.gone and view.now() < t.gone:
+			return true
+	return false
+
+
+## Whose light or shadow they stand in, or whose quill they have, for the colour of their healing.
 func healer(p: Player) -> Color:
+	if quilled(p):
+		return Ink.MENDER
 	var best := INF
 	var color := Ink.MERJENSY
 	for q: Player in Session.players.values():

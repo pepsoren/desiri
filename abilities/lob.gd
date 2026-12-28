@@ -50,7 +50,8 @@ class Shot:
 	var age := 0
 	var flown := 0 # ticks before `age` began, for one that has sprung off something
 	var news := "" # what to call its end, told to everyone
-	var bends := true # it can be taken out of the air, see Ability.catches: not what an ultimate sends
+	var mends := false # it is meant for its own crew and goes past the other
+	var basic := true # what their weapon throws, or as good as: it can be taken out of the air, see Ability.catches
 
 	## One tick further. False once it has met something or gone as far as it goes.
 	func step(server: RefCounted) -> bool:
@@ -87,11 +88,11 @@ class Shot:
 			who = screen[1]
 		var seen: float = server.now() - behind
 		for q in session.players.values():
-			if q.crew == crew or not q.alive or not q.track.sample(seen) or not q.track.alive or q.track.life != q.life:
+			if (q.crew == crew) != mends or q.slot == owner or not q.alive or not q.track.sample(seen) or not q.track.alive or q.track.life != q.life:
 				continue
 			if q.track.act & Kit.ACT_WHAT == Kit.ACT_UNDER:
 				continue
-			if q.hero.shield > 0.0 and q.track.act & Kit.ACT_SHIELD:
+			if not mends and q.hero.shield > 0.0 and q.track.act & Kit.ACT_SHIELD:
 				var d := Shape.enter_ball(a, b, q.track.pos + Vector3(0, 1.0, 0), q.hero.shield)
 				if d >= 0.0 and d < nearest:
 					nearest = d
@@ -103,7 +104,7 @@ class Shot:
 				met = "player"
 				who = q
 		for t in session.things.all:
-			if t.ability.thing_foe(t) != crew or not t.ability.thing_target or not t.stands(server.now()) or t.health <= 0:
+			if mends or t.ability.thing_foe(t) != crew or not t.ability.thing_target or not t.stands(server.now()) or t.health <= 0:
 				continue
 			var s: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, born + flown + age, server.now() - behind))
 			if s.is_empty():
@@ -113,7 +114,7 @@ class Shot:
 				nearest = h
 				met = "thing"
 				who = t
-		if bends:
+		if basic:
 			var taken := Aim.magnet(session, crew, a, b, seen, radius)
 			if taken[0] < nearest:
 				var by_whom: Node = taken[1]
