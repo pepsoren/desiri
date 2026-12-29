@@ -6,7 +6,7 @@ const Gun := preload("res://player/gun.gd")
 const Kit := preload("res://abilities/kit.gd")
 
 const PELLETS := 9
-const DAMAGE := 11 # a pellet
+const DAMAGE := 9 # a pellet
 const CONE := 4.5 # degrees to each side: 9 in all
 const FULL := 5.0 # metres at full damage, then less and less
 const REACH := 14.0 # to nothing here

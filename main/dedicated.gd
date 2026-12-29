@@ -2,6 +2,8 @@ extends Node
 ## The shared server: match after match, bots in the empty places. With nobody on it sleeps, and whoever
 ## comes next starts a fresh match. The front (deploy/front) stands before it, is told once a second who is
 ## on, and cuts off whom the gate put out.
+## Or a private room, which the front starts for a group of friends and stops when they have gone: their lobby
+## (main/lobby.gd), a match when their leader says so, and the lobby again.
 
 const Version := preload("res://net/version.gd")
 const Gate := preload("res://net/gate.gd")
@@ -12,6 +14,8 @@ const AGE := 12 * 3600.0 ## Asleep and this old: end, the front starts a new one
 
 var game: Node
 var port := 8820
+var room := false ## A private room.
+var idle := 1800.0 ## Seconds a room's lobby may stand with nothing happening in it.
 var asleep := false
 
 var _front := PacketPeerUDP.new()
@@ -19,6 +23,7 @@ var _cut: Array = []
 var _next := 0.0
 var _empty := 0.0
 var _still := {} # id -> [what they looked like, since]
+var _stirred := 0.0 # when something last happened in the lobby
 var _log := Complaints.new()
 
 
@@ -56,6 +61,7 @@ func _ready() -> void:
 	game.happened.connect(func(e: Dictionary) -> void:
 		if e.type in ["match_start", "round_end", "match_end"]:
 			print("%s %s" % [e.type, game.rules.scores]))
+	game.lobby.changed.connect(func() -> void: _stirred = _now())
 
 
 ## `tell`: the front's port on this machine.
@@ -65,9 +71,13 @@ func start(on: int, tell: int) -> Error:
 	return sleep()
 
 
-## A fresh match, and time stands still in it.
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## A fresh match or an empty lobby, and time stands still in it.
 func sleep() -> Error:
-	var err: Error = game.start(port, false, "127.0.0.1")
+	var err: Error = game.lobby.open_room(port, "127.0.0.1") if room else game.start(port, false, "127.0.0.1")
 	if err != OK:
 		return err
 	Session.gate.complaints = _log.take
@@ -102,22 +112,26 @@ func _process(dt: float) -> void:
 		return
 	_next = 1.0
 	var on: int = Session.people()
-	_front.put_packet(JSON.stringify({"people": on, "places": Session.MAX_PLAYERS, "full": on >= Session.MAX_PLAYERS,
+	_front.put_packet(JSON.stringify({"port": port, "people": on, "places": Session.MAX_PLAYERS, "full": on >= Session.MAX_PLAYERS,
 			"version": Version.number(), "key": Version.key().hex_encode(), "cut": _cut}).to_utf8_buffer())
 	_cut = []
 	if asleep:
-		if Time.get_ticks_msec() / 1000.0 > AGE:
+		if _now() > AGE and not room:
 			get_tree().quit()
 		return
 	_empty = _empty + 1.0 if on == 0 else 0.0
 	if _empty >= EMPTY:
 		sleep()
-	else:
+	elif not game.lobby.on:
 		_mind_the_still()
+	elif _now() - _stirred > idle:
+		for id: int in game.lobby.people:
+			Session.show_out(id, "Away")
+		_stirred = _now()
 
 
 func _mind_the_still() -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := _now()
 	for id: int in Session.players:
 		if id <= 1:
 			continue

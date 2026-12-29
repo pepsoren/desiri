@@ -11,11 +11,11 @@ config_version=5
 [application]
 
 config/name="Desiri"
-run/main_scene="res://main/main.tscn"
+run/main_scene="res://main/start.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 run/flush_stdout_on_print=true
 run/max_fps=240
-boot_splash/bg_color=Color(0.047, 0.125, 0.145, 1)
+boot_splash/bg_color=Color(0.2901961, 0.8705882, 0.5019608, 1)
 boot_splash/show_image=false
 config/icon="res://ui/art/icon.png"
 
@@ -35,6 +35,9 @@ NetworkCommandServer="*res://addons/netfox/servers/network-command-server.gd"
 RollbackLivenessServer="*res://addons/netfox/servers/rollback-liveness-server.gd"
 InterpolationServer="*res://addons/netfox/servers/interpolation-server.gd"
 Session="*res://net/session.gd"
+Meet="*res://net/meet.gd"
+Grapple="*res://net/grapple.gd"
+Social="*res://net/social.gd"
 WindowTiler="*uid://cmqjajhjgffm1"
 
 [display]

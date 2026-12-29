@@ -1,18 +1,16 @@
-extends Control
+extends "res://ui/panel.gd"
 ## The settings page, over the menu or over a paused match: one section at a time. The controls are for the
 ## mouse and keys or for the pad, whichever was in the hand when the page opened.
 
 signal changed(key: String) ## One setting is different now.
 signal closed
 
-const Look := preload("res://ui/look.gd")
 const Settings := preload("res://ui/settings.gd")
 const Binds := preload("res://player/binds.gd")
 const Crosshair := preload("res://ui/crosshair.gd")
 const Preview := preload("res://ui/preview.gd")
 const Apply := preload("res://ui/apply.gd")
 const Heroes := preload("res://main/heroes_link.gd")
-const WallButton := preload("res://ui/wall_button.gd")
 
 const PAGES := [["controls", "Controls"], ["crosshair", "Crosshair"], ["video", "Video"], ["sound", "Sound"],
 		["interface", "Interface"], ["match", "Match"]]
@@ -48,7 +46,6 @@ var settings: Settings
 var section := "controls"
 var hero := "" ## Whose keys, or whose crosshair; "" for everyone's.
 var pad_view := false ## The controls shown are the pad's.
-var back: WallButton
 var tabs := {} ## section -> Button
 var fields := {} ## setting (or "cross.shape" and the like) -> the control that sets it
 var numbers := {} ## setting -> the LineEdit beside its slider
@@ -57,7 +54,7 @@ var clears := {} ## "action:0" -> its x
 var reset_button: Button
 var preview: Preview
 
-var _page := Control.new() # 1920x1080, centred
+var _page := Control.new() # 1920x1080, by the left edge
 var _scroll := ScrollContainer.new()
 var _rows := VBoxContainer.new()
 var _waiting: Array = [] # [action, index] while the next key is wanted
@@ -65,11 +62,15 @@ var _width := WIDE
 var _sure := 0.0 # seconds left in which a second press resets
 
 
+func _init() -> void:
+	super("Settings", 1920.0, 250.0, 80.0)
+
+
 func _ready() -> void:
+	super()
+	backed.connect(close)
 	theme = _theme()
-	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_page.size = Vector2(1920, 1080)
-	_page.draw.connect(_draw_page)
 	add_child(_page)
 	var y := TOP
 	for page: Array in PAGES:
@@ -86,12 +87,12 @@ func _ready() -> void:
 		y += 74
 	reset_button = Button.new()
 	reset_button.text = "Reset"
-	reset_button.position = Vector2(1680, 56)
+	reset_button.position = Vector2(80, y + 16) # under the tabs: the top right corner is the doorway's arc
 	reset_button.size = Vector2(160, 60)
 	reset_button.pressed.connect(_ask_reset)
 	_page.add_child(reset_button)
 	_scroll.position = Vector2(440, TOP)
-	_scroll.size = Vector2(1420, 708)
+	_scroll.size = Vector2(1420, 840)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
 	_rows.add_theme_constant_override("separation", 4)
@@ -101,24 +102,19 @@ func _ready() -> void:
 	preview.position = Vector2(1360, TOP)
 	preview.size = Vector2(480, 708)
 	_page.add_child(preview)
-	back = WallButton.new("back", 50, "amber")
-	back.position = Vector2(780, 932)
-	back.size = Vector2(360, 104)
-	back.pressed.connect(close)
-	_page.add_child(back)
 	show_section(section)
 
 
 func open(page := "") -> void:
 	pad_view = Binds.on_pad
-	show()
+	show_up(true)
 	show_section(page if page else section)
 
 
 func close() -> void:
 	_waiting = []
 	_close_popups()
-	hide()
+	show_up(false)
 	closed.emit()
 
 
@@ -161,7 +157,7 @@ func _unask() -> void:
 		reset_button.remove_theme_color_override(color)
 
 
-func _process(dt: float) -> void:
+func _tick(dt: float) -> void:
 	if _sure > 0.0:
 		_sure -= dt
 		if _sure <= 0.0:
@@ -207,7 +203,6 @@ func _build() -> void:
 	_scroll.size.x = _width + 20
 	preview.visible = section == "crosshair"
 	call("_build_" + section)
-	_page.queue_redraw()
 	_mind_preview()
 
 
@@ -344,15 +339,15 @@ func _build_interface() -> void:
 	_slider("shake", "Screen shake")
 	_toggle("reduce_flashes", "Reduce flashes")
 	var field := LineEdit.new()
-	field.text = settings.name
+	field.text = settings.shown_name()
 	field.max_length = 16
 	field.custom_minimum_size = Vector2(420, 46)
 	var keep := func() -> void:
 		var typed := field.text.strip_edges()
-		if typed and typed != settings.name:
+		if typed and typed != settings.shown_name():
 			_store("name", typed)
 	field.text_changed.connect(func(_t: String) -> void: keep.call())
-	field.focus_exited.connect(func() -> void: field.text = settings.name)
+	field.focus_exited.connect(func() -> void: field.text = settings.shown_name())
 	fields.name = field
 	_row("Name shown", [field])
 
@@ -646,7 +641,7 @@ func _bind(action: String, index: int, code: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or _waiting.is_empty():
+	if not up or _waiting.is_empty():
 		return
 	var from_pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
 	if not (from_pad or event is InputEventKey or event is InputEventMouseButton):
@@ -769,17 +764,17 @@ static func _theme() -> Theme:
 	return t
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED:
-		_page.position = ((size - _page.size) / 2.0).floor()
-		queue_redraw()
+func _sized() -> void:
+	_page.position = Vector2(0, lower() + 40) # under the title
 
 
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Look.TEAL)
-	draw_rect(Rect2(0, _page.position.y + 140, size.x, 748), Look.WALL_TEAL)
-	draw_rect(Rect2(0, _page.position.y + 140, _page.position.x + 410, 748), Look.TEAL.lerp(Look.WALL_TEAL, 0.35))
+## Over a paused match: the game dimmed past the arc.
+func _behind() -> void:
+	if Session.local:
+		var screen_wide := get_viewport_rect().size.x
+		draw_rect(Rect2(-position.x, 0, screen_wide, size.y), Color(Look.TEAL, 0.6 * slide.value))
 
 
-func _draw_page() -> void:
-	Look.wall(_page, Vector2(80, 46), "settings", 52)
+func _paint() -> void:
+	var from := _page.position.y + 140
+	draw_rect(Rect2(0, from, 410, size.y - from), Look.TEAL.lerp(Look.WALL_TEAL, 0.35))

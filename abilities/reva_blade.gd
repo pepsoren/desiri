@@ -48,7 +48,7 @@ const LOST := 600 # commands after which it is in his hand whatever happened
 var reach := 15.0
 var speed := 26.0 # metres a second on the way out
 var back_speed := 30.0
-var damage := 50
+var damage := 60
 
 var _moved := {} # server: player -> what the last command's flight was
 var _struck := {} # server: player -> {serial, out: {id}, back: {id}, things: {id}}

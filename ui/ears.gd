@@ -109,7 +109,7 @@ func _ready() -> void:
 	for p: Player in Session.players.values():
 		_on_player(p)
 	Session.player_died.connect(func(id: int, _by: int) -> void: _on_died(id))
-	Session.left.connect(func(_why: String) -> void: _quiet())
+	Session.cleared.connect(_quiet)
 
 
 func _on_player(p: Player) -> void:

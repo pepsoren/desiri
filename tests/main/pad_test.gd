@@ -185,6 +185,7 @@ func _ready() -> void:
 	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	main.options = {"map": "city", "name": "Tester"}
 	add_child(main)
+	Meet.web = "" # a test never talks to the real meeting point
 	ui = main.ui
 	ui.settings.keep = true
 	ui.settings.path = "user://pad_test.cfg"
@@ -257,18 +258,26 @@ func _menu() -> void:
 	var menu: Node = ui._menu
 	check(PadMenu.picked in [menu.play_button, menu.solo_button], "the menu starts on Play (%s)" % named(PadMenu.picked))
 	whole("menu")
-	await take(menu.friends_button)
-	check(menu.join_box.visible and PadMenu.picked == menu.host_button, "Friends opens on Host")
-	whole("friends")
-	await take(menu.address)
-	check(menu.address.has_focus(), "A on the address takes the keys")
+	await take(menu.games_button)
+	await wait(0.8) # the page slides in
+	var games: Node = ui._games
+	check(games.up and PadMenu.picked == games.host_button, "Games opens on Host (%s)" % named(PadMenu.picked))
+	whole("games")
+	await take(games.code)
+	check(games.code.has_focus(), "A on the code takes the keys")
 	await press(JOY_BUTTON_B)
-	check(not menu.address.has_focus() and not menu.join_box.visible, "and B leaves it")
+	check(not games.code.has_focus() and games.up, "B gives them back, and the page stays")
+	await press(JOY_BUTTON_B)
+	await wait(0.8)
+	check(not games.up and menu.is_home() and PadMenu.picked == menu.games_button, "and B again is back, on Games (%s)" % named(PadMenu.picked))
 	await take(menu.solo_button)
 	check(menu.solo_box.visible and PadMenu.picked == menu.tutorial_button, "Solo opens on Tutorial")
 	whole("solo")
 	await press(JOY_BUTTON_B)
-	check(not menu.solo_box.visible, "B closes it")
+	check(menu.solo_open and PadMenu.picked == menu.solo_button, "B goes back onto Solo (%s)" % named(PadMenu.picked))
+	await press(JOY_BUTTON_B)
+	await wait(0.6)
+	check(not menu.solo_open and not menu.solo_box.visible and PadMenu.picked == menu.play_button, "and B again shuts it, on Play (%s)" % named(PadMenu.picked))
 	await take(menu.name_button)
 	await frames(6)
 	check(menu.name_box.visible and PadMenu.picked == menu.name_field, "the name box")
@@ -280,8 +289,8 @@ func _settings() -> void:
 	var page: Node = ui.options
 	var settings: Settings = ui.settings
 	await take(ui._menu._settings)
-	await frames(4)
-	check(page.visible and page.pad_view and page.section == "controls" and PadMenu.picked == page.tabs.controls,
+	await wait(0.8)
+	check(page.up and page.pad_view and page.section == "controls" and PadMenu.picked == page.tabs.controls,
 			"Settings opens on the pad's controls")
 	whole("controls, pad")
 	await go(page.fields.pad_look_x)
@@ -345,14 +354,15 @@ func _settings() -> void:
 	check(settings.enemy > 0, "a list sets its setting (%d)" % settings.enemy)
 	page.show_section("controls")
 	await press(JOY_BUTTON_B)
-	check(not page.visible and ui._menu.visible, "B is Back")
+	await wait(0.8)
+	check(not page.up and not page.visible and ui._menu.is_home(), "B is Back")
 
 
 func _heroes() -> void:
 	var page: Node = ui.heroes_page
 	await take(ui._menu.heroes_button)
-	await frames(8)
-	check(page.visible and PadMenu.picked == page.tiles[page.hero], "Heroes opens on a hero")
+	await wait(0.8)
+	check(page.up and PadMenu.picked == page.tiles[page.hero], "Heroes opens on a hero")
 	whole("heroes")
 	await take(page.tiles.ines)
 	await frames(8)
@@ -365,21 +375,26 @@ func _heroes() -> void:
 	await press(JOY_BUTTON_X)
 	check(now != had and page._points()[0] != now, "A gives a card a point and X takes it (%d, %d, %d)" % [had, now, page._points()[0]])
 	await press(JOY_BUTTON_B)
-	check(not page.visible and ui._menu.visible, "B goes back to the menu")
+	await wait(0.8)
+	check(not page.up and not page.visible and ui._menu.is_home(), "B goes back to the menu")
 
 
 func _lobby() -> void:
-	await take(ui._menu.friends_button)
-	await take(ui._menu.host_button)
-	await wait(0.6)
+	await take(ui._menu.games_button)
+	await wait(0.8)
+	await take(ui._games.host_button)
+	await wait(1.0)
 	var page: Node = ui._lobby
-	check(page.visible and PadMenu.picked == page.play_button, "Host: the lobby starts on Play (%s)" % named(PadMenu.picked))
+	check(page.up and PadMenu.picked == page.play_button, "Host: the lobby starts on Play (%s)" % named(PadMenu.picked))
 	whole("lobby")
 	await press(JOY_BUTTON_B)
-	check(page.visible and PadMenu.picked == page.leave_button, "B goes to Leave, no further")
+	check(page.up and PadMenu.picked == page.leave_button, "B goes to Leave, no further")
 	await press(JOY_BUTTON_A)
+	await wait(1.0)
+	check(not page.up and ui._games.up and not main.game.lobby.on, "and A leaves, back to Games")
+	await press(JOY_BUTTON_B)
 	await wait(0.8)
-	check(ui._menu.visible and not main.game.lobby.on, "and A leaves")
+	check(not ui._games.up and ui._menu.is_home(), "and B from there is the main page")
 
 
 func _vote() -> void:
@@ -466,9 +481,9 @@ func _shop_and_pause() -> void:
 		words[b.get("word")] = b
 	await take(words.settings)
 	await frames(6)
-	check(ui.options.visible and ui.options.pad_view, "Settings from there")
+	check(ui.options.up and ui.options.pad_view, "Settings from there")
 	await press(JOY_BUTTON_B)
-	check(not ui.options.visible and ui.paused, "B shuts the page first")
+	check(not ui.options.up and ui.paused, "B shuts the page first")
 	await frames(4)
 	await press(JOY_BUTTON_B)
 	check(not ui.paused and not get_tree().paused, "and then carries on")

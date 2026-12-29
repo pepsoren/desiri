@@ -58,7 +58,7 @@ func _ready() -> void:
 		p.shot.connect(_on_shot.bind(p))
 		if p.is_local: # the facing can arrive after the position: read it again
 			p.respawned.connect(func() -> void: _mark = {}))
-	Session.left.connect(func(_why: String) -> void:
+	Session.cleared.connect(func() -> void:
 		_park()
 		_open_stage()
 		_camera.make_current())
@@ -73,7 +73,15 @@ func _open_stage() -> void:
 		return
 	_stage = MenuStage.new(_camera)
 	add_child(_stage)
+	if ui:
+		_stage.own = ui.settings.hero
+		_stage.crew(ui.stage_crew())
 	_stage.open(MapData.key)
+
+
+## How many of those who stand behind the menu are not there yet. 99: not known before the ground is there.
+func coming() -> int:
+	return 0 if Session.local else _stage.coming() if _stage else 99
 
 
 func _close_stage() -> void:
@@ -125,8 +133,13 @@ func _process(dt: float) -> void:
 	if Session.local:
 		_close_stage()
 	elif _stage:
+		if ui:
+			_stage.own = ui.settings.hero
+			_stage.aim(ui.backdrop())
+			_stage.crew(ui.stage_crew())
 		_stage.step(dt)
-		_stage.people(not game.lobby.on)
+		if ui:
+			ui.show_tags(_stage.tags())
 
 
 ## The cart at the moment this machine's own player is drawn at, so it is where they touch it and shoot at it.

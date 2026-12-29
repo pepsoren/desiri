@@ -4,10 +4,14 @@ extends CanvasLayer
 ## their buttons as they are for the mouse; while the mouse or the keys are in the hand there is no frame.
 ##
 ## A button can say what A does on it (meta "pad", where pressing is not enough) and what X does (meta "pad_x").
-## A field with meta "pad_skip" is passed by: there is another way to set it.
+## A field with meta "pad_skip" is passed by: there is another way to set it. One with meta "pad_plain" shows for
+## itself that it is picked, and gets no frame.
+##
+## The keys use the menu's pages by the engine's own focus; here it is only given somewhere to start.
 
 const Binds := preload("res://player/binds.gd")
 const Look := preload("res://ui/look.gd")
+const Drop := preload("res://ui/drop.gd")
 
 const PUSH := 0.6 # the stick steps from here
 const EASE := 0.4 # and is let go under this
@@ -17,6 +21,7 @@ const WAYS := {JOY_BUTTON_DPAD_UP: Vector2i.UP, JOY_BUTTON_DPAD_DOWN: Vector2i.D
 		JOY_BUTTON_DPAD_RIGHT: Vector2i.RIGHT}
 
 static var picked: Control ## What the pad is on, null for nothing.
+static var keys := false ## The keys were used last, not the mouse: what has the focus shows it.
 
 var ui: Node ## ui/ui.gd
 var pad: Node ## player/pad.gd
@@ -32,11 +37,18 @@ var _last := {} # page -> what was picked when it was left
 var _after: Control # to move on to as soon as it can be pressed
 var _held := Vector2i.ZERO # the way held, to go on stepping
 var _wait := 0.0
+var _key_page: Control # the menu page the keys are on
+var _key_last := {} # menu page -> what had the focus there
 
 
 ## Lit, as under the pointer: under the mouse, or picked by the pad.
 static func lit(b: BaseButton) -> bool:
 	return picked == b if Binds.on_pad else b.is_hovered()
+
+
+## Lit, or held by the keys.
+static func marked(b: BaseButton) -> bool:
+	return lit(b) or keys and b.has_focus()
 
 
 func _init() -> void:
@@ -46,6 +58,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	picked = null
+	keys = false
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frame.draw.connect(_draw_frame)
@@ -82,18 +95,23 @@ func _switched() -> void:
 func page() -> Control:
 	if ui.loading.up:
 		return ui.loading
-	if ui.options.visible:
+	if Drop.open_one and Drop.open_one.catcher() and Session.local == null:
+		return Drop.open_one.catcher()
+	if ui.options.up:
 		return ui.options
 	if ui.paused:
 		return ui._pause
 	if Session.local == null:
-		if ui.game.lobby.on:
-			return ui._lobby
-		if ui.heroes_page.visible:
+		if ui.friends and ui.friends.open_now:
+			return ui.friends.bar()
+		if ui.heroes_page.up:
 			return ui.heroes_page
-		for box: Control in [ui._menu.join_box, ui._menu.solo_box, ui._menu.name_box]:
-			if box.visible:
-				return box
+		if ui._lobby.up:
+			return ui._lobby
+		if ui._games.up:
+			return ui._games
+		if ui._menu.name_box.visible:
+			return ui._menu.name_box
 		return ui._menu if ui._menu.visible else null
 	if ui.kit_page.visible and ui.kit_page.pointer:
 		return ui.kit_page
@@ -116,6 +134,11 @@ func page() -> Control:
 func targets(on: Node) -> Array[Control]:
 	var out: Array[Control] = []
 	_collect(on, out)
+	# the friends' tab and bell are part of whatever page they float over
+	if ui.friends and ui.friends.visible and not ui.friends.open_now and on in [ui._menu, ui._games, ui._lobby]:
+		for b: Button in [ui.friends.bell, ui.friends.tab]:
+			if _takes(b):
+				out.append(b)
 	return out
 
 
@@ -131,6 +154,8 @@ func _collect(node: Node, out: Array[Control]) -> void:
 static func _takes(c: Control) -> bool:
 	if c.has_meta("pad_skip") or c.is_queued_for_deletion():
 		return false
+	if c.focus_mode != Control.FOCUS_NONE and c.get_focus_mode_with_override() == Control.FOCUS_NONE:
+		return false # shut with its page or the part of one it is in
 	if c is BaseButton:
 		return not c.disabled and not c is ColorPickerButton
 	if c is Slider:
@@ -143,10 +168,14 @@ func _first(on: Control) -> Control:
 	var wanted: Array = []
 	if on == ui._menu:
 		wanted = [ui._menu.play_button, ui._menu.solo_button]
-	elif on == ui._menu.join_box:
-		wanted = [ui._menu.host_button]
-	elif on == ui._menu.solo_box:
-		wanted = [ui._menu.tutorial_button]
+	elif on == ui._menu.name_box:
+		wanted = [ui._menu.name_field]
+	elif on == ui._games:
+		wanted = [ui._games.host_button]
+	elif ui.friends and on == ui.friends.bar():
+		wanted = [ui.friends.first()]
+	elif Drop.open_one and on == Drop.open_one.catcher():
+		wanted = [Drop.open_one.rows[Drop.open_one.selected]]
 	elif on == ui.options:
 		wanted = [ui.options.tabs.get(ui.options.section)]
 	elif on == ui.heroes_page:
@@ -173,7 +202,26 @@ func _first(on: Control) -> Control:
 	return null
 
 
+## A menu page is up: the keys start at its first thing, and come back to where they were.
+func _mind_keys() -> void:
+	var on := page() if Session.local == null else null
+	if on == ui.loading:
+		on = null
+	var held := get_viewport().gui_get_focus_owner()
+	if on != _key_page:
+		_key_page = on
+		if on and keys and not Binds.on_pad and not (held and on.is_ancestor_of(held)):
+			var to: Variant = _key_last.get(on)
+			if not (is_instance_valid(to) and to in targets(on)):
+				to = _first(on)
+			if to:
+				to.grab_focus.call_deferred()
+	elif on and held and on.is_ancestor_of(held):
+		_key_last[on] = held
+
+
 func _process(dt: float) -> void:
+	_mind_keys()
 	var on := page() if Binds.on_pad else null
 	if on != _page:
 		if is_instance_valid(_page) and is_instance_valid(picked):
@@ -212,7 +260,7 @@ func _process(dt: float) -> void:
 
 func _place(on: Control) -> void:
 	var there := targets(on)
-	var was: Variant = _last.get(on) if on in [ui._menu, ui.options, ui.heroes_page, ui.yard_panel] else null
+	var was: Variant = _last.get(on) if on in [ui._menu, ui._games, ui.options, ui.heroes_page, ui.yard_panel] else null
 	var next: Control = null
 	if picked != null or _at != Vector2.ZERO and _age > 3: # it went away under us: the nearest to where it was
 		var far := INF
@@ -320,6 +368,19 @@ func _go(way: Vector2i) -> void:
 # ---- buttons
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed:
+		keys = true
+		# nothing has the focus yet: it goes to where the page starts, and the key then moves it from there
+		if Session.local == null and not Binds.on_pad and get_viewport().gui_get_focus_owner() == null and \
+				["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev", "ui_accept"].any(
+				func(a: String) -> bool: return event.is_action_pressed(a)):
+			var on := page()
+			if on and on != ui.loading:
+				var to: Control = ui._menu.word_on() if on == ui._menu else _first(on)
+				if to:
+					to.grab_focus()
+	elif event is InputEventMouseButton or event is InputEventMouseMotion and event.relative.length() > 2.0:
+		keys = false
 	if event is InputEventJoypadButton:
 		_button(event)
 	elif event is InputEventJoypadMotion and event.axis in Binds.STICK:
@@ -399,7 +460,10 @@ func _button(e: InputEventJoypadButton) -> void:
 
 
 func _accept(c: Control) -> void:
-	if c.has_meta("pad"):
+	if c == ui._menu.solo_button: # into what the long pill holds
+		ui._menu.solo_button.pressed.emit()
+		_pick(ui._menu.tutorial_button)
+	elif c.has_meta("pad"):
 		c.get_meta("pad").call()
 	elif c is OptionButton:
 		c.show_popup()
@@ -420,18 +484,34 @@ func _back(on: Control) -> void:
 	var held := get_viewport().gui_get_focus_owner()
 	if held is LineEdit:
 		held.release_focus()
-		if on != ui._menu.join_box and on != ui._menu.name_box:
+		if on != ui._menu.name_box:
+			if ui.friends and held == ui.friends.add_field:
+				ui.friends.open_add(false)
 			return
 	if on == ui.loading:
 		ui.loading.cancel()
+	elif Drop.open_one and on == Drop.open_one.catcher():
+		Drop.open_one.show_list(false)
+	elif ui.friends and on == ui.friends.bar():
+		ui.friends.show_bar(false)
+	elif on == ui._menu.name_box:
+		ui._menu.open_name(false)
+	elif Session.local == null and on in [ui._menu, ui._games] and (ui._joining or Session.client and not ui.game.lobby.on):
+		ui.cancel_join()
+	elif on == ui._games:
+		ui._games.show_up(false)
 	elif on == ui.options:
 		ui.options.close()
 	elif on == ui._pause:
 		ui.set_paused(false)
 	elif on == ui.heroes_page:
 		ui.heroes_page.close()
-	elif on == ui._menu or on.get_parent() == ui._menu:
-		ui._menu.close_boxes()
+	elif on == ui._menu:
+		if picked in [ui._menu.tutorial_button, ui._menu.practice_button, ui._menu.bots_button, ui._menu.map_list]:
+			_pick(ui._menu.solo_button)
+		elif ui._menu.solo_open:
+			ui._menu.rest()
+			_pick(ui._menu.play_button)
 	elif on == ui.kit_page:
 		ui.show_kit(false)
 	elif on == ui.shop:
@@ -466,7 +546,7 @@ func _turn(on: Control, by: int) -> void:
 # ---- the frame
 
 func _draw_frame() -> void:
-	if not is_instance_valid(picked) or not picked.is_visible_in_tree():
+	if not is_instance_valid(picked) or not picked.is_visible_in_tree() or picked.get_meta("pad_plain", false):
 		return
 	var at := _rect(picked)
 	var scroll := _scroller(picked)

@@ -237,7 +237,7 @@ func _numbers() -> void:
 	var overload := ability(m, Kit.ONE)
 	var lamp := ability(m, Kit.TWO)
 	var light := ability(m, Kit.ULTIMATE)
-	check(beam.reach == 18.0 and beam.feed_reach == 30.0 and beam.damage == 9, "beam: 18 m, feeds within 30 m, 9 a hit")
+	check(beam.reach == 18.0 and beam.feed_reach == 30.0 and beam.damage == 8, "beam: 18 m, feeds within 30 m, 8 a hit")
 	check(lamp.reach == 12.0 and lamp.health == 75 and lamp.rebuild == 360 and lamp.light == 4.0 and Lamp.COUNT == 3, "lamps: three, 12 m, 75 health, 6 s, 4 m")
 	check(lamp.heal == 25.0 and lamp.fed_heal == 60.0 and lamp.big_heal == 45.0 and lamp.big_light == 6.0, "25 a second, 60 fed, 45 at 6 m under Every light")
 	check(overload.windup == 48 and overload.wait == 600 and overload.reach == 30.0 and overload.aim_deg == 5.0 and overload.burst == 4.0 and overload.damage == 90, "Overload: 0.8 s, 10 s, 30 m, 5 degrees, 4 m, 90")
@@ -265,7 +265,7 @@ func _beam() -> void:
 	var steady := true
 	for i in at.size() - 1:
 		steady = steady and at[i + 1] - at[i] == 6
-	check(steady and e.health == 200 - 9 * at.size(), "one every 0.1 s, 9 each, no spread, no reload (%d health)" % e.health)
+	check(steady and e.health == 200 - 8 * at.size(), "one every 0.1 s, 8 each, no spread, no reload (%d health)" % e.health)
 	keys[m.id] = 0
 	was = e.health
 	run(20)

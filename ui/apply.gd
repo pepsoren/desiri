@@ -6,6 +6,7 @@ signal recolor ## The enemy colour changed: ui.gd repaints what wears it.
 
 const Settings := preload("res://ui/settings.gd")
 const Buses := preload("res://ui/buses.gd")
+const Pane := preload("res://ui/window.gd")
 const Feel := preload("res://ui/feel.gd")
 const Look := preload("res://ui/look.gd")
 const Player := preload("res://player/player.gd")
@@ -18,8 +19,6 @@ const AWAY_FPS := 60
 const STALL := 0.25
 const STALLS := 3
 const BUSES := {"volume": "Master", "effects_volume": "Effects", "interface_volume": "Interface", "announcer_volume": "Announcer", "voices_volume": "Voices"}
-const WINDOW := {"windowed": DisplayServer.WINDOW_MODE_WINDOWED, "borderless": DisplayServer.WINDOW_MODE_FULLSCREEN,
-		"fullscreen": DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN}
 const VSYNC := {"off": DisplayServer.VSYNC_DISABLED, "on": DisplayServer.VSYNC_ENABLED, "adaptive": DisplayServer.VSYNC_ADAPTIVE}
 const UPSCALERS := {"bilinear": Viewport.SCALING_3D_MODE_BILINEAR, "fsr1": Viewport.SCALING_3D_MODE_FSR, "fsr2": Viewport.SCALING_3D_MODE_FSR2}
 const MSAA := {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}
@@ -92,15 +91,11 @@ func all() -> void:
 
 func apply(key: String) -> void:
 	var viewport := get_tree().root
-	var screen := DisplayServer.get_name() != "headless"
 	match key:
 		"window":
-			if screen and DisplayServer.window_get_mode() != WINDOW[settings.window]:
-				DisplayServer.window_set_mode(WINDOW[settings.window])
+			Pane.mode(settings.window)
 		"screen":
-			var at := mini(settings.screen, DisplayServer.get_screen_count() - 1)
-			if screen and at >= 0 and DisplayServer.window_get_current_screen() != at:
-				DisplayServer.window_set_current_screen(at)
+			Pane.screen(settings.screen)
 		"fps_cap", "vsync":
 			_frames()
 		"render_scale":

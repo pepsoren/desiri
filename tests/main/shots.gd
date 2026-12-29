@@ -273,10 +273,11 @@ func _run() -> void:
 	if "--quick" in args:
 		get_tree().quit()
 		return
-	main.ui._menu.friends_button.pressed.emit()
-	await _wait(0.4)
-	await _save("01b_menu_join")
-	main.ui._menu.close_boxes()
+	main.ui._menu.games_button.pressed.emit()
+	await _wait(0.8)
+	await _save("01b_menu_games")
+	main.ui._games.show_up(false)
+	await _wait(0.8)
 	main.ui.options.open()
 	await _wait(0.4)
 	await _save("01c_settings")

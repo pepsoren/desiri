@@ -18,7 +18,7 @@ const SECTIONS := {
 	"sound": ["volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume", "captions", "device", "mute_unfocused", "ears"],
 	"interface": ["hud_size", "minimap_size", "enemy", "colours", "damage_numbers", "health_bars", "shake", "reduce_flashes"],
 	"match": ["map", "bots"],
-	"progress": ["tutorial_done"],
+	"progress": ["tutorial_done", "hero"],
 }
 ## [least, most, step]
 const RANGES := {
@@ -48,6 +48,7 @@ var path := "user://settings.cfg" ## Tests point this somewhere else.
 var keep := true ## False for scripted runs: nothing is read or written.
 
 var name := "Player"
+var lent_name := "" ## grapple's, for as long as nobody has chosen one here. Not saved.
 var address := "" ## The last one joined.
 # controls
 var sensitivity := 1.0
@@ -110,6 +111,7 @@ var map: String = MapData.MAPS[0] ## Where a match on this machine is played.
 var bots := "normal"
 # progress
 var tutorial_done := false ## The tutorial has been finished once.
+var hero := "" ## The one last played, "" for none yet: they stand at the cart on the menu.
 
 
 func load_file() -> void:
@@ -136,6 +138,8 @@ func load_file() -> void:
 ## `found` if it can be used for `key`, made to fit; the default otherwise.
 static func _sound_value(key: String, found: Variant, usual: Variant) -> Variant:
 	match key:
+		"hero":
+			return found if found is String and Binds.HEROES.has(found) else usual
 		"binds":
 			return _sound_binds(found)
 		"pad_binds":
@@ -202,6 +206,17 @@ func save() -> void:
 		for key: String in SECTIONS[section]:
 			file.set_value(section, key, get(key))
 	file.save(path)
+
+
+func shown_name() -> String:
+	return lent_name if name == "Player" and lent_name else name
+
+
+## `typed` into a field that showed shown_name().
+func take_name(typed: String) -> void:
+	var now := typed.strip_edges()
+	if now != shown_name():
+		name = now if now else "Player"
 
 
 ## One page back to how it came.

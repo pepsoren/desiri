@@ -40,7 +40,7 @@ func _ready() -> void:
 	Session.player_added.connect(func(p: Player) -> void:
 		if p.is_local and Session.client:
 			_sets.rpc_id(1, sets))
-	Session.left.connect(func(_why: String) -> void:
+	Session.cleared.connect(func() -> void:
 		reset()
 		presets.forget_used()
 		read_sets())

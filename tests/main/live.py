@@ -200,10 +200,10 @@ def flow():
     try:
         with Guard() as guard:
             guard.room_for(len(logs))
-            ps = [guard.godot(GAME, logs[0], SCENE, "--", "--role=server", "--port=8720", "--plan=flow", "--life=40")]
+            ps = [guard.godot(GAME, logs[0], SCENE, "--", "--role=server", "--port=8720", "--plan=flow", "--life=50")]
             time.sleep(1.0)
             for i, name in enumerate(["Ana", "Bo", "Cy"]):
-                ps.append(guard.godot(GAME, logs[i + 1], SCENE, "--", f"--role={name}", "--port=8721", "--plan=flow", "--life=45", f"--wait={0.5 + i * 0.3}"))
+                ps.append(guard.godot(GAME, logs[i + 1], SCENE, "--", f"--role={name}", "--port=8721", "--plan=flow", "--life=55", f"--wait={0.5 + i * 0.3}"))
                 time.sleep(0.3)
             for p in ps:
                 p.wait(90)
@@ -226,7 +226,7 @@ def flow():
         second = [s[2] for s in c["steps"] if s[0] == 2 and s[1] == 0]
         second = [s for i, s in enumerate(second) if i == 0 or second[i - 1] != s]
         check(second[:2] == ["route", "corner"], f"{name}: round 2 asks only for the route {second}")
-    check(12 < server["play_at"] < 22, f"everyone had chosen, so the doors opened early ({server['play_at']:.1f} s of 30)")
+    check(22 < server["play_at"] < 32, f"everyone had chosen, so the doors opened early ({server['play_at']:.1f} s of 45)")
     # the veil
     ana_hero, bo_hero = ana["mine"], bo["mine"]
     a, b = str(ana["id"]), str(bo["id"])
@@ -304,8 +304,9 @@ def lobby():
         errors += e
     hal, ana, bo, cy, di, gone, eva = r.values()
     check(not errors, f"no script errors {errors[:3]}")
-    check(gone["menu"] and gone["left"] == [""], "a host who leaves the lobby is back on the menu")
+    check(gone["menu"] and gone["left"] == [""], "a host who leaves the lobby is back on the menu's Games page")
     check(eva["page"] and eva["left"] == ["Host left"] and not eva["lobby_up"], f"and the guest is told {eva['left']}")
+    check(hal["hosted"], "HOST on the Games page opens a lobby led from here")
     crews = {p["name"]: p["crew"] for p in hal["four"].values()}
     check(set(crews) == {"Hal", "Ana", "Bo", "Cy"} and hal["alone_in_world"], f"four in the lobby, nobody in a match {crews}")
     check(ana["page"] and bo["page"], "guests see the lobby")

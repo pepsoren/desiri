@@ -214,12 +214,12 @@ func _numbers() -> void:
 	check(h.charge == 9000, "150 s of charge")
 	check(MODA == MORRA + 1, "in the list after Morra")
 	var gun := h.gun
-	check(gun.damage == 9 and gun.full_range == 16.0 and gun.falloff_range == 32.0 and gun.max_range == 45.0 and gun.mag == 0, "minigun: 9 a shot, full to 16 m, falls to 32 m, nothing past 45 m, no magazine")
-	check(Gun.damage_at(16.0, gun) == 9 and Gun.damage_at(32.0, gun) == 4 and Gun.damage_at(40.0, gun) == 4, "9 up to 16 m, 4 from 32 m")
+	check(gun.damage == 8 and gun.full_range == 16.0 and gun.falloff_range == 32.0 and gun.max_range == 45.0 and gun.mag == 0, "minigun: 8 a shot, full to 16 m, falls to 32 m, nothing past 45 m, no magazine")
+	check(Gun.damage_at(16.0, gun) == 8 and Gun.damage_at(32.0, gun) == 4 and Gun.damage_at(40.0, gun) == 4, "8 up to 16 m, 4 from 32 m")
 	var shotgun := ability(m, Kit.ALT)
 	var shield := ability(m, Kit.ONE)
 	var rally := ability(m, Kit.ULTIMATE)
-	check(shotgun.windup == 15 and shotgun.wait == 300 and Shotgun.PELLETS == 9 and Shotgun.DAMAGE == 11 and Shotgun.CONE * 2 == 9.0 and Shotgun.REACH == 14.0, "shotgun: 0.25 s, 9 pellets of 11 in 9 degrees, nothing at 14 m, 5 s wait")
+	check(shotgun.windup == 15 and shotgun.wait == 300 and Shotgun.PELLETS == 9 and Shotgun.DAMAGE == 9 and Shotgun.CONE * 2 == 9.0 and Shotgun.REACH == 14.0, "shotgun: 0.25 s, 9 pellets of 9 in 9 degrees, nothing at 14 m, 5 s wait")
 	check(Shotgun.PUSH == 3.5 and Shotgun.PUSH_FROM == 5, "5 pellets push 3.5 m")
 	check(shield.windup == 21 and shield.active == 360 and shield.wait == 780 and Wall.HEALTH == 500 and Wall.WIDE == 4.5 and Wall.TALL == 2.4 and Wall.AHEAD == 2.0, "shield: 0.35 s, 6 s, 13 s, 500 health, 4.5 m by 2.4 m, 2 m ahead")
 	check(near(2.0 * Wall.BEND * sin(Wall.HALF), 4.5, 0.01), "its curve is 4.5 m from end to end")
@@ -291,7 +291,7 @@ func _fire() -> void:
 			hits.append(health - e.health)
 			health = e.health
 	check(fired(m) == 11, "11 shots a second (%d)" % fired(m))
-	check(hits.size() >= 8 and hits.all(func(d: int) -> bool: return d == 9), "9 damage each, at once (%d hits of %s)" % [hits.size(), hits.slice(0, 3)])
+	check(hits.size() >= 8 and hits.all(func(d: int) -> bool: return d == 8), "8 damage each, at once (%d hits of %s)" % [hits.size(), hits.slice(0, 3)])
 	mend(e)
 	run(1)
 	check(near(m.hero.gun_spread(m), 1.4, 0.001), "1.4 degrees after 1 s of firing")
@@ -308,7 +308,7 @@ func _fire() -> void:
 # ---- range
 
 func _range() -> void:
-	for case: Array in [[15.0, 9], [33.0, 4]]:
+	for case: Array in [[15.0, 8], [33.0, 4]]:
 		var m := moda(0, yard + Vector3(0, 0, 14))
 		var e := someone(1, yard + Vector3(0, 0, 14 - case[0]), MODA)
 		run(3)
@@ -416,7 +416,7 @@ func _shell() -> void:
 	for s: Array in mine:
 		wide = maxf(wide, rad_to_deg((s[2] - s[1]).angle_to(aim)))
 	check(wide <= 4.6 and wide > 2.0, "in a 9 degree cone (%.2f to a side)" % wide)
-	check(e.health == 450 - 99, "all nine at close range: 99 damage (%d)" % (450 - e.health))
+	check(e.health == 450 - 81, "all nine at close range: 81 damage (%d)" % (450 - e.health))
 	check(said("shotgun")[0].pellets == [9], "all nine hit")
 	check(m.kit.phase[Kit.ALT] == Phase.WAITING and near(m.kit.left[Kit.ALT], 300, 20), "then 5 s of waiting")
 	mend(e)
@@ -448,7 +448,7 @@ func _shell() -> void:
 			check(hits > 0 and e.health == 450 - roundi(worth), "at %.1f m, %d pellets take %d: %.1f each" % [metres, hits, 450 - e.health, worth / maxi(1, hits)])
 		else:
 			check(e.health == 450, "nothing past 14 m")
-	check(Shotgun.damage_at(5.0) == 11.0 and Shotgun.damage_at(9.5) == 5.5 and Shotgun.damage_at(14.0) == 0.0, "a pellet: 11 to 5 m, 5.5 at 9.5 m, 0 at 14 m")
+	check(Shotgun.damage_at(5.0) == 9.0 and Shotgun.damage_at(9.5) == 4.5 and Shotgun.damage_at(14.0) == 0.0, "a pellet: 9 to 5 m, 4.5 at 9.5 m, 0 at 14 m")
 	# works without a spin-up and with the minigun hot
 	fresh()
 	m = moda(0, yard)
@@ -742,7 +742,7 @@ func _flights() -> void:
 	t = wall(m)
 	aims[e.id] = m.center()
 	var lost := hold(e, Command.FIRE, 60, m)
-	check(lost == 0 and t.health <= 500 - 9 * 9, "Merjensy's beam stops on it (%d)" % t.health)
+	check(lost == 0 and t.health <= 500 - 9 * 8, "Merjensy's beam stops on it (%d)" % t.health)
 	# Sunday's Toll and the cave-in are not stopped
 	fresh()
 	m = moda(0, yard)

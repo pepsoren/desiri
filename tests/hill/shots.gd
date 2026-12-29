@@ -15,10 +15,10 @@ func _run() -> void:
 	folder = "res://screens/hill/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	await _wait(1.0)
-	main.ui._menu.friends_button.pressed.emit()
-	await _wait(0.3)
+	main.ui._menu.games_button.pressed.emit()
+	await _wait(0.8)
 	await _save("01_menu")
-	main.ui._menu.close_boxes()
+	main.ui._games.show_up(false)
 	main.ui.play(8729)
 	await _wait(2.0)
 	var me: Player = Session.local

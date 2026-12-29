@@ -30,7 +30,7 @@ static func make() -> Hero:
 	beam.recover = Ability.seconds(0.1) - 1
 	beam.reach = 18.0
 	beam.feed_reach = 30.0
-	beam.damage = 9
+	beam.damage = 8
 	beam.sound = "beam_on"
 	h.abilities[Kit.WEAPON] = beam
 

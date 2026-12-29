@@ -30,6 +30,7 @@ signal player_added(player: Player)
 signal player_removed(player: Player) ## Still valid, freed at the end of the frame.
 signal player_died(victim_id: int, killer_id: int) ## killer_id 0: nobody
 signal left(reason: String) ## Empty when leave() was called.
+signal cleared ## Everybody and everything of a match is gone: after it, or because this machine left. Then comes left().
 
 signal arrived(id: int) ## Server: their clock is set, they can play.
 signal told(kind: String, data: Array) ## Something for this machine to show, see news().
@@ -46,15 +47,18 @@ var drawn_flights := Flight.new() ## Shots in the air as this screen shows them;
 var cart := Cart.new() ## The solid cart: cart.blocks() says whether it stops something.
 var enet: ENetMultiplayerPeer ## The connection itself, on both sides.
 var gate: Gate ## Server: looks at every packet first, see gate.gd. Null on clients.
-var waiting := false ## Server: a lobby is open, and nobody is put in the game yet. See main/lobby.gd.
+var waiting := false ## A lobby is open, and nobody is put in the game yet. See main/lobby.gd.
 var wishes := {} ## Server: id -> the crew they chose in the lobby.
 var refusal := "" ## Client: why the server would not have this machine, or is going.
+var most := MAX_PLAYERS ## Server: people who are let in. Fewer while a crew gathers, see main/lobby.gd.
 var room := MAX_PLAYERS ## How many can be in the game at once. Only the practice yard has more, see alone().
 ## Server: func(player) -> Transform3D, where to put a player that joins or respawns.
 var spawn_point := func(p: Player) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(p.slot % 5 * 1.5, 0.05, 0))
 ## For tests and spectator bots: used instead of the keyboard, see Player.brain.
 var local_brain := Callable()
 
+var _seated := 0 # server: 1 if somebody plays at this machine
+var _coming := {} # server: id -> true, let in and not through the door yet
 var _root := Node3D.new()
 var _next_slot := 0
 var _next_bot := -1
@@ -73,6 +77,7 @@ func _ready() -> void:
 		if client and id == 1:
 			(multiplayer as SceneMultiplayer).send_auth(1, "DESIRI".to_utf8_buffer() + Version.key()))
 	(multiplayer as SceneMultiplayer).peer_authentication_failed.connect(func(id: int) -> void:
+		_coming.erase(id)
 		if client and id == 1:
 			_close(refusal if refusal else "No answer"))
 	NetworkCommandServer._rpc_transport.on_receive.disconnect(NetworkCommandServer._handle_command)
@@ -87,6 +92,7 @@ func _ready() -> void:
 			if not waiting:
 				add_player(id))
 	multiplayer.peer_connected.connect(func(id: int) -> void:
+		_coming.erase(id)
 		if server and enet: # ENet throws unreliable packets away for a while after a hitch. Never: they are small, and all wanted
 			enet.get_peer(id).throttle_configure(5000, 32, 0) # goes for both ends
 		if enet and (server or id == 1): # each end for itself
@@ -117,6 +123,7 @@ func serve(port := DEFAULT_PORT, max_clients := MAX_PLAYERS, bind := "*") -> Err
 	if bind == "*":
 		peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
 	enet = peer
+	_seated = int(max_clients < MAX_PLAYERS)
 	gate = Gate.new(peer)
 	if max_clients < MAX_PLAYERS: # hosted from the menu; main/dedicated.gd has its own line
 		gate.put_out.connect(func(id: int, _from: int, why: String) -> void: print("%d put out: %s" % [id % 1000, why if why else "silent"]))
@@ -167,18 +174,35 @@ func leave() -> void:
 		_close("")
 
 
-func _close(reason: String) -> void:
+## The match is over and its world goes, but everybody stays connected: back to the lobby (main/lobby.gd).
+func clear() -> void:
 	for id: int in players.keys():
 		_drop(id)
-	server = null
-	client = null
-	waiting = false
+	waiting = true
+	if server:
+		server = ServerSide.new(self)
+	else:
+		client = ClientSide.new(self)
+	_forget()
+	cleared.emit()
+
+
+func _forget() -> void:
 	wishes.clear()
 	things.all.clear()
 	drawn_flights.clear()
 	rooms.reset()
 	reveals.clear()
 	cart.clear()
+
+
+func _close(reason: String) -> void:
+	for id: int in players.keys():
+		_drop(id)
+	server = null
+	client = null
+	waiting = false
+	_forget()
 	get_tree().multiplayer_poll = true
 	NetworkTime.stop()
 	if multiplayer.multiplayer_peer:
@@ -187,6 +211,9 @@ func _close(reason: String) -> void:
 	enet = null
 	gate = null
 	room = MAX_PLAYERS
+	most = MAX_PLAYERS
+	_coming.clear()
+	cleared.emit()
 	left.emit(reason)
 
 
@@ -200,10 +227,11 @@ func _greeted(id: int, data: PackedByteArray) -> void:
 		var answer := 0
 		if data.size() != 14 or data.slice(0, 6) != "DESIRI".to_utf8_buffer() or data.slice(6) != Version.key():
 			answer = 1
-		elif people() >= MAX_PLAYERS:
+		elif people() + _coming.size() >= most: # many may knock at once
 			answer = 2
 		door.send_auth(id, PackedByteArray([answer]))
 		if answer == 0:
+			_coming[id] = true
 			door.complete_auth(id)
 		else: # time to read it
 			get_tree().create_timer(1.0).timeout.connect(func() -> void:
@@ -232,8 +260,7 @@ func _goodbye(why: String) -> void:
 
 ## Server: people in the game and on their way in.
 func people() -> int:
-	var n := multiplayer.get_peers().size()
-	return n + int(players.has(1) or waiting)
+	return multiplayer.get_peers().size() + _seated
 
 
 ## Server: whether whoever called the running rpc may ask for something now. Every `any_peer` rpc begins with it.
@@ -437,13 +464,13 @@ func commands(bytes: PackedByteArray) -> void:
 
 @rpc("authority", "call_remote", "unreliable")
 func snapshot(bytes: PackedByteArray) -> void:
-	if client:
+	if client and not waiting: # one from the match before can come late
 		client.receive(bytes)
 
 
 @rpc("authority", "call_remote", "unreliable")
 func shots(bytes: PackedByteArray) -> void:
-	if client:
+	if client and not waiting:
 		client.receive_shots(bytes)
 
 
@@ -455,13 +482,14 @@ func news(kind: String, data: Array) -> void:
 
 @rpc("authority", "call_remote", "unreliable")
 func seen(bytes: PackedByteArray) -> void:
-	if client:
+	if client and not waiting:
 		reveals.read(bytes)
 
 
 @rpc("authority", "call_remote", "unreliable")
 func flying(bytes: PackedByteArray) -> void:
-	drawn_flights.read(bytes)
+	if not waiting:
+		drawn_flights.read(bytes)
 
 
 @rpc("authority", "call_local", "reliable")

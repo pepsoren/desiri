@@ -628,11 +628,28 @@ Anka's (`audio2/anka.py`), also all CC0 1.0:
 - https://freesound.org/people/WolfpackBrickfilms/sounds/708772/ by WolfpackBrickfilms (Anka)
 - https://freesound.org/people/wormletter/sounds/568799/ by wormletter (Anka)
 - https://freesound.org/people/zapsplat.com/sounds/719638/ by zapsplat.com (Anka)
+- https://freesound.org/people/13GPanska_Langerova_Lucie/sounds/378297/ by 13GPanska_Langerova_Lucie (grapple)
+- https://freesound.org/people/Janijs/sounds/686709/ by Janijs (grapple)
+- https://freesound.org/people/mmasonghi/sounds/321810/ by mmasonghi (grapple)
+- https://freesound.org/people/MPierluissi/sounds/527407/ by MPierluissi (grapple)
+- https://freesound.org/people/neilsher/sounds/411742/ by neilsher (grapple)
+- https://freesound.org/people/Nightflame/sounds/422512/ by Nightflame (grapple)
+- https://freesound.org/people/Pipelenisf/sounds/560349/ by Pipelenisf (grapple)
+- https://freesound.org/people/qubodup/sounds/743259/ by qubodup (grapple)
+- https://freesound.org/people/Rudmer_Rotteveel/sounds/591527/ by Rudmer_Rotteveel (grapple)
+- https://freesound.org/people/Rudmer_Rotteveel/sounds/591195/ by Rudmer_Rotteveel (grapple)
+- https://freesound.org/people/saturdaysoundguy/sounds/391447/ by saturdaysoundguy (grapple)
+- https://freesound.org/people/saturdaysoundguy/sounds/391448/ by saturdaysoundguy (grapple)
+- https://freesound.org/people/soundandmelodies/sounds/852320/ by soundandmelodies (grapple)
+- https://freesound.org/people/ssierra1202/sounds/391945/ by ssierra1202 (grapple)
+- https://freesound.org/people/Vrymaa/sounds/802697/ by Vrymaa (grapple)
+- https://freesound.org/people/wormletter/sounds/568799/ by wormletter (grapple)
 
 ## Interface
 
 - **Inter** 4.1 (`ui/fonts/inter.ttf`), by The Inter Project Authors, SIL Open Font License 1.1 (`ui/fonts/OFL.txt`). https://github.com/rsms/inter
 - The heading alphabet (`ui/fonts/desiri.otf`) is the game's own, built by `tools/font.py`.
+- The logo at the start is grapple's own. Its word is drawn from the outlines of **Figtree** Bold (`ui/logo_shapes.gd`, by `tools/logo_shapes.py`), by The Figtree Project Authors, SIL Open Font License 1.1 (the same text as `ui/fonts/OFL.txt`). https://github.com/erikdkennedy/figtree
 - The pictures in `ui/art/` are crops of the game's concept art; the logo, icon and `ui/icons/` are its own drawings.
 
 ## Announcer

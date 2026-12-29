@@ -16,8 +16,9 @@ import (
 )
 
 type socket struct {
-	c net.Conn
-	r *bufio.Reader
+	c     net.Conn
+	r     *bufio.Reader
+	pings bucket
 }
 
 func upgrade(w http.ResponseWriter, r *http.Request) (*socket, error) {
@@ -44,7 +45,7 @@ func upgrade(w http.ResponseWriter, r *http.Request) (*socket, error) {
 		return nil, err
 	}
 	c.SetDeadline(time.Time{})
-	return &socket{c, rw.Reader}, nil
+	return &socket{c: c, r: rw.Reader}, nil
 }
 
 // The next binary message. Text, pieces and anything longer than a datagram end the connection.
@@ -82,6 +83,9 @@ func (s *socket) read(into []byte) (int, error) {
 		case 2:
 			return n, nil
 		case 9, 10: // ping and pong: the datagrams keep it alive, neither needs a word
+			if !s.pings.take(1, 3, 10, time.Now()) {
+				return 0, errors.New("pings")
+			}
 		default:
 			return 0, io.EOF
 		}

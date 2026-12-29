@@ -204,7 +204,7 @@ func _run() -> void:
 	main.ui._menu.solo_button.pressed.emit()
 	await _wait(0.6)
 	await _save("14_menu_solo")
-	main.ui._menu.close_boxes()
+	main.ui._menu.rest()
 	main.ui.yard("")
 	await _wait(2.0)
 	await main.game.flow.leave()

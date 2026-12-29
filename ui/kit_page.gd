@@ -95,7 +95,7 @@ const TEXTS := {
 		Kit.WEAPON: "One straight thrust, {THRUST_REACH} m. {DAMAGE} damage to the first it meets.",
 		Kit.ALT: "Fly the way you look, spear first. {DAMAGE} damage to the first you meet, and you stop there.",
 		Kit.ONE: "Throw the spear: {DAMAGE} damage, they are pinned and take {SPEAR_PC}% more from you. Fists and kicks for {SPEAR_S} s; press again beside it to pull it out for {OUT}.",
-		Kit.ULTIMATE: "Vault up on the spear, then dive where you look; the attack key dives sooner. {HARM} damage, {NEAR_HARM} within {NEAR} m. Miss and you are stuck for a moment."},
+		Kit.ULTIMATE: "Vault up, then dive where you look; attack to dive sooner. {HARM} damage, {NEAR_HARM} within {NEAR} m. Miss and you are stuck a moment."},
 }
 ## What a text needs from somewhere else than its own ability.
 static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG, "LASH_DAMAGE": Tape.LASH_DAMAGE, "GUARD": Marks.GUARD_HEALTH, "WINDOW": Restart.WINDOW,

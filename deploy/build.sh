@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds what is committed here. Both sides must come from the same commit: build and push together.
-#   deploy/build.sh [all|server|windows|linux|front]
+#   deploy/build.sh [all|server|windows|linux|front|grapple]
+# grapple: both systems for the grapple launcher, the data beside the program, so that an update is small:
+# builds/grapple/<version>/{linux,windows}
 # Server: build/server. For friends: ~/projects/hero-shooter/builds/Desiri-<version>-{windows.zip,linux.tar.gz}
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -68,11 +70,26 @@ linux() {
   echo "$out/Desiri-$version-linux.tar.gz"
 }
 
+grapple() {
+  local to="$out/grapple/$version" s
+  export_one LinuxGrapple build/grapple/linux/Desiri.x86_64
+  export_one WindowsGrapple build/grapple/windows/Desiri.exe
+  chmod +x build/grapple/linux/Desiri.x86_64
+  timeout 1500 "$gate" timeout 12 build/grapple/linux/Desiri.x86_64 --headless -- --scripted --host --port=8905 > build/started.log 2>&1 || true
+  if grep -E "SCRIPT ERROR|Can't open|Cannot open|Failed loading|does not exist" build/started.log | head -5 | grep .; then
+    echo "the built game misses something, see build/started.log"; exit 1
+  fi
+  [ -e "$to" ] && { echo "$to is there already"; exit 1; }
+  mkdir -p "$to"
+  for s in linux windows; do cp -r --reflink=auto "build/grapple/$s" "$to/$s"; done
+  ls -la "$to"/*
+}
+
 case $what in
   front) front ;;
   server) ready; front; server ;;
-  windows|linux) ready; $what ;;
+  windows|linux|grapple) ready; $what ;;
   all) ready; front; server; windows; linux ;;
-  *) echo "all, server, windows, linux or front"; exit 2 ;;
+  *) echo "all, server, windows, linux, grapple or front"; exit 2 ;;
 esac
 echo "version $version"

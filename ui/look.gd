@@ -68,6 +68,20 @@ static func font(kind := "text", spacing := 0) -> Font:
 	return made
 
 
+## The text face at the weight and size a drawing names it by.
+static func inter(weight: int, size: int, spacing := 0.0) -> Font:
+	var optical := clampi(size, 14, 32)
+	var key := "inter:%d:%d:%d" % [weight, optical, roundi(spacing)]
+	if not _cache.has(key):
+		var made := FontVariation.new()
+		var ts := TextServerManager.get_primary_interface()
+		made.base_font = load("res://ui/fonts/inter.ttf")
+		made.variation_opentype = {ts.name_to_tag("wght"): weight, ts.name_to_tag("opsz"): optical}
+		made.spacing_glyph = roundi(spacing)
+		_cache[key] = made
+	return _cache[key]
+
+
 static func width(what: String, size: int, kind := "text", spacing := 0) -> float:
 	if what in SIGNS:
 		return size * SIGN_WIDE

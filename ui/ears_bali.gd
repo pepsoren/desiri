@@ -61,7 +61,7 @@ class One:
 func _ready() -> void:
 	process_mode = PROCESS_MODE_PAUSABLE
 	Session.told.connect(_on_told)
-	Session.left.connect(func(_why: String) -> void: _drop(true))
+	Session.cleared.connect(_drop.bind(true))
 	Session.player_added.connect(_on_player)
 	for p: Player in Session.players.values():
 		_on_player(p)

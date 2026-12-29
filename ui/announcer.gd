@@ -46,7 +46,7 @@ func _ready() -> void:
 		if ResourceLoader.exists(FOLDER % line):
 			_streams[line] = load(FOLDER % line)
 	game.happened.connect(_on_event)
-	Session.left.connect(func(_why: String) -> void: clear())
+	Session.cleared.connect(clear)
 
 
 func listen_to(countdown: Countdown) -> void:

@@ -1,11 +1,13 @@
 extends Node
 ## Finds the shared server and says whether it is there, for the menu; then joins it.
 ## Every place in places.gd is asked by UDP. If none answers, the same words go through a WebSocket.
+## It also has private rooms opened there and finds the one a friend's code names: find_room(), then join().
 ## What is said: deploy/front/wire.go.
 
 const Places := preload("res://net/places.gd")
 const Version := preload("res://net/version.gd")
 const Tunnel := preload("res://net/tunnel.gd")
+const JoinCode := preload("res://net/join_code.gd")
 
 enum State { LOOKING, OPEN, FULL, OLD, AWAY }
 
@@ -16,14 +18,25 @@ const FRESH := 8.0 ## An answer older than that no longer counts.
 const PATIENCE := 1.5 ## Before the WebSocket is tried,
 const WEB_PATIENCE := 5.0 ## and for it.
 const WEB_EVERY := 20.0
+const OPENING := 512 ## Bytes that ask for a room,
+const ROOM_EVERY := 0.25 ## said again after this long,
+const ROOM_PATIENCE := 25.0 ## for this long: a Godot may have to start,
+const CODE_PATIENCE := 5.0 ## and what asks about a code for this long.
+const LONGEST_NAME := 32 ## Letters of a room's: more is none of ours.
+const NOT_THERE := "That match is over"
+const ROOM_SAYS := ["", NOT_THERE, "", "Full", "One moment"] ## By how the server says it stands: wire.go's roomYes and so on.
+
+enum { ROOM_YES, ROOM_NO, ROOM_WAIT }
 
 signal changed
+signal code_changed
 
 var places: Array = Places.UDP ## "name" or "name:port". Tests put their own here.
 var web := Places.WEB
 var state := State.LOOKING
 var people := 0
 var link := "" ## To a newer build, empty if there is none.
+var code := "" ## Of the private room this machine is in, for friends (net/join_code.gd). "" outside of one.
 var looking := false: ## On while the menu shows.
 	set = set_looking
 
@@ -37,6 +50,8 @@ var _web_until := 0.0
 var _web_next := 0.0
 var _tunnel: Tunnel
 var _knock := {} # {ip, port, bytes, until, next}: the ticket, until the server lets us in
+var _going := "" # the code of the room this machine is on its way to
+var _about := {} # {nonce, answer}: what was asked about a room last
 
 
 class Way:
@@ -57,6 +72,13 @@ class Way:
 	var link := ""
 
 
+func _ready() -> void:
+	multiplayer.connected_to_server.connect(func() -> void: _set_code(_going))
+	Session.left.connect(func(_why: String) -> void:
+		_going = ""
+		_set_code(""))
+
+
 static func _now() -> float:
 	return Time.get_ticks_usec() * 0.000001
 
@@ -69,6 +91,7 @@ func set_looking(yes: bool) -> void:
 	if yes:
 		_since = _now()
 		for w in _ways:
+			w.nonces.clear() # an answer that has lain in the socket since the last time is not one: its ticket is long cold
 			w.at = -INF
 			w.took = INF
 		_set_state(State.LOOKING, 0)
@@ -152,7 +175,9 @@ func _process(_dt: float) -> void:
 	for w in _ways:
 		_look_up(w, now)
 		while w.socket and w.socket.get_available_packet_count() > 0:
-			_hear(w, w.socket.get_packet())
+			var b := w.socket.get_packet()
+			if not _hear(w, b):
+				_hear_about(b)
 	if now >= _next:
 		_next = now + (EVERY if _best else EAGER)
 		for w in _ways:
@@ -230,20 +255,27 @@ func _ask_web(now: float) -> void:
 
 # ---- joining
 
-## Joins by the best way there is. Listen to Session for how it went.
-func join() -> Error:
+## Joins by the best way there is. Listen to Session for how it went. `to`: the code of a private room.
+func join(to := "") -> Error:
 	if not _best:
 		return ERR_UNAVAILABLE
+	var err := _join(to)
+	if err == OK:
+		_going = to
+	return err
+
+
+func _join(to: String) -> Error:
 	if _best == _web_way:
 		if _tunnel:
 			_tunnel.stop()
 		_tunnel = Tunnel.new()
-		if not _tunnel.start(web):
+		if not _tunnel.start(web, to):
 			return ERR_CANT_CREATE
 		return Session.join("127.0.0.1", _tunnel.port, false)
 	var err: Error = Session.join(_best.ip, _best.port, false)
 	if err == OK:
-		_knock = {ip = _best.ip, port = _best.port, bytes = Tunnel.ticket_words(_best.ticket), until = _now() + 5.0, next = 0.0}
+		_knock = {ip = _best.ip, port = _best.port, bytes = Tunnel.ticket_words(_best.ticket, to), until = _now() + 5.0, next = 0.0}
 		_go_on_knocking()
 	return err
 
@@ -263,3 +295,87 @@ func _go_on_knocking() -> void:
 
 func by_web() -> bool:
 	return _tunnel != null
+
+
+# ---- private rooms
+
+func _set_code(to: String) -> void:
+	if code != to:
+		code = to
+		code_changed.emit()
+
+
+## Has a room opened, or with `to` asks whether that code is any good, without going there. Gives [what is wrong, "" if
+## nothing is; the code to join() with].
+func find_room(to := "") -> Array:
+	var asked := JoinCode.read(to)
+	if to != "" and (asked.is_empty() or asked.server not in Places.SERVERS or asked.room.length() > LONGEST_NAME):
+		return [NOT_THERE, ""]
+	if not _best:
+		return ["Offline", ""]
+	var nonce := Crypto.new().generate_random_bytes(8)
+	if asked:
+		var how: Array = await _ask_about(nonce, CODE_PATIENCE, func(ticket: PackedByteArray) -> PackedByteArray:
+			var b := Tunnel.ticket_words(ticket, to) + nonce
+			b.resize(SIZE)
+			return b)
+		return [how[0], to]
+	# The secret comes back locked with this key, so that nobody on the way reads it. Making one takes a moment.
+	var making := Thread.new()
+	making.start(func() -> CryptoKey: return Crypto.new().generate_rsa(2048))
+	while making.is_alive():
+		await get_tree().process_frame
+	var key: CryptoKey = making.wait_to_finish()
+	var words := key.save_to_string(true).to_ascii_buffer()
+	var got: Array = await _ask_about(nonce, ROOM_PATIENCE, func(ticket: PackedByteArray) -> PackedByteArray:
+		var b := "DESIRI*".to_ascii_buffer()
+		b.append(1)
+		b += ticket + nonce + words
+		b.resize(OPENING)
+		return b)
+	if got[0] != "":
+		return [got[0], ""]
+	var named := Crypto.new().decrypt(key, got[1]).get_string_from_ascii().split("-", true, 1)
+	var made := JoinCode.make(Places.SERVERS[0], named[0], named[1]) if named.size() == 2 else ""
+	return ["" if made else "Offline", made]
+
+
+## Says `words` (of the newest ticket) until the server knows how it stands. Gives [what is wrong, what else it said].
+func _ask_about(nonce: PackedByteArray, patience: float, words: Callable) -> Array:
+	_about = {"nonce": nonce, "answer": PackedByteArray()}
+	var mine := _about
+	var web_way: bool = _best == _web_way
+	var line: WebSocketPeer
+	if web_way:
+		line = WebSocketPeer.new()
+		if line.connect_to_url(web) != OK:
+			return ["Offline", null]
+	var until := _now() + patience
+	var next := 0.0
+	while _now() < until and _best and _about == mine:
+		if web_way:
+			line.poll()
+			while line.get_available_packet_count() > 0:
+				_hear_about(line.get_packet())
+			if line.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+				break
+		var b: PackedByteArray = mine.answer
+		if b.size() > 0 and b[16] != ROOM_WAIT:
+			if line:
+				line.close()
+			return [ROOM_SAYS[b[16]], b.slice(17)]
+		if _now() >= next and (not web_way or line.get_ready_state() == WebSocketPeer.STATE_OPEN):
+			next = _now() + ROOM_EVERY
+			var said: PackedByteArray = words.call(_best.ticket)
+			if web_way:
+				line.send(said)
+			elif _best.socket:
+				_best.socket.put_packet(said)
+		await get_tree().process_frame
+	return ["Offline", null]
+
+
+func _hear_about(b: PackedByteArray) -> void:
+	if _about and b.size() >= 17 and b.size() <= OPENING and b.slice(0, 7).get_string_from_ascii() == "DESIRI#" and b[7] == 1 \
+			and b.slice(8, 16) == _about.nonce and b[16] < ROOM_SAYS.size():
+		_about.answer = b

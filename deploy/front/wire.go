@@ -4,7 +4,14 @@ package main
 //
 //	question  "DESIRI?" version nonce(8), padded to 256 bytes
 //	answer    "DESIRI!" version nonce(8) ticket(16) flags people places key(8) len+version len+link   never longer than the question
-//	ticket    "DESIRI+" version ticket(16)       no reply, ever
+//	ticket    "DESIRI+" version ticket(16)       no reply, ever: the way into the match everybody shares
+//
+// And about private rooms (rooms.go). None of it is answered without a good ticket:
+//
+//	opening   "DESIRI*" version ticket(16) nonce(8) RSA-2048 public key as PEM, padded to 512 bytes
+//	key       "DESIRI=" version ticket(16) HMAC-SHA256(secret, ticket)(32) len+room      no reply: the way into that room
+//	asking    the same, then nonce(8), padded to 256 bytes: is that key any good?
+//	about     "DESIRI#" version nonce(8) how [room-secret for that public key(256)]     answers opening and asking
 //
 // The answer is the only thing sent to an address that has not proved it is real, and it is smaller than what
 // was asked, so the server is no use for flooding others. The ticket proves the address: only whoever got the
@@ -25,6 +32,19 @@ const (
 	flagUp       = 1
 	flagFull     = 2
 	maxDatagram  = 1400
+	openingSize  = 512
+	sealedSize   = 256
+	proofSize    = 32
+	keyStart     = 8 + ticketSize + proofSize // of a key's room
+)
+
+// How it stands with a room.
+const (
+	roomYes   = iota
+	roomNo    // no such room, or a wrong secret: which of them is not said
+	roomWait  // it is starting, ask again
+	roomFull  // no place in it, or no room left
+	roomLater // too many from this address
 )
 
 type status struct {
@@ -35,6 +55,8 @@ type status struct {
 	Key     string `json:"key"` // 16 hex digits
 	Version string `json:"version"`
 	Link    string `json:"link,omitempty"`
+	Rooms   int    `json:"rooms"` // these two are told to this machine alone
+	Inside  int    `json:"in_rooms"`
 }
 
 func isQuestion(b []byte) bool {
@@ -43,6 +65,36 @@ func isQuestion(b []byte) bool {
 
 func isTicket(b []byte) bool {
 	return len(b) == 8+ticketSize && string(b[:7]) == "DESIRI+" && b[7] == wireVersion
+}
+
+func isOpening(b []byte) bool {
+	return len(b) == openingSize && string(b[:7]) == "DESIRI*" && b[7] == wireVersion
+}
+
+func readOpening(b []byte) (ticket, nonce, key []byte) {
+	return b[8 : 8+ticketSize], b[8+ticketSize : 16+ticketSize], b[16+ticketSize:]
+}
+
+func isKey(b []byte) bool {
+	return len(b) > keyStart && len(b) == keyStart+1+int(b[keyStart]) && string(b[:7]) == "DESIRI=" && b[7] == wireVersion
+}
+
+func isAsking(b []byte) bool {
+	return len(b) == questionSize && string(b[:7]) == "DESIRI=" && b[7] == wireVersion && keyStart+1+int(b[keyStart])+8 <= len(b)
+}
+
+// Of a key, or of an asking: only that has a nonce.
+func readKey(b []byte) (ticket, proof []byte, room string, nonce []byte) {
+	end := keyStart + 1 + int(b[keyStart])
+	return b[8 : 8+ticketSize], b[8+ticketSize : keyStart], string(b[keyStart+1 : end]), b[end:min(end+8, len(b))]
+}
+
+func roomAnswer(nonce []byte, how byte, sealed []byte) []byte {
+	b := append(make([]byte, 0, 17+len(sealed)), "DESIRI#"...)
+	b = append(b, wireVersion)
+	b = append(b, nonce...)
+	b = append(b, how)
+	return append(b, sealed...)
 }
 
 // who an address belongs to: one house has one v4 address, or a whole /64
@@ -115,49 +167,68 @@ func shorten(b []byte) {
 
 // Reads one ENet datagram the way ENet will, and counts its commands. Refuses what a Desiri client never
 // sends: pieces of big packets (they reserve memory), commands that do not add up, anything unknown.
-func enetCommands(b []byte) (int, bool) {
+// `bye`: they say that they are leaving.
+func enetCommands(b []byte) (n int, bye, ok bool) {
+	return enetRead(b, false)
+}
+
+// The same for what comes from the game's server, `fromServer`: that one does send pieces.
+func enetRead(b []byte, fromServer bool) (n int, bye, ok bool) {
 	if len(b) < 2 || len(b) > maxDatagram {
-		return 0, false
+		return 0, false, false
 	}
 	id := binary.BigEndian.Uint16(b)
 	if id&0x4000 != 0 { // compressed: not used
-		return 0, false
+		return 0, false, false
 	}
 	o := 2
 	if id&0x8000 != 0 {
 		o = 4
 	}
 	if len(b) <= o {
-		return 0, len(b) == o
+		return 0, false, len(b) == o
 	}
-	n := 0
+	start := o
 	for o < len(b) {
 		if len(b)-o < 4 {
-			return n, false
+			return n, bye, false
 		}
 		size, data := 0, -1
 		switch b[o] & 0x0f {
 		case 1: // acknowledge
 			size = 8
-		case 2: // connect
+		case 2: // connect: nobody says anything before that
+			if fromServer || o != start {
+				return n, bye, false
+			}
 			size = 48
+		case 3: // the server's answer to it
+			if !fromServer {
+				return n, bye, false
+			}
+			size = 44
 		case 4: // disconnect
-			size = 8
+			size, bye = 8, true
 		case 5: // ping
 			size = 4
 		case 6: // reliable
 			size, data = 6, 4
 		case 7, 9: // unreliable, unsequenced
 			size, data = 8, 6
+		case 8, 12: // a piece
+			if !fromServer {
+				return n, bye, false
+			}
+			size, data = 24, 6
 		case 10: // bandwidth limit
 			size = 12
 		case 11: // throttle
 			size = 16
 		default:
-			return n, false
+			return n, bye, false
 		}
 		if len(b)-o < size {
-			return n, false
+			return n, bye, false
 		}
 		if data >= 0 {
 			size += int(binary.BigEndian.Uint16(b[o+data:]))
@@ -165,5 +236,18 @@ func enetCommands(b []byte) (int, bool) {
 		o += size
 		n++
 	}
-	return n, o == len(b)
+	return n, bye, o == len(b)
+}
+
+// The number an ENet gives the connection it asks for, if that is a hello that enetCommands found good. A second number
+// from the same place is a second connection for ENet, and holds another of its places.
+func helloOf(b []byte) (id uint32, is bool) {
+	o := 2
+	if len(b) >= 2 && b[0]&0x80 != 0 {
+		o = 4
+	}
+	if len(b) < o+48 || b[o]&0x0f != 2 {
+		return 0, false
+	}
+	return binary.BigEndian.Uint32(b[o+40:]), true
 }

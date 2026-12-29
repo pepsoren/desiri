@@ -27,13 +27,13 @@ static func make() -> Hero:
 	h.deed_cap = Ability.seconds(30)
 
 	h.gun = Gun.Spec.new()
-	h.gun.damage = 9
+	h.gun.damage = 8
 	h.gun.fire_ticks = 5 # see fire_gap(): 11 a second
 	h.gun.mag = 0 # none: it heats instead
 	h.gun.spread_deg = Minigun.SPREAD_START
 	h.gun.full_range = 16.0
 	h.gun.falloff_range = 32.0
-	h.gun.min_scale = 4.0 / 9.0
+	h.gun.min_scale = 4.0 / 8.0
 	h.gun.max_range = 45.0
 
 	h.abilities[Kit.WEAPON] = Minigun.new()

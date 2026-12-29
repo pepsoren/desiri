@@ -9,7 +9,7 @@ A five against five first-person hero shooter that takes its time. Two crews of 
 - **[Windows](https://github.com/pepsoren/desiri/releases/latest/download/Desiri-windows.zip)**: unzip, start `Desiri.exe`. Windows warns about an unknown app: *More info*, *Run anyway*.
 - **[Linux](https://github.com/pepsoren/desiri/releases/latest/download/Desiri-linux.tar.gz)**: unpack, start `Desiri.x86_64`.
 
-**With friends:** one presses `host`, copies the address in the lobby and sends it to the others. They press `join` and type it. Pick sides, and the host presses `play` when everyone is there. Everyone needs the same version. Not on the same network? Use Hamachi or Tailscale, or let UDP port 8810 through on the host's router.
+**With friends:** press `Games`, then `Host`. The game runs on your own computer and gets a code of four letters. The others press `Games` and type it, or pick your game from the list. No network settings and no account needed. `Code only` keeps a game off the list. Everyone needs the same version. Whoever hosts and whoever joins are connected directly, so their computers learn each other's internet address.
 
 ## How a round goes
 
@@ -57,7 +57,7 @@ You need [Godot 4.7.2](https://godotengine.org).
     godot                                # the menu
     godot -- --host --map=hill           # straight into a match with bots (or --map=city)
     godot -- --practice --hero=sella     # the practice area
-    godot -- --join=ADDRESS              # into a friend's match, UDP 8810
+    godot -- --join=ADDRESS              # into a match on the same network, UDP 8810
 
 Left click attacks; right click, Q and E are the abilities, F1 explains them, B is the shop. Controllers work too, with the right signs for Xbox and PlayStation.
 

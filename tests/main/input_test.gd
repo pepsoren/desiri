@@ -68,6 +68,7 @@ func _ready() -> void:
 	main.options = {"map": "city", "name": "Tester"}
 	add_child(main)
 	main.ui.settings.keep = false
+	Meet.web = "" # a test never talks to the real meeting point
 	await wait(0.5)
 	check(main.ui._menu.visible and not main.ui.hud.visible, "the menu comes first")
 	await _menu_and_settings()
@@ -103,7 +104,7 @@ func _ready() -> void:
 	await click(buttons.filter(func(b: Node) -> bool: return b.get("word") == "settings")[0])
 	check(main.ui.options.visible and main.ui.paused, "Settings from the pause menu is its own page")
 	await key(KEY_ESCAPE)
-	check(not main.ui.options.visible and main.ui.paused, "Esc closes the page first")
+	check(not main.ui.options.up and main.ui.paused, "Esc closes the page first")
 	await click(buttons[0])
 	check(not main.ui.paused and not get_tree().paused, "Resume")
 	var from: Vector3 = me.global_position
@@ -143,10 +144,7 @@ func _ready() -> void:
 	check(Session.local != null and Session.players.size() == 10 and main.game.state.scores == [0, 0], "and hosting works a second time")
 	Session.leave()
 	await wait(0.3)
-	await click(main.ui._menu.friends_button)
-	main.ui.port = 8729 # nobody there, and no other test serves on it
-	main.ui._menu.address.text = "127.0.0.1"
-	await key(KEY_ENTER)
+	main.ui.join("127.0.0.1", 8729) # nobody there, and no other test serves on it
 	await wait(13.0)
 	check(main.ui._menu.visible and main.ui._message.text == "No answer", "joining nobody says so (%s)" % main.ui._message.text)
 	Session.leave()
@@ -167,15 +165,17 @@ func _menu_and_settings() -> void:
 		await key(letter.to_upper().unicode_at(0), letter.unicode_at(0))
 	await key(KEY_ENTER)
 	check(menu.name_field.text == "Vex" and not menu.name_box.visible, "typing changes it (%s)" % menu.name_field.text)
-	await click(menu.friends_button)
-	check(menu.join_box.visible and menu.address.has_focus(), "Friends opens the address")
-	await click(menu.friends_button)
-	check(not menu.join_box.visible, "and closes it")
+	await click(menu.games_button)
+	await wait(0.8) # the page slides in
+	check(ui._games.up, "Games is its own page")
+	await click(ui._games.back)
+	await wait(0.8)
+	check(not ui._games.up and not ui._games.visible and menu.is_home(), "and its arrow leads back")
 
-	var settings_button: Button = menu.get_children().filter(func(n: Node) -> bool: return n is Button and n.get("word") == "settings")[0]
-	await click(settings_button)
+	await click(menu._settings)
+	await wait(0.8)
 	var page = ui.options
-	check(page.visible, "Settings is its own page")
+	check(page.up, "Settings is its own page")
 	var was: float = ui.settings.sensitivity
 	await click(page.fields.sensitivity) # the middle of the slider
 	check(ui.settings.sensitivity > was + 0.3, "a click on the slider sets it (%.2f)" % ui.settings.sensitivity)
@@ -204,7 +204,8 @@ func _menu_and_settings() -> void:
 	await key(KEY_ENTER)
 	check(ui.settings.enemy > 0, "and picking one sets it (%d)" % ui.settings.enemy)
 	await click(page.back)
-	check(not page.visible and menu.visible, "Back to the menu")
+	await wait(0.8)
+	check(not page.up and not page.visible and menu.is_home(), "Back to the menu")
 	var saved := Settings.new()
 	saved.path = ui.settings.path
 	saved.load_file()

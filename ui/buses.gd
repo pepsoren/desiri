@@ -10,3 +10,10 @@ static func add(name: String, send: String) -> int:
 	AudioServer.set_bus_name(i, name)
 	AudioServer.set_bus_send(i, send)
 	return i
+
+
+## `loud`: 0 to 1, as in the settings.
+static func level(name: String, loud: float) -> void:
+	var i := AudioServer.get_bus_index(name)
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(loud, 0.0001)))
+	AudioServer.set_bus_mute(i, loud <= 0.0)

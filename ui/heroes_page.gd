@@ -1,10 +1,9 @@
-extends Control
+extends "res://ui/panel.gd"
 ## The heroes, from the main menu: every one of them, the one looked at standing there, what they can do, and
 ## the card presets. Editing follows the same rules as in a match (abilities/cards.gd); ui/presets.gd keeps them.
 
 signal closed
 
-const Look := preload("res://ui/look.gd")
 const Heroes := preload("res://main/heroes_link.gd")
 const Cards := preload("res://abilities/cards.gd")
 const Presets := preload("res://ui/presets.gd")
@@ -35,9 +34,7 @@ var new_button: WallButton
 var copy_button: WallButton
 var delete_button: WallButton
 var start_button: WallButton
-var back: WallButton
-
-var _page := Control.new() # 1920x1080, centred
+var _page := Control.new() # 1920x1080, by the left edge
 var _face := Control.new() # drawn over the buttons
 var _rows: Array = [] # KitPage.rows of this hero
 var _sure := 0.0
@@ -51,9 +48,16 @@ var _stands := "" # whose figure is built
 var _clock := 0.0
 
 
+func _init() -> void:
+	super("Heroes", 1920.0, 250.0, 80.0)
+
+
 func _ready() -> void:
-	theme = Look.theme()
-	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	super()
+	backed.connect(close)
+	visibility_changed.connect(func() -> void:
+		if not visible: # not before it has slid away
+			_dismiss())
 	_page.size = Vector2(1920, 1080)
 	add_child(_page)
 	_view.position = FIGURE.position
@@ -118,11 +122,6 @@ func _ready() -> void:
 				set_point(i, 0))
 		b.set_meta("pad_x", take_point.bind(i))
 		cards.append(b)
-	back = WallButton.new("back", 50, "amber")
-	back.position = Vector2(780, 932)
-	back.size = Vector2(360, 104)
-	back.pressed.connect(close)
-	_page.add_child(back)
 	_face.size = _page.size
 	_face.mouse_filter = MOUSE_FILTER_IGNORE
 	_face.draw.connect(_draw_face)
@@ -156,18 +155,17 @@ func _presets() -> Presets:
 
 
 func open() -> void:
-	show()
+	show_up(true)
 	look(hero)
 	tiles[hero].grab_focus.call_deferred()
 
 
 func close() -> void:
-	if not visible:
+	if not up:
 		return
 	_renamed()
 	list.get_popup().hide()
-	hide()
-	_dismiss()
+	show_up(false)
 	_presets().forget_used() # in a match one starts on the marked one, whatever was looked at here
 	game.shop.read_sets()
 	closed.emit()
@@ -308,15 +306,11 @@ func _card_input(e: InputEvent, i: int) -> void:
 		accept_event()
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED:
-		_page.position = ((size - _page.size) / 2.0).floor()
-		queue_redraw()
+func _sized() -> void:
+	_page.position = Vector2(0, lower() + 44) # under the title
 
 
-func _process(dt: float) -> void:
-	if not is_visible_in_tree():
-		return
+func _tick(dt: float) -> void:
 	_clock += dt
 	if _sure > 0.0:
 		_sure -= dt
@@ -410,11 +404,6 @@ func _dismiss() -> void:
 
 # ---- drawing
 
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Look.TEAL)
-	draw_rect(Rect2(0, _page.position.y + 120, size.x, 796), Look.WALL_TEAL)
-
-
 func _draw_tile(b: Button, key: String) -> void:
 	var info := Heroes.hero(Heroes.find(key))
 	var box := Rect2(Vector2(3, 3), b.size - Vector2(6, 6))
@@ -430,7 +419,6 @@ func _draw_face() -> void:
 	var info := Heroes.hero(Heroes.find(hero))
 	if not info:
 		return
-	Look.wall(_face, Vector2(80, 46), "heroes", 52)
 	if _stands == "" or not _body:
 		Look.portrait(_face, info, Rect2(FIGURE.position + Vector2(55, 40), Vector2(400, 620)), 1.0)
 	var middle := FIGURE.get_center().x

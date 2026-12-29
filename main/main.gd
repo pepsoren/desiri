@@ -8,16 +8,25 @@ extends Node3D
 ##   --join=ADDRESS      straight into someone's game (address or address:port)
 ##   --server            dedicated server, nobody plays here (use with --headless)
 ##       --front=8821    behind deploy/front, which is told who is on through that port
+##       --room          (with --front) a private room: a lobby of friends instead of the match everybody shares
 ##   --map=hill|city     that map, and no other. Without it the one of the settings; a server takes turns
 ##   --port=8810 --name=NAME --hero=sunday
+##   --scripted          a run by a test: the owner's mouse and settings are left alone. With --link it still listens to grapple
+##       --house=127.0.0.1:8811   (with --test) that is the shared server
+##       --meet=ws://127.0.0.1:8811/desiri --stars=IP:PORT,IP:PORT   that is the meeting point, and who tells the address outside
 ##   --test              with --server or --host, then also:
 ##       --skip-vote --bots=N --cart=CREW:FRACTION --tp=X,Y,Z
+##       --end=SECONDS   a match is won so long after its doors open
+##       --idle=SECONDS  a room's lobby may stand still so long
 
 const Game := preload("res://main/game.gd")
 const View := preload("res://main/view.gd")
 const Ui := preload("res://ui/ui.gd")
 const Dedicated := preload("res://main/dedicated.gd")
 const Settings := preload("res://ui/settings.gd")
+const WithGrapple := preload("res://main/with_grapple.gd")
+
+signal stood ## Everything is there: the menu can be used.
 
 var options := {} ## Set before adding to the tree to use instead of the command line.
 var map: Node3D: ## The one that is up.
@@ -26,6 +35,7 @@ var map: Node3D: ## The one that is up.
 var game: Game
 var view: View
 var ui: Ui
+var stands := false
 
 
 func _ready() -> void:
@@ -40,13 +50,17 @@ func _ready() -> void:
 		game.map_wanted = asked
 	else:
 		game.map_wanted = _usual_map()
-		game.map_turns = options.has("server")
+		game.map_turns = options.has("server") and not options.has("room")
 	MapData.use(game.map_wanted)
 	game.map = game.ready_map(MapData.key)
 	game.map.name = "Map"
 	add_child(game.map)
 	add_child(game)
 	game.my_hero = str(options.get("hero", ""))
+	game.take_hero = game.my_hero
+	if options.has("scripted") or options.has("meet"): # a test never talks to the real meeting point
+		Meet.web = str(options.get("meet", ""))
+		Meet.stars = Array(str(options.get("stars", "")).split(",", false))
 	_test_help()
 	if options.has("bots") and not str(options.bots).is_valid_int(): # --bots=easy, normal or hard
 		game.bot_level = str(options.bots)
@@ -69,6 +83,9 @@ func _ready() -> void:
 	view.ui = ui
 	add_child(view)
 	add_child(ui)
+	if options.has("test") and options.has("house"):
+		ui.door.places = [str(options.house)]
+		ui.door.web = ""
 	ui.loading.quick = options.has("scripted") and not options.has("loading")
 	if asked in MapData.MAPS: # over the settings
 		game.map_wanted = asked
@@ -80,6 +97,14 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	ui.sound.know_the_map(map.get_world_3d().direct_space_state)
 	game.map_changed.connect(func() -> void: ui.sound.know_the_map(map.get_world_3d().direct_space_state))
+	var with_grapple := WithGrapple.new()
+	with_grapple.name = "WithGrapple"
+	with_grapple.game = game
+	with_grapple.ui = ui
+	add_child(with_grapple)
+	stands = true
+	stood.emit()
+	with_grapple.begin()
 	if options.has("tutorial"):
 		ui.tutorial()
 	elif options.has("practice"):
@@ -111,6 +136,9 @@ func _serve(port: int) -> void:
 		var shared := Dedicated.new()
 		shared.name = "Dedicated"
 		shared.game = game
+		shared.room = options.has("room")
+		if options.has("test") and options.has("idle"):
+			shared.idle = float(options.idle)
 		add_child(shared)
 		if shared.start(port, int(options.front)) != OK:
 			printerr("cannot open port %d" % port)
@@ -130,6 +158,8 @@ func _test_help() -> void:
 		return
 	if options.has("skip-vote"):
 		game.test.skip_vote = true
+	if options.has("end"):
+		game.test.end = float(options.end)
 	if str(options.get("bots", "")).is_valid_int():
 		game.bot_count = int(options.bots)
 	if options.has("cart"):

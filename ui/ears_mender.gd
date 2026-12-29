@@ -53,7 +53,7 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_PAUSABLE
 	_bed = sound.looper(self, "mender_mend")
 	Session.told.connect(_on_told)
-	Session.left.connect(func(_why: String) -> void: _quiet())
+	Session.cleared.connect(_quiet)
 
 
 func _quiet() -> void:

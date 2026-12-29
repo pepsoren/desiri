@@ -10,7 +10,7 @@ how=ask; built=
 for a in "$@"; do case $a in --wait|--now) how=${a#--} ;; --built) built=1 ;; *) echo "--wait, --now or --built"; exit 2 ;; esac; done
 to() { ssh -o HostKeyAlias=home-server "${DESIRI_HOST:-tether-server}" "$@"; }
 status() { to 'docker exec desiri /game/front -ask 127.0.0.1:8810 2>/dev/null' || true; }
-people() { status | sed -n 's/.*"people":\([0-9]*\).*/\1/p'; }
+people() { status | tr ',' '\n' | awk -F: '/"(people|in_rooms)"/ {n += $2} END {print n + 0}'; } # private rooms count as well
 
 [ -n "$built" ] || deploy/build.sh server
 was=$(to 'docker inspect desiri --format "{{.Image}}" 2>/dev/null' || true)

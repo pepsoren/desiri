@@ -12,6 +12,7 @@ const Flow := preload("res://main/flow.gd")
 const Lobby := preload("res://main/lobby.gd")
 const Cart := preload("res://sim/cart.gd")
 const Parcel := preload("res://net/parcel.gd")
+const Names := preload("res://net/names.gd")
 const CITY := preload("res://map/map.tscn")
 const TerrainMap := preload("res://map/terrain_map.gd")
 const YardMap := preload("res://map/yard/yard_map.gd")
@@ -36,7 +37,9 @@ var shop := Shop.new() ## Scrap, items and cards.
 var state := {} ## RoundRules.public_state() of this machine's crew, plus "tick".
 var roster := {} ## id -> {name, crew, bot, kills, deaths}
 var my_name := "Player"
-var my_hero := "" ## Asked for as soon as this machine's player is in.
+var at_house := false ## The game joined last was on the shared server.
+var my_hero := "" ## The one last played here: friends in a lobby see it. "": none yet.
+var take_hero := "" ## Asked for as soon as this machine's player is in.
 
 # server
 var rules: RoundRules
@@ -51,7 +54,7 @@ var bot_level := "normal": ## One of bots/level.gd's NAMES. Counts at once, on t
 			bots.set_level(bot_level)
 var seed_value := -1
 var practice: Node ## main/practice.gd while this machine practises alone, else null.
-var test := {} ## Only with --test: skip_vote, cart [crew, fraction], tp Vector3.
+var test := {} ## Only with --test: skip_vote, cart [crew, fraction], tp Vector3, end (seconds).
 var now := 0
 var loading_here := false ## The loading screen is up on this machine (ui/loading.gd).
 var _loading := {} # peer id -> true: has not said it is ready yet
@@ -83,13 +86,14 @@ func _ready() -> void:
 	lobby.name = "Lobby"
 	lobby.game = self
 	add_child(lobby)
+	Meet.game = self
 	picks.decided.connect(func(id: int, _hero: int) -> void: _wear(id))
 	Session.spawn_point = _spawn
 	NetworkTime.on_tick.connect(func(_dt: float, at: int) -> void: tick(at))
 	Session.player_added.connect(_on_added)
 	Session.player_removed.connect(_on_removed)
 	Session.player_died.connect(_on_died)
-	Session.left.connect(func(_why: String) -> void: reset())
+	Session.cleared.connect(reset)
 	multiplayer.peer_connected.connect(_on_peer)
 	multiplayer.peer_disconnected.connect(func(id: int) -> void:
 		_pending.erase(id)
@@ -175,14 +179,23 @@ func join(address: String, port: int) -> Error:
 	return Session.join(address, port)
 
 
-## The way in that `door` (net/door.gd) found to the shared server.
-func join_house(door: Node) -> Error:
+## The way in that `door` (net/door.gd) found to the shared server, or to the private room there that `code` names.
+func join_house(door: Node, code := "") -> Error:
 	Session.leave()
 	reset()
-	return door.join()
+	at_house = true
+	return door.join(code)
+
+
+## The way in that Meet found to a game on somebody's computer: net/link.gd listens on that port here.
+func join_link(port: int) -> Error:
+	Session.leave()
+	reset()
+	return Session.join("127.0.0.1", port, false)
 
 
 func reset() -> void:
+	at_house = false
 	picks.reset()
 	flow.reset()
 	rules = null
@@ -230,7 +243,7 @@ func _wear(id: int, again := false) -> void:
 
 ## --hero=key: take it as soon as this machine's player is in.
 func _ask_for_mine() -> void:
-	var index := HeroesLink.find(my_hero)
+	var index := HeroesLink.find(take_hero)
 	if index >= 0:
 		picks.ask(index, true)
 
@@ -296,11 +309,11 @@ func _on_added(p: Player) -> void:
 				"crew": p.crew, "bot": bot, "kills": 0, "deaths": 0}
 		_send_roster()
 		picks.add(p.id, p.crew, bot)
-		if p.is_local and my_hero:
+		if p.is_local and take_hero:
 			_ask_for_mine()
 	elif p.is_local:
 		_hello.rpc_id(1, my_name)
-		if my_hero:
+		if take_hero:
 			_ask_for_mine()
 
 
@@ -310,7 +323,8 @@ func _on_removed(p: Player) -> void:
 		picks.remove(p.id)
 		if bots:
 			bots.brains.erase(p.id)
-		_send_roster()
+		if rules:
+			_send_roster()
 
 
 func _bot_name() -> String:
@@ -321,13 +335,7 @@ func _bot_name() -> String:
 
 
 static func _clean(text: String) -> String:
-	var out := ""
-	for letter in text.left(64): # nothing that draws nothing, turns the line round or climbs out of it
-		var c := letter.unicode_at(0)
-		if c >= 32 and (c < 0x7F or c > 0x9F) and (c < 0x300 or c > 0x36F) and (c < 0x200B or c > 0x200F) and (c < 0x2028 or c > 0x202E) \
-				and (c < 0x2060 or c > 0x206F) and (c < 0xD800 or c > 0xF8FF) and (c < 0xFE00 or c > 0xFE0F) and c != 0xFEFF and (c < 0xFFF0 or c > 0xFFFF) and c < 0xE0000:
-			out += letter
-	out = out.strip_edges().left(16).strip_edges()
+	var out := Names.clean(text)
 	return out if out else "Player"
 
 
@@ -400,6 +408,9 @@ func tick(tick_number: int) -> void:
 	_cart_meets_bells()
 	_cart_meets_things()
 	for e: Dictionary in rules.take_events():
+		if e.type == "match_start" and lobby.room: # not one after the other here: the friends choose again
+			lobby.reopen()
+			return
 		_on_rule_event(e)
 		flow.on_event(e)
 	flow.tick()
@@ -532,6 +543,8 @@ func _apply_test() -> void:
 	if test.has("cart") and rules.phase == RoundRules.Phase.PLAY:
 		rules.debug_set_cart(test.cart[0], test.cart[1])
 		test.erase("cart")
+	if test.has("end") and rules.phase == RoundRules.Phase.PLAY and Tuning.PLAY_TIME - rules.time_left > test.end:
+		rules._end_round(0, Tuning.SCORE_TO_WIN, "delivered")
 	if test.has("tp") and rules.phase == RoundRules.Phase.PLAY:
 		for p: Player in Session.players.values():
 			if p.id > 0:
@@ -624,7 +637,8 @@ func _vote(route: int) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _state(short: Array) -> void:
-	_state_came(Parcel.full_state(short))
+	if not lobby.on: # one from the match before can come late
+		_state_came(Parcel.full_state(short))
 
 
 ## `kind` comes with the last piece of a message.
@@ -648,6 +662,7 @@ func _said(kind: String, part: PackedByteArray) -> void:
 			var rows := Parcel.full_rows(what[1])
 			var r := {}
 			for i in rows.size():
+				rows[i].name = _clean(str(rows[i].name)) # the server may be a stranger's computer
 				r[what[0][i]] = rows[i]
 			_roster_came(r)
 

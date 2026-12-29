@@ -183,7 +183,7 @@ func _numbers() -> void:
 	check(h.health == 180 and near(h.speed, Tuning.RUN_SPEED * 1.08, 0.001), "180 health, runs 8%% faster than others (%.2f m/s)" % h.speed)
 	check(h.gun == null and not h.many, "no gun, each crew has at most one")
 	var b: Ability = h.abilities[Kit.WEAPON]
-	check(b.windup == 7 and b.speed == 26.0 and b.reach == 15.0 and b.back_speed == 30.0 and b.damage == 50, "blade: 0.12 s wind-up, 26 m/s to 15 m, back at 30 m/s, 50")
+	check(b.windup == 7 and b.speed == 26.0 and b.reach == 15.0 and b.back_speed == 30.0 and b.damage == 60, "blade: 0.12 s wind-up, 26 m/s to 15 m, back at 30 m/s, 60")
 	var d: Ability = h.abilities[Kit.ALT]
 	check(Dash.METRES == 8.0 and d.active == 13 and d.wait == 420 and Dash.CUT == 150 and near(rad_to_deg(Dash.TILT), 30, 0.001), "dash: 8 m in 0.22 s, 30 degrees, 7 s wait, a catch takes 2.5 s off")
 	var r: Ability = h.abilities[Kit.ONE]
@@ -217,8 +217,8 @@ func _blade() -> void:
 	var aside := foe(at(8.0, 1.6))
 	run(3)
 	var got := fly(s)
-	check(e.health == 100, "50 on the way out and once more on the way back (%d left)" % e.health)
-	check(past.health == 100, "it goes on through people: the next one too (%d left)" % past.health)
+	check(e.health == 80, "60 on the way out and once more on the way back (%d left)" % e.health)
+	check(past.health == 80, "it goes on through people: the next one too (%d left)" % past.health)
 	check(beyond.health == 200 and aside.health == 200, "not past 15 m, nor somebody 1.6 m to the side")
 	check(mate.health == 200, "nor a friend")
 	var h := hits(s)
@@ -278,7 +278,7 @@ func _timing() -> void:
 	var got := fly(s)
 	check(near(got[1], 5.85, 0.3), "a wall turns it round at once (at %.1f m)" % got[1])
 	check(near(got[0] / 60.0, 0.45, 0.09), "near a wall it is back in about 0.45 s (%.2f)" % (got[0] / 60.0))
-	check(behind.health == 200 and front.health == 100, "nobody behind the wall is hurt, the one before it twice")
+	check(behind.health == 200 and front.health == 80, "nobody behind the wall is hurt, the one before it twice")
 
 
 func _turns() -> void:
@@ -291,7 +291,7 @@ func _turns() -> void:
 	var had := bell.health
 	var got := fly(s)
 	check(got[1] < 8.0 and flights(s).any(func(a: Dictionary) -> bool: return a.stopped == "bell"), "a bell turns it round where it is met (%.1f m)" % got[1])
-	check(had - bell.health >= 50 and inside.health == 200, "and hurts the bell (%d), not who is inside" % (had - bell.health))
+	check(had - bell.health >= 60 and inside.health == 200, "and hurts the bell (%d), not who is inside" % (had - bell.health))
 	# Sunday's ring
 	fresh()
 	s = reva()
@@ -318,7 +318,7 @@ func _turns() -> void:
 		look(s, ((lamp.pos + Vector3(0, 0.3, 0)) - s.eye()).normalized())
 		run(2)
 		got = fly(s)
-		check(lamp.health == hp - 50 and flights(s).any(func(a: Dictionary) -> bool: return a.stopped == "thing"), "a lamp in the way is hurt and turns it round (%d left)" % lamp.health)
+		check(lamp.health == hp - 60 and flights(s).any(func(a: Dictionary) -> bool: return a.stopped == "thing"), "a lamp in the way is hurt and turns it round (%d left)" % lamp.health)
 	else:
 		check(false, "a lamp landed to throw at")
 	# the cart
@@ -706,7 +706,7 @@ func _first() -> void:
 	vanish(s)
 	fly(s)
 	var h := hits(s)
-	check(h.size() == 2 and h[0].damage == 75 and h[1].damage == 50, "the first hit out of it does 50%% more, the next is plain (%d, %d)" % [h[0].damage, h[1].damage])
+	check(h.size() == 2 and h[0].damage == 90 and h[1].damage == 60, "the first hit out of it does 50%% more, the next is plain (%d, %d)" % [h[0].damage, h[1].damage])
 	# too late
 	fresh()
 	s = reva()
@@ -719,7 +719,7 @@ func _first() -> void:
 	run(2)
 	fly(s)
 	h = hits(s)
-	check(h.size() == 2 and h[0].damage == 50, "a hit more than 1 s after coming out is plain (%d)" % (h[0].damage if h else 0))
+	check(h.size() == 2 and h[0].damage == 60, "a hit more than 1 s after coming out is plain (%d)" % (h[0].damage if h else 0))
 	fresh()
 	s = reva()
 	e = foe(at(6.0))
@@ -733,7 +733,7 @@ func _first() -> void:
 	run(20)
 	fly(s)
 	h = hits(s)
-	check(h.size() == 2 and h[0].damage == 75, "one that lands within that second does, however it ended (%d)" % (h[0].damage if h else 0))
+	check(h.size() == 2 and h[0].damage == 90, "one that lands within that second does, however it ended (%d)" % (h[0].damage if h else 0))
 
 
 # ---- names and bars over heads
@@ -850,15 +850,15 @@ func _others() -> void:
 	run(3)
 	var wall := wall_of(moda, at(6.0), -fwd)
 	var went := fly(s)
-	check(wall.health == 500 - 50 and went[1] < 6.5 and behind.health == behind.hero.health,
-			"Moda's wall turns it there, takes 50, and nobody behind is touched (%d left, %.1f m out)" % [wall.health, went[1]])
+	check(wall.health == 500 - 60 and went[1] < 6.5 and behind.health == behind.hero.health,
+			"Moda's wall turns it there, takes 60, and nobody behind is touched (%d left, %.1f m out)" % [wall.health, went[1]])
 	fresh()
 	s = reva()
 	moda = foe(at(20.0), MODA)
 	run(3)
 	wall = wall_of(moda, at(5.0), -fwd, 25) # up once it has gone past
 	went = fly(s)
-	check(wall.health == 500 - 50 and went[1] > 12.0, "one raised behind it is struck on the way home, once (%d left)" % wall.health)
+	check(wall.health == 500 - 60 and went[1] > 12.0, "one raised behind it is struck on the way home, once (%d left)" % wall.health)
 	# a bell shuts a dash in
 	fresh()
 	s = reva()
@@ -901,7 +901,7 @@ func _mirror() -> void:
 	keys[a.id] = 0
 	keys[b.id] = 0
 	run(90)
-	check(a.health == 80 and b.health == 80, "two of them throw at each other: both take both legs (%d, %d)" % [a.health, b.health])
+	check(a.health == 60 and b.health == 60, "two of them throw at each other: both take both legs (%d, %d)" % [a.health, b.health])
 	vanish(a)
 	check(hidden(b, a) and not hidden(a, b), "one unseen is hidden from the other, not the other way")
 	vanish(b)

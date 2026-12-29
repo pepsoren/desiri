@@ -1,6 +1,7 @@
 extends Node
 ## One client of tests/net/hostile.py. --role=honest plays and watches whether anything disturbs it;
-## --role=hostile joins again and again and does everything a client must not do.
+## --role=hostile joins again and again and does everything a client must not do. With --code=CODE all of it is in
+## that private room, where --role=leader came first and watches its lobby.
 
 const MAIN := preload("res://main/main.tscn")
 const Player := preload("res://player/player.gd")
@@ -33,7 +34,11 @@ func _ready() -> void:
 		_why = why
 		if why:
 			result.left.append(why))
-	if args.role == "honest":
+	if args.role == "leader":
+		main.game.lobby.changed.connect(_watch_lobby)
+		await _join()
+		get_tree().create_timer(float(args.life)).timeout.connect(_finish)
+	elif args.role == "honest":
 		Session.local_brain = _wander
 		await _join()
 		get_tree().create_timer(float(args.life)).timeout.connect(_finish)
@@ -50,11 +55,28 @@ func wait(seconds: float) -> void:
 func _join() -> bool:
 	for tries in 100: # the other attacker shares the address, which may be blocked just now
 		if ui.door.state != ui.door.State.LOOKING and ui.door._best and not Session.client:
-			ui.play_online()
+			if args.has("code"):
+				await ui.join_room(args.code)
+			else:
+				ui.play_online()
 		await wait(0.25)
-		if Session.local:
+		if Session.local or main.game.lobby.on:
 			return true
 	return false
+
+
+## What anybody saw of the lobby while it was led from here.
+func _watch_lobby() -> void:
+	var lobby: Node = main.game.lobby
+	if not lobby.on:
+		return
+	var me: int = lobby.mine().get("crew", -1)
+	for what: Array in [["map", lobby.map], ["bots", lobby.bots], ["crew", me]]:
+		if what[1] not in result.get_or_add(what[0], []) and str(what[1]) != "":
+			result[what[0]].append(what[1])
+	result.most = maxi(result.get("most", 0), lobby.people.size())
+	for p: Dictionary in lobby.people.values():
+		result.names = maxi(result.get("names", 0), (p.name as String).length())
 
 
 func _wander(p: Player, c: Command) -> void:
@@ -80,6 +102,8 @@ func _process(_dt: float) -> void:
 
 func _finish() -> void:
 	result.here = Session.local != null
+	result.lobby = main.game.lobby.on
+	result.leads = main.game.lobby.leads()
 	result.roster = main.game.roster.values().filter(func(r: Dictionary) -> bool: return not r.bot).map(func(r: Dictionary) -> String: return r.name)
 	result.players = Session.players.size()
 	result.state = ui.door.state
@@ -121,6 +145,7 @@ func _attack(name: String) -> void:
 	var net := NetworkCommandServer
 	var time := NetworkTimeSynchronizer
 	var game: Node = main.game
+	var lobby: Node = game.lobby
 	var before: int = NetworkTime.tick
 	if inside:
 		match name:
@@ -156,6 +181,28 @@ func _attack(name: String) -> void:
 					game.picks._show.rpc_id(1, {})
 					game.shop._show.rpc_id(1, {})
 					game.shop._plan.rpc_id(1, 0, _junk(6), _junk(8)), 1)
+			"lead": # what only the leader may do
+				var all: Array = lobby.people.keys()
+				await _for(1.0, func(i: int) -> void:
+					if i == 0 and Engine.get_process_frames() % 10 == 0:
+						lobby._choose.rpc_id(1, "hill", "hard")
+						lobby._start.rpc_id(1)
+						for id: int in all:
+							lobby._move.rpc_id(1, id)
+							lobby._remove.rpc_id(1, id), 1)
+			"lobby_types":
+				await _for(1.0, func(i: int) -> void:
+					var odd: Variant = [NAN, INF, -1, 1 << 62, "x", {}, [], Vector3(NAN, 0, 0), null, NodePath("/root"), PackedByteArray()][i % 11]
+					for call: String in ["_hello", "_move", "_remove", "_choose", "_start", "_switch"]:
+						lobby.rpc_id(1, call, odd)
+					lobby.rpc_id(1, "_hello", odd, odd)
+					lobby.rpc_id(1, "_choose", odd, odd)
+					lobby._list.rpc_id(1, PackedInt32Array([5]), PackedStringArray(["x"]), PackedByteArray([0]), PackedStringArray([""]), 5, "hill", "hard", false)
+					lobby._over.rpc_id(1))
+			"asks_lobby":
+				await _for(2.0, func(i: int) -> void:
+					lobby._hello.rpc_id(1, "\u202En%d" % i + "x".repeat(300), "../%d" % i + "y".repeat(300))
+					lobby._switch.rpc_id(1))
 			"types":
 				await _for(1.0, func(i: int) -> void:
 					var odd: Variant = [NAN, INF, -1, 1 << 62, "x", {}, [], Vector3(NAN, 0, 0), null, NodePath("/root"), PackedByteArray()][i % 11]
@@ -235,7 +282,7 @@ func _attack(name: String) -> void:
 				await wait(23.0)
 			"polite": # nothing wrong with this one: proves the others are put out for what they do
 				await wait(3.0)
-	var still := Session.local != null and Session.enet and Session.enet.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+	var still: bool = (Session.local != null or lobby.on) and Session.enet and Session.enet.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 	print("ATTACK ", JSON.stringify({name = name, inside = inside, still = still, why = _why, ticks = NetworkTime.tick - before}))
 	Session.leave()
 	await wait(1.0)

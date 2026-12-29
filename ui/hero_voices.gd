@@ -99,7 +99,7 @@ func _ready() -> void:
 	game.happened.connect(_on_event)
 	game.picks.changed.connect(_on_picks)
 	Session.player_died.connect(_on_died)
-	Session.left.connect(func(_why: String) -> void: clear())
+	Session.cleared.connect(clear)
 
 
 func clear() -> void:

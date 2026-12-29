@@ -38,11 +38,15 @@ const TutorialPage := preload("res://ui/tutorial.gd")
 const Binds := preload("res://player/binds.gd")
 const Pad := preload("res://player/pad.gd")
 const PadMenu := preload("res://ui/pad_menu.gd")
+const GamesPage := preload("res://ui/games.gd")
+const FriendsBar := preload("res://ui/friends.gd")
+const Drop := preload("res://ui/drop.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Ability := preload("res://abilities/ability.gd")
 
 const ASK_FOR := 3.0 ## Seconds "sure?" waits for the second press.
 const JOIN_PATIENCE := 12.0
+const QUIETLY := 2.5 ## Seconds a way in by code is given to turn out to be a lobby, before the loading screen.
 
 var game: Node
 var settings: Settings = Settings.new()
@@ -70,6 +74,13 @@ var loading: Loading
 var _arrived := false # this session is past its loading screen
 var heroes_page: HeroesPage
 var _lobby: LobbyPage
+var _games: GamesPage
+var friends: FriendsBar ## Null while there is no autoload "Social".
+var _meet: Node ## The autoload "Meet" (net/meet.gd), null while there is none,
+var _social: Node ## and "Social".
+var _joining := false # asked the meeting point for a way in, no answer yet
+var _given_up := -1 # the way in that was cancelled
+var _quietly := 0.0 # seconds left in which a way in shows no loading screen
 var _map: Minimap
 var _pause: Control
 var _goodbyes: Array[WallButton] = [] # leave and quit
@@ -83,9 +94,9 @@ var _finish: Finish
 var _reopened := "" ## The screen brought back from behind the doors: "hero", "route" or "".
 var _vote_buttons: Array[Button] = []
 var _name: LineEdit
-var _address: LineEdit
 var _message: Label
 var _waiting := 0.0
+var _trip := 0 # counts the ways to a room: the newest is the one that is wanted
 
 
 func _ready() -> void:
@@ -161,46 +172,83 @@ func _ready() -> void:
 	kit_page.hide()
 	_vote.abilities_wanted.connect(show_kit.bind(true))
 	add_child(door)
+	_meet = get_node_or_null("/root/Meet")
+	_social = get_node_or_null("/root/Social")
 	_menu = Menu.new()
 	_menu.door = door
 	_full(_menu)
 	_name = _menu.name_field
-	_address = _menu.address
 	_message = _menu.message
-	_name.text = settings.name
-	_address.text = "" if settings.address == "127.0.0.1" else settings.address # what it once began with, no friend's
+	_name.text = settings.shown_name()
+	_who_you_are() # an invitation can open a lobby before anything else was pressed
 	_menu.play_pressed.connect(play_online)
 	_menu.bots_pressed.connect(practice)
 	_menu.practice_pressed.connect(yard)
 	_menu.tutorial_pressed.connect(tutorial)
-	_menu.tutorial_button.hot = not settings.tutorial_done # the word to press first
+	_menu.tutorial_hot = not settings.tutorial_done # the word to press first
 	_menu.show_map(settings.map)
 	_menu.map_chosen.connect(func(key: String) -> void:
 		settings.map = key
 		_apply("map")
 		settings.save())
-	_menu.host_pressed.connect(func() -> void: host(port))
-	_menu.join_pressed.connect(func() -> void: join(_address.text, port))
-	_menu.settings_pressed.connect(func() -> void: options.open())
-	_menu.heroes_pressed.connect(func() -> void: heroes_page.open())
+	_menu.games_pressed.connect(open_games)
+	_menu.settings_pressed.connect(func() -> void:
+		_close_bar()
+		options.open())
+	_menu.heroes_pressed.connect(func() -> void:
+		_close_bar()
+		heroes_page.open())
 	_menu.quit_pressed.connect(_quit)
-	heroes_page = HeroesPage.new()
-	heroes_page.game = game
-	_full(heroes_page)
-	heroes_page.hide()
+	_menu.leave_pressed.connect(func() -> void: game.flow.leave())
+	_menu.cancel_pressed.connect(cancel_join)
+	if _social:
+		friends = FriendsBar.new()
+		friends.social = _social
+		friends.lobby = game.lobby
+		friends.sound = sound
+		friends.my_hero = settings.hero
+		add_child(friends)
+		friends.hide()
+		var play: Button = _menu.play_button # for the keys: the tab and the bell are up and right of Play
+		play.focus_neighbor_top = play.get_path_to(friends.bell)
+		friends.bell.focus_neighbor_bottom = friends.bell.get_path_to(play)
+		friends.bell.focus_neighbor_left = friends.bell.get_path_to(play)
+		friends.bell.focus_neighbor_right = friends.bell.get_path_to(friends.tab)
+		friends.tab.focus_neighbor_left = friends.tab.get_path_to(friends.bell)
+		friends.tab.focus_neighbor_bottom = friends.tab.get_path_to(play)
+		friends.leave_pressed.connect(func() -> void: game.flow.leave())
+		friends.toggled.connect(func(open: bool) -> void:
+			if open: # the list takes the games' place
+				_games.show_up(false))
+	_games = GamesPage.new()
+	_games.meet = _meet
+	_games.sound = sound
+	add_child(_games)
+	_games.host_pressed.connect(make_game)
+	_games.code_entered.connect(join_by_code)
+	_games.cancel_pressed.connect(cancel_join)
+	_games.backed.connect(cancel_join)
 	_lobby = LobbyPage.new()
 	_lobby.lobby = game.lobby
+	_lobby.meet = _meet
+	_lobby.social = _social
 	_lobby.sound = sound
-	_full(_lobby)
-	_lobby.hide()
+	add_child(_lobby)
 	_lobby.picked.connect(func(key: String, value: String) -> void:
 		settings.set(key, value)
 		_apply(key)
 		_menu.show_map(settings.map)
 		settings.save()
-		game.lobby.choose(settings.map, settings.bots))
-	_lobby.settings_pressed.connect(func() -> void: options.open())
-	_lobby.leave_pressed.connect(func() -> void: game.flow.leave())
+		_choose(key))
+	_lobby.invite_pressed.connect(func() -> void:
+		if friends:
+			friends.show_bar(true))
+	_lobby.leave_pressed.connect(func() -> void:
+		await game.flow.leave()
+		open_games()) # back to where games are made and found
+	heroes_page = HeroesPage.new()
+	heroes_page.game = game
+	add_child(heroes_page)
 	yard_panel = PracticePanel.new()
 	yard_panel.game = game
 	yard_panel.settings = settings
@@ -216,14 +264,13 @@ func _ready() -> void:
 	_pause = _build_pause()
 	options = Options.new()
 	options.settings = settings
-	_full(options)
-	options.hide()
+	add_child(options)
 	options.changed.connect(func(key: String) -> void:
 		_apply(key)
 		if key == "map":
 			_menu.show_map(settings.map)
 		if key in ["map", "bots"]:
-			game.lobby.choose(settings.map, settings.bots)
+			_choose(key)
 		settings.save())
 	options.closed.connect(settings.save)
 	loading = Loading.new()
@@ -243,12 +290,15 @@ func _ready() -> void:
 	var ears := Ears.new()
 	ears.sound = sound
 	add_child(ears)
+	Drop.clicked = sound.play.bind("click")
 	for b: Button in find_children("*", "Button", true, false):
-		if not b in _vote_buttons:
+		# (the open games and the friends' rows come and go, and click by themselves)
+		if not b in _vote_buttons and not b is GamesPage.Row and not (friends and friends.built(b)):
 			b.pressed.connect(sound.play.bind("click"))
 	Session.player_added.connect(_on_player)
 	Session.player_died.connect(_on_died)
-	Session.left.connect(_on_left)
+	Session.cleared.connect(_on_cleared)
+	Session.left.connect(func(reason: String) -> void: say(reason))
 	game.happened.connect(_on_event)
 	multiplayer.peer_connected.connect(func(_id: int) -> void: get_tree().paused = false)
 	apply.all()
@@ -267,9 +317,9 @@ func _build_pad() -> void:
 	add_child(pad_menu)
 	add_child(pad)
 	pad.switched.connect(func() -> void:
-		if heroes_page.visible:
+		if heroes_page.up:
 			heroes_page.look(heroes_page.hero) # it keeps the keys' names
-		if options.visible:
+		if options.up:
 			options.name_anew())
 	# pulled out in the middle of a match: the menu, as if Menu had been pressed
 	pad.lost.connect(func() -> void:
@@ -302,8 +352,8 @@ func _apply(key: String) -> void:
 		"hud_size", "minimap_size":
 			_size_map()
 		"name":
-			_name.text = settings.name
-			game.my_name = settings.name
+			_name.text = settings.shown_name()
+			game.my_name = settings.shown_name()
 		"damage_numbers":
 			hud.numbers.clear()
 		_:
@@ -328,19 +378,172 @@ func _recolor() -> void:
 
 func say(text: String) -> void:
 	_menu.say(text)
+	_games.say(text)
+	_lobby.say(text)
 
 
 func _remember() -> void:
-	settings.name = _name.text.strip_edges() if _name.text.strip_edges() else "Player"
-	settings.address = _address.text.strip_edges()
+	settings.take_name(_name.text)
 	settings.save()
-	game.my_name = settings.name
+	_who_you_are()
+
+
+func _who_you_are() -> void:
+	game.my_name = settings.shown_name()
+	if settings.hero != "": # friends in a lobby see who you last played
+		game.my_hero = settings.hero
+
+
+## One setting is another one, and not from the settings page.
+func settings_changed(key: String) -> void:
+	_apply(key)
+
+
+## In a lobby led from here: the map or the bots are to be what the settings say now, the other stays.
+func _choose(key: String) -> void:
+	var lobby: Node = game.lobby
+	lobby.choose(settings.map if key == "map" else lobby.map, settings.bots if key == "bots" else lobby.bots)
+
+
+## Nothing over the menu any more.
+func to_menu() -> void:
+	if heroes_page.up:
+		heroes_page.close()
+	if options.up:
+		options.close()
+	_games.show_up(false)
+	_close_bar()
+	_menu.open_name(false)
+	_menu.rest()
+
+
+func _close_bar() -> void:
+	if friends:
+		friends.show_bar(false)
+
+
+func open_games() -> void:
+	_close_bar()
+	say("")
+	_games.show_up(true)
+
+
+## In a crew: a lobby that has not been opened as a game.
+func quiet() -> bool:
+	return game.lobby.on and game.lobby.quiet
+
+
+## Who stands at the cart for this lobby, you first. Their names are shown in a crew only.
+func stage_crew() -> Array:
+	var me: Dictionary = game.lobby.mine()
+	if me.is_empty():
+		return []
+	var mine := multiplayer.get_unique_id()
+	var named := quiet()
+	var out := []
+	for id: int in game.lobby.people:
+		var person: Dictionary = game.lobby.people[id]
+		if person.crew != me.crew:
+			continue
+		var hero := str(person.get("hero", ""))
+		if id == mine and hero == "":
+			hero = settings.hero
+		var one := {"id": id, "name": "" if not named else "You" if id == mine else str(person.name), "hero": hero, "you": id == mine}
+		if id == mine:
+			out.push_front(one)
+		else:
+			out.append(one)
+	return out
+
+
+## Where the scene's picture should sit: "page" while one is out, "social" beside the friends' list, else "home".
+func backdrop() -> String:
+	if _games.up or _lobby.up or heroes_page.up or options.up:
+		return "page"
+	return "social" if friends and friends.open_now else "home"
+
+
+## The names over the crew, from main/view.gd.
+func show_tags(list: Array) -> void:
+	_menu.show_tags(list)
+
+
+## HOST: a game of your own on this machine, with a code. From a crew, the crew becomes the game.
+func make_game() -> void:
+	if quiet():
+		if game.lobby.leads():
+			game.lobby.gather()
+		return
+	if not _meet:
+		host(port)
+		return
+	_remember()
+	say("")
+	if _meet.host(_meet.listed, false) != OK:
+		say("Did not work")
+
+
+## The one way into somebody's game: four letters from the code field or the list, or an invitation from outside
+## (main/with_grapple.gd). The name is remembered, it can be cancelled, and why not is said.
+func join_by_code(code: String) -> void:
+	var asked := code.strip_edges()
+	if asked == "" or _joining:
+		return
+	if not _meet:
+		say("Offline")
+		return
+	_remember()
+	if Session.local or game.lobby.on:
+		await game.flow.leave()
+	if heroes_page.up:
+		heroes_page.close()
+	if options.up:
+		options.close()
+	_close_bar()
+	_trip += 1
+	var mine := _trip
+	_joining = true
+	_waiting = 0.0
+	_quietly = QUIETLY
+	for one: Dictionary in _meet.games:
+		if one.code == asked and one.playing: # a match to walk into, not a lobby to sit in
+			_quietly = 0.0
+	say("Connecting")
+	var why: String = await _meet.join(asked)
+	if mine != _trip:
+		# given up meanwhile, and nothing else was begun: what came of it is shut again
+		if _given_up == mine and _trip == mine + 1 and Session.client and Session.local == null:
+			Session.leave()
+		return
+	_joining = false
+	if why != "":
+		say("" if why == "Stopped" else why) # stopped from elsewhere: there is nothing to tell
+
+
+func cancel_join() -> void:
+	var on_the_way: bool = Session.client != null and Session.local == null and not game.lobby.on
+	if not _joining and not on_the_way:
+		return
+	_given_up = _trip
+	_trip += 1
+	_joining = false
+	if _meet:
+		_meet.stop_joining()
+	Session.leave()
+	say("")
 
 
 ## With friends on the shared server; an older game goes to where the new one is.
 func play_online() -> void:
+	if quiet(): # the crew's own game
+		if game.lobby.leads():
+			game.lobby.gather()
+		return
 	if door.state == Door.State.OLD:
-		if door.link:
+		if Grapple.linked: # it brings the new one itself
+			Grapple.too_old()
+			say("Update in grapple")
+		elif door.link:
 			OS.shell_open(door.link)
 		return
 	_remember()
@@ -352,8 +555,39 @@ func play_online() -> void:
 		say("Offline" if door.state == Door.State.AWAY else "One moment")
 
 
+## A private room on the shared server, for friends: this machine leads it. door.code is what they need then
+## (Grapple.invite takes it), and door.code_changed says when it is there. Leaving is game.flow.leave().
+func open_room() -> void:
+	await _to_room("")
+
+
+## Into the room that a friend's code names.
+func join_room(code: String) -> void:
+	await _to_room(code)
+
+
+func _to_room(code: String) -> void:
+	_remember()
+	say("Connecting")
+	_trip += 1
+	var mine := _trip
+	var got: Array = await door.find_room(code)
+	if mine != _trip or Session.client or Session.server: # they went somewhere else meanwhile
+		return
+	if got[0] != "":
+		say(got[0])
+		return
+	say("")
+	_waiting = 0.0
+	await _cover()
+	if game.join_house(door, got[1]) != OK:
+		loading.close()
+		say("Offline")
+
+
 ## Alone with bots: a match only this machine can reach.
 func practice() -> void:
+	await _out_of_crew()
 	play(port, "127.0.0.1")
 
 
@@ -364,6 +598,7 @@ func yard(hero := "") -> void:
 	say("")
 	if game.practice:
 		return
+	await _out_of_crew()
 	await _cover()
 	var made := Practice.new()
 	made.game = game
@@ -377,16 +612,23 @@ func tutorial() -> void:
 	say("")
 	if game.practice:
 		return
+	await _out_of_crew()
 	await _cover()
 	var made := Tutorial.new()
 	made.game = game
 	made.won.connect(sound.play.bind("vote"))
 	made.finished.connect(func() -> void:
 		settings.tutorial_done = true
-		_menu.tutorial_button.hot = false
+		_menu.tutorial_hot = false
 		settings.save())
 	game.add_child(made)
 	made.enter()
+
+
+## Solo is played alone: the crew is left first, with the goodbye the others are owed.
+func _out_of_crew() -> void:
+	if quiet():
+		await game.flow.leave()
 
 
 ## Out of the tutorial's last screen and on to `next`.
@@ -409,14 +651,14 @@ func play(port: int = Session.DEFAULT_PORT, bind := "*") -> void:
 func host(port: int = Session.DEFAULT_PORT) -> void:
 	_remember()
 	say("")
-	_lobby.port = port
 	if game.lobby.open(port) != OK:
 		say("Port %d is in use" % port)
 
 
 func join(address: String, port: int = Session.DEFAULT_PORT) -> void:
-	_remember()
 	var to := address.strip_edges()
+	settings.address = to
+	_remember()
 	if to.count(":") == 1:
 		port = int(to.get_slice(":", 1))
 		to = to.get_slice(":", 0)
@@ -434,6 +676,8 @@ func join(address: String, port: int = Session.DEFAULT_PORT) -> void:
 ## The loading screen goes up before anything heavy, and is on the glass before it starts. Without a
 ## machine to draw on, and in scripted runs, nothing is waited for.
 func _cover() -> void:
+	if game.lobby.on:
+		await game.flow.leave() # so the others are told
 	Session.leave()
 	_arrived = false
 	loading.begin()
@@ -449,7 +693,8 @@ func _quit() -> void:
 	get_tree().quit()
 
 
-func _on_left(reason: String) -> void:
+## No match any more: the menu comes back, or the lobby.
+func _on_cleared() -> void:
 	get_tree().paused = false
 	paused = false
 	_arrived = false
@@ -458,12 +703,12 @@ func _on_left(reason: String) -> void:
 	_vote.clear()
 	_countdown.clear()
 	_finish.clear()
+	settings.save() # the hero that was played is kept
 	kit_page.up = false
 	kit_page.hide()
 	_reopened = ""
 	if yard_panel.open and Session.local == null:
 		yard_panel.open = false
-	say(reason)
 
 
 ## The shop page over everything but the menu, and the way to the cards on the pick page.
@@ -583,7 +828,7 @@ func set_paused(yes: bool) -> void:
 	_unask()
 	get_tree().paused = paused and Session.server != null and multiplayer.get_peers().is_empty()
 	if not paused:
-		if options.visible:
+		if options.up:
 			options.close()
 		settings.save()
 
@@ -685,26 +930,26 @@ func _process(dt: float) -> void:
 	var in_game: bool = me != null and not game.state.is_empty()
 	if game.lobby.on:
 		_waiting = 0.0
+		_joining = false
+		_quietly = 0.0
 	if connecting:
 		_waiting += dt
 		say("Connecting")
 		if _waiting > JOIN_PATIENCE:
 			Session.leave()
 			say("No answer")
+	elif _menu.message.text == "Connecting" and (me or game.lobby.on): # a crew stays on the menu
+		say("")
 	if paused and not me:
 		paused = false
 	if _asked_for > 0.0:
 		_asked_for -= dt
 		if _asked_for <= 0.0:
 			_unask()
-	if options.visible and me and not paused: # opened on the menu, and then the game began
+	if options.up and me and not paused: # opened on the menu, and then the game began
 		options.close()
-	_lobby.visible = me == null and game.lobby.on
-	_cover_the_way_in()
-	if heroes_page.visible and (me != null or game.lobby.on or connecting):
-		heroes_page.close()
-	_menu.visible = me == null and not _lobby.visible and not heroes_page.visible
-	door.looking = _menu.visible and not connecting
+	_cover_the_way_in(dt)
+	_menus(me, connecting)
 	var practising: bool = in_game and game.practice != null
 	var touring: bool = practising and game.practice is Tutorial
 	hud.visible = in_game
@@ -716,6 +961,9 @@ func _process(dt: float) -> void:
 		_yard_hero = me.hero.key
 	elif yard_panel.open:
 		yard_panel.open = false
+	if in_game and not touring and (practising or game.picks.locked(me.id)) and me.hero.key in Binds.HEROES:
+		settings.hero = me.hero.key
+		game.my_hero = settings.hero
 	_pause.visible = paused
 	if practising:
 		_yard_screens(me)
@@ -735,8 +983,46 @@ func _process(dt: float) -> void:
 	_mouse()
 
 
+## Outside a match: which page is out, and what the menu and the friends' list have to say.
+func _menus(me: Player, connecting: bool) -> void:
+	var outside := me == null
+	var lobby_up: bool = outside and game.lobby.on and not quiet()
+	if lobby_up != _lobby.up:
+		_lobby.show_up(lobby_up)
+		if lobby_up:
+			_games.show_up(false)
+	if heroes_page.up and (not outside or lobby_up or connecting):
+		heroes_page.close()
+	if not outside:
+		for page: Control in [_games, _lobby, heroes_page]:
+			page.drop()
+	var joining := _joining or connecting
+	if _joining and not connecting:
+		say("Connecting")
+	var paged: bool = _games.up or _lobby.up or heroes_page.up or options.up
+	var social: bool = _social != null and _social.on
+	_menu.visible = outside
+	_menu.home(not paged)
+	_menu.social_there = social
+	if _meet:
+		var looks: bool = outside and not connecting and not game.lobby.on # the main page as well: how many are playing
+		if _meet.looking != looks:
+			_meet.looking = looks
+		_menu.others = _meet.playing if looks else 0
+	_menu.crewed = quiet()
+	_menu.waits_for = str(game.lobby.people.get(game.lobby.leader, {}).get("name", "")) if quiet() and not game.lobby.leads() else ""
+	_menu.joining = joining and not _games.up
+	_games.joining = joining
+	if friends:
+		friends.visible = outside and social
+		friends.my_hero = settings.hero
+		friends.tucked = heroes_page.up or options.up
+		_menu.dim(friends.open_now and not paged)
+	door.looking = outside and not connecting
+
+
 ## A lobby's match begins, or anything else brings a game without a button of this machine: cover that too.
-func _cover_the_way_in() -> void:
+func _cover_the_way_in(dt: float) -> void:
 	if game.lobby.on: # in the lobby: no world yet, and nothing to wait behind
 		loading.close()
 		_arrived = false
@@ -747,6 +1033,8 @@ func _cover_the_way_in() -> void:
 	elif not _arrived:
 		if Session.local and not game.state.is_empty():
 			_arrived = true # already standing there
+		elif _quietly > 0.0 and not Session.local:
+			_quietly -= dt # most likely a lobby: no loading screen for a moment
 		else:
 			loading.begin()
 
@@ -835,6 +1123,36 @@ func _mouse() -> void:
 		Input.mouse_mode = mode
 
 
+## One step back in the menu. True when there was one to take.
+func _back_one() -> bool:
+	var held := get_viewport().gui_get_focus_owner()
+	if _menu.name_box.visible:
+		_menu.open_name(false)
+	elif friends and friends.open_now:
+		if friends.add_field.visible:
+			friends.open_add(false)
+		else:
+			friends.show_bar(false)
+	elif _joining or Session.client != null and not game.lobby.on:
+		cancel_join()
+	elif _games.up:
+		if held == _games.code:
+			held.release_focus()
+		else:
+			_games.show_up(false)
+	elif _lobby.up:
+		_lobby.back.grab_focus() # leaving takes a press of its own
+	elif not heroes_page.up and held in [_menu.tutorial_button, _menu.practice_button, _menu.bots_button, _menu.map_list]:
+		_menu.solo_button.grab_focus()
+	elif not heroes_page.up and _menu.solo_open: # the long pill goes back to rest under Play
+		_menu.rest()
+		if held:
+			_menu.play_button.grab_focus()
+	else:
+		return false
+	return true
+
+
 func _input(event: InputEvent) -> void:
 	if loading.up: # nothing under it can be pressed
 		if (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")) and not event.is_echo():
@@ -843,7 +1161,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if game.practice and game.practice.allows_panel and Session.local and event.is_action_pressed("practice_panel") and not event.is_echo():
-		if not paused and not options.visible:
+		if not paused and not options.up:
 			show_kit(false)
 			yard_panel.open = not yard_panel.open
 			sound.play("click")
@@ -852,12 +1170,20 @@ func _input(event: InputEvent) -> void:
 	if Session.local and not paused and (not game.practice or game.practice.allows_shop) and shop.key(event):
 		get_viewport().set_input_as_handled()
 		return
-	if heroes_page.visible and not options.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")) and not event.is_echo():
+	var back: bool = (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")) and not event.is_echo()
+	if back and Drop.open_one:
+		Drop.open_one.show_list(false)
+		get_viewport().set_input_as_handled()
+		return
+	if back and not options.up and not Session.local and _back_one():
+		get_viewport().set_input_as_handled()
+		return
+	if back and heroes_page.up and not options.up:
 		heroes_page.close()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") and not event.is_echo():
-		if options.visible:
+		if options.up:
 			options.close()
 			get_viewport().set_input_as_handled()
 		elif yard_panel.open:
@@ -872,8 +1198,6 @@ func _input(event: InputEvent) -> void:
 		elif Session.local:
 			set_paused(not paused)
 			get_viewport().set_input_as_handled()
-		else:
-			_menu.close_boxes()
 		return
 	if not Session.local or paused or game.state.is_empty():
 		return

@@ -40,7 +40,7 @@ func _ready() -> void:
 			await _wait(1.0)
 			main.ui._lobby.leave_pressed.emit()
 			await _wait(1.0)
-			result.menu = main.ui._menu.visible and not main.ui._lobby.visible
+			result.menu = main.ui._games.up and not main.ui._lobby.up and not main.game.lobby.on # out, and back where games are made
 			_finish()
 		_: await _guest()
 
@@ -49,7 +49,12 @@ func _host() -> void:
 	var ui: Node = main.ui
 	var lobby: Node = main.game.lobby
 	ui.port = int(args.port)
-	ui._menu.host_button.pressed.emit()
+	ui._menu.games_button.pressed.emit()
+	ui._games.host_button.pressed.emit()
+	await _wait(0.2)
+	result.hosted = lobby.on and lobby.leads() and not lobby.quiet and ui._lobby.up
+	Session.leave() # HOST takes any free port: the guests here come by address, to one they know
+	ui.host(int(args.port))
 	var opened := Time.get_ticks_msec()
 	await _until(func() -> bool: return _named() == 4, 25.0)
 	result.four = lobby.people.duplicate(true)
@@ -74,7 +79,7 @@ func _guest() -> void:
 	if args.role != "Di":
 		await _until(func() -> bool: return lobby.on, 15.0)
 		await _wait(0.2)
-		result.page = main.ui._lobby.visible and not main.ui._menu.visible
+		result.page = main.ui._lobby.up and not main.ui._menu.is_home()
 		await _until(func() -> bool: return not lobby.mine().is_empty() and lobby.mine().name != "", 5.0)
 		if args.role == "Ana":
 			await _wait(1.0)
@@ -104,7 +109,7 @@ func _finish() -> void:
 	result.map = MapData.key
 	result.crew = Session.local.crew if Session.local else -1
 	result.roster = main.game.roster.values().map(func(r: Dictionary) -> Array: return [r.name, r.crew, r.bot])
-	result.lobby_up = main.ui._lobby.visible
+	result.lobby_up = main.ui._lobby.up
 	print("RESULT " + JSON.stringify(result))
 	get_tree().quit()
 
@@ -125,14 +130,14 @@ func _shots() -> void:
 	screen.size = Vector2i(1920, 1080)
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(screen)
-	for page: Control in [ui._menu, ui._lobby]:
+	for page: Control in [ui._menu, ui._games, ui._lobby]:
 		page.reparent(screen, false)
-		page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui._menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT) # the pages size themselves
 	await _wait(0.5)
 	await _save(screen, "menu")
-	ui._menu.friends_button.pressed.emit()
-	await _wait(0.3)
-	await _save(screen, "join")
+	ui.open_games()
+	await _wait(1.0)
+	await _save(screen, "games")
 	ui.host(8859)
 	var lobby: Node = main.game.lobby
 	lobby.people.merge(crowd)
