@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the pages outside a match. Needs a window:
-##   tests/motion/window.sh 60 <log> --audio-driver Dummy res://tests/main/menu_shots.tscn -- --out=<folder> [--size=1920x1080] [--map=hill] [--heroes=reva,sella,…] [--pages=menu,friends,solo,name,lobby,loading,heroes,editor,rename,korda,morra,anka] [--bare] [--poster=anka]
+##   tests/motion/window.sh 60 <log> --audio-driver Dummy res://tests/main/menu_shots.tscn -- --out=<folder> [--size=1920x1080] [--map=hill] [--heroes=reva,sella,…] [--pages=menu,friends,solo,name,lobby,loading,heroes,editor,rename,korda,morra,anka,bali] [--bare] [--poster=anka]
 ## --bare leaves the interface away, --poster is whose picture the loading page shows. --cam=x,y,z,x,y,z,fov looks from somewhere else (several, split by "/").
 
 const MAIN := preload("res://main/main.tscn")
@@ -61,7 +61,7 @@ func _ready() -> void:
 			"solo": menu.solo_button.pressed.emit()
 			"name": menu.name_button.pressed.emit()
 			"settings": main.ui.options.open()
-			"heroes", "korda", "morra", "anka":
+			"heroes", "korda", "morra", "anka", "bali":
 				menu.hide()
 				main.ui.heroes_page.open()
 				await _wait(0.1) # the page takes the focus a moment after it opens

@@ -7,7 +7,7 @@ const Kit := preload("res://abilities/kit.gd")
 const Lob := preload("res://abilities/lob.gd")
 const State := preload("res://abilities/mender_state.gd")
 
-const DAMAGE := 70
+const DAMAGE := 55
 const SPEED := 34.0
 const GRAVITY := 14.0
 const RADIUS := 0.16

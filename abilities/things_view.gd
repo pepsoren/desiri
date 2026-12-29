@@ -342,7 +342,7 @@ func _listen() -> void:
 func _on_did(slot: int, moment: int, met: bool, p: Player) -> void:
 	if slot == Kit.WEAPON and moment == Ability.Moment.LAND and met:
 		_sound("swing_hit", p.global_position)
-		if p.hero.key == "anka": # hers are drawn on each one it met, vfx/show_anka.gd
+		if p.hero.key in ["anka", "bali"]: # theirs are drawn where they met it, vfx/show_anka.gd and show_bali.gd
 			return
 		Vfx.play("swing_hit", _met(p), {"way": -p.head.global_basis.z, "color": People.HERO.get(p.hero.key, Ink.BONE), "own": true})
 

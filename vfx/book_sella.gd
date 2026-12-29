@@ -7,8 +7,8 @@ const Kit := preload("res://vfx/kit.gd")
 const Ink := preload("res://vfx/ink.gd")
 const Vfx := preload("res://vfx/vfx.gd")
 const MOMENTS := ["sella_toss", "sella_trail", "sella_stick", "sella_ripe", "sella_breath", "sella_swell", "sella_pop", "sella_hit",
-		"sella_wither", "sella_break", "sella_harvest", "sella_fill", "sella_full", "sella_mushroom_cast", "sella_mushroom_grow",
-		"sella_mushroom_up", "sella_bounce", "sella_mushroom_hit", "sella_mushroom_break", "sella_mushroom_wither", "sella_seed_windup",
+		"sella_wither", "sella_break", "sella_harvest", "sella_fill", "sella_full", "sella_sling_wind", "sella_sling",
+		"sella_sling_burst", "sella_seed_windup",
 		"sella_seed_open", "sella_seed_drift", "sella_rain", "sella_seed_hit", "sella_seed_down", "sella_seed_tear", "sella_seed_land", "sella_spore"]
 
 var on: Node3D
@@ -35,8 +35,10 @@ func sella_toss(at: Vector3, m: Dictionary) -> void:
 	_spores(at, 5, 2.0, 0.05 * big, 0.45, Ink.SELLA)
 
 
-## Behind a flying pod. from: where it was
+## Behind a flying pod. from: where it was, big: the one she slings
 func sella_trail(at: Vector3, m: Dictionary) -> void:
+	if m.get("big", false):
+		_puff(at.lerp(m.from, randf()) + on.around(Vector3.ZERO, 1.0) * 0.1, Vector3.ZERO, 0.34, 0.32, Ink.SELLA_BONE if randf() < 0.6 else Ink.SELLA)
 	on.bit(Kit.DROP, at.lerp(m.from, randf()) + on.around(Vector3.ZERO, 1.0) * 0.08, Vector3(0, 0.25, 0), Vector2(0.07, 0.03), 0.4, Ink.SELLA, 0.15, {"pull": 1.0})
 	if randf() < 0.35:
 		_puff(at.lerp(m.from, randf()), Vector3.ZERO, 0.2, 0.3, Ink.SELLA_PALE)
@@ -133,57 +135,27 @@ func sella_full(at: Vector3, m: Dictionary) -> void:
 	on.bit(Kit.RING, at, Vector3.ZERO, Vector2(0.05, 0.2) if own else Vector2(0.2, 0.7), 0.25, Ink.SELLA_PALE, 0.2)
 
 
-## Her hand brings it up out of the ground.
-func sella_mushroom_cast(at: Vector3, m: Dictionary) -> void:
-	_spores(at, 5 if m.get("own", false) else 9, 1.2, 0.04 if m.get("own", false) else 0.07, 0.6, Ink.SELLA, -1.5)
+## The strands come out between her hands.
+func sella_sling_wind(at: Vector3, m: Dictionary) -> void:
+	var own: bool = m.get("own", false)
+	_spores(at, 5 if own else 9, 0.6 if own else 1.2, 0.02 if own else 0.07, 0.5, Ink.SELLA, -0.8)
 
 
-## Coming up out of the floor, every few ticks.
-func sella_mushroom_grow(at: Vector3, _m: Dictionary) -> void:
-	for i in Vfx.some(3):
-		var a := randf() * TAU
-		var spot := at + Vector3(cos(a), 0.1, sin(a)) * randf_range(0.5, 0.9)
-		_puff(spot, Vector3(cos(a) * 0.6, randf_range(0.4, 1.0), sin(a) * 0.6), randf_range(0.2, 0.35), 0.4, Ink.SELLA_BONE)
+## The big one leaves the sling. way: where it goes
+func sella_sling(at: Vector3, m: Dictionary) -> void:
+	var big := 0.4 if m.get("own", false) else 1.0
+	for i in Vfx.some(5):
+		_puff(at + on.around(Vector3.ZERO, 1.0) * 0.1 * big, m.way * randf_range(1.0, 3.5), randf_range(0.35, 0.6) * big, 0.3, Ink.SELLA_BONE if i % 2 else Ink.SELLA_PALE)
+	_spores(at, 10, 3.0 * big, 0.07 * big, 0.6, Ink.SELLA)
 
 
-## Grown: ready to throw.
-func sella_mushroom_up(at: Vector3, m: Dictionary) -> void:
-	on.hoop(at, 0.95, 0.35, Ink.SELLA, m.side)
-	_spores(at + Vector3(0, 0.85, 0), 10, 2.0, 0.07, 0.7, Ink.SELLA, -0.5)
-
-
-## Someone is thrown off it.
-func sella_bounce(at: Vector3, m: Dictionary) -> void:
-	on.hoop(at + Vector3(0, 0.05, 0), 1.3, 0.3, Ink.SELLA_PALE, m.side)
-	for i in Vfx.some(10):
-		var a := i * TAU / 10.0
-		_puff(at + Vector3(cos(a) * 0.6, 0.6, sin(a) * 0.6), Vector3(cos(a) * 2.5, 0.6, sin(a) * 2.5), 0.35, 0.35, Ink.SELLA_BONE)
-	for i in Vfx.some(9):
-		on.bit(Kit.DROP, at + Vector3(0, 0.8, 0) + on.around(Vector3.ZERO, 1.0) * 0.5, Vector3(0, randf_range(4.0, 8.0), 0), Vector2(0.11, 0.05), 0.55,
-				Ink.SELLA, 0.2, {"drag": 2.0})
-
-
-func sella_mushroom_hit(at: Vector3, m: Dictionary) -> void:
-	_puff(at, m.way * 1.5, 0.35, 0.25, Ink.SELLA_BONE)
-	_spores(at, 3, 2.0, 0.05, 0.4, Ink.SELLA)
-
-
-## Shot to bits.
-func sella_mushroom_break(at: Vector3, m: Dictionary) -> void:
-	var middle := at + Vector3(0, 0.5, 0)
-	for i in Vfx.some(14):
-		var way: Vector3 = on.around(Vector3.UP, 1.2)
-		_puff(middle + way * 0.3, way * randf_range(2.0, 4.0), randf_range(0.35, 0.7), 0.5, Ink.SELLA_BONE if i % 3 else Ink.SELLA)
-	on.rubble(middle, 8, 0.12, 3.5, Ink.SELLA_BONE, m.get("floor", at.y), 0.6)
-	_spores(middle, 16, 4.0, 0.08, 1.0, Ink.SELLA)
-
-
-## Its time is up: it lets its spores go and sinks.
-func sella_mushroom_wither(at: Vector3, _m: Dictionary) -> void:
-	for i in Vfx.some(8):
-		var a := randf() * TAU
-		_puff(at + Vector3(cos(a) * 0.5, randf_range(0.3, 0.8), sin(a) * 0.5), Vector3(0, -0.5, 0), 0.5, 0.8, Ink.SELLA_BONE.darkened(0.2))
-	_spores(at + Vector3(0, 0.6, 0), 10, 0.8, 0.06, 1.2, Ink.SELLA_PALE, 2.0)
+## The big one splits, `wide` metres round: white threads of it flung out among the puffs. floor, side: as for a pop
+func sella_sling_burst(at: Vector3, m: Dictionary) -> void:
+	sella_pop(at, m)
+	_puff(at, Vector3.ZERO, 2.2, 0.18, Ink.SELLA_BONE)
+	for i in Vfx.some(9): # clots of its skin
+		var way: Vector3 = (on.around(Vector3.ZERO, 1.0) + m.way * 0.6).normalized()
+		on.bit(Kit.CHIP, at + way * 0.2, way * randf_range(4.0, 7.0), Vector2(0.20, 0.12), randf_range(0.5, 0.8), Ink.SELLA_BONE if i % 3 else Ink.SELLA, 0.0, {"pull": 13.0, "spin": 6.0})
 
 
 ## The long wind-up, every few ticks: spores drawn up over her head.

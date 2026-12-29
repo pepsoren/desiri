@@ -34,6 +34,7 @@ New here? The menu has a short tutorial, and a practice area with every hero.
 | **Ines** | damage | shots that miss hang in the air until she calls them back |
 | **Koshen** | flank | digs tunnels that anyone can use |
 | **Reva** | flank | throws a boomerang and has to catch it |
+| **Bali** | flank | a spearman who throws his only weapon, and vaults on it to come down point first |
 | **Azza** | damage | black fire that burns and white frost that slows, from a staff she walks with |
 | **Sella** | damage | a mushroom child who lobs seeds that swell and burst |
 | **Korda** | damage | two sides of one tape: thin threads on the first, a black lash on the other |

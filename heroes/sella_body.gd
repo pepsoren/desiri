@@ -7,10 +7,11 @@ extends "res://motion/actor.gd"
 const Vfx := preload("res://vfx/vfx.gd")
 const Springs := preload("res://motion/springs.gd")
 const M := Mover
-const ENDS := {Kit.ULTIMATE: 0.6, Kit.ONE: 0.5, Kit.ALT: 0.5}
+const ENDS := {Kit.ULTIMATE: 0.6, Kit.ONE: 1.2, Kit.ALT: 0.5}
 const Turns := preload("res://motion/turns.gd")
 const Pod := preload("res://abilities/sella_pod.gd")
 const Own := preload("res://heroes/sella_own.gd")
+const Cord := preload("res://heroes/sella_cord.gd")
 const TOSSED := 0.62 # seconds of a throw with its settling
 const WATCH := 1.3 # and of looking after what she has planted
 # The seed in her own hand, metres from her wrist: along her fingers, off her palm, to the little finger
@@ -20,6 +21,7 @@ const POD_TURN := Basis(Vector3(0, 0, 1), 0.22) # its pink top a little towards 
 const POD := "res://art/sella_pod.glb"
 const BONE := Color("e6e1d8") # the stalks she hangs from
 const GRASP := Vector2(0.030, 0.0140) # where one lies in her fist: along her fingers, off her palm
+const GRASP_SEEN := Vector2(0.060, 0.020) # and as others see her
 
 # How others see her. A hand's pose: where it is, from the base of the neck, where its knuckles point and where its
 # thumb is. These lie under every move, by as much as she does them; a move lies over them by its own weight
@@ -37,6 +39,7 @@ var floating := false ## Under the seed head.
 var filling := false
 var own: Own ## What does her own hands, in her own view.
 var held: Node3D ## The seed in her own hand.
+var cord: Cord ## The sling she whirls.
 var hangs := 0.0 ## Radians she hangs over to a side, for her own eyes.
 
 var _toss := 9.0
@@ -82,7 +85,11 @@ func _ready() -> void:
 			stalk.hide()
 			figure.add_child(stalk)
 			_stalks.append(stalk)
+		cord = Cord.new(true, Desiri.FRIEND)
+		figure.add_child(cord)
 	else:
+		cord = Cord.new(false, Desiri.FRIEND) # its rim is set with hers
+		figure.add_child(cord)
 		var m := figure.mover
 		if m.rig.id.has("coral"): # the coral sways a little late
 			m.links.add(m.rig, "coral", Vector3(0, 0.24, 0), 3.4, 0.0, 2.2, 3.0, 0.30)
@@ -160,14 +167,17 @@ static func _learn(rig: RefCounted) -> void:
 			M.HL: [[0, -0.27, -0.33, -0.04], [0.16, -0.26, -0.04, -0.28], [0.42, -0.24, 0.02, -0.30], [0.52, -0.06, -0.06, -0.20], [0.85, -0.27, -0.33, -0.04]],
 			M.HD: [[0, 0, 0, 0], [0.2, 0.10, 0, 0], [0.5, -0.06, 0, 0], [0.7, 0.18, 0, 0.14], [0.85, 0, 0, 0]],
 			M.HIP: [[0, 0, 0, 0], [0.45, 0, 0.01, 0], [0.55, 0, -0.06, 0], [0.85, 0, 0, 0]]}),
-		# stoops, pats the air over the spot and lifts it out of the ground with her open hand
+		# draws the strands out between her hands, whirls the big pod past her side with all of her small self turning
+		# with it, up on her toes, and flings it over the top so hard that it takes her along
 		Kit.ONE: Keys.table({
-			M.WT: [[0, 0, 0, 0], [0.08, 1, 0.6, 0], [0.55, 1, 0.6, 0], [0.85, 0, 0, 0]],
-			M.HR: [[0, 0.27, -0.33, -0.04], [0.14, 0.16, -0.38, -0.24], [0.26, 0.14, -0.40, -0.26], [0.42, 0.20, -0.08, -0.32], [0.6, 0.22, 0.02, -0.26], [0.85, 0.27, -0.33, -0.04]],
-			M.HL: [[0, -0.27, -0.33, -0.04], [0.26, -0.30, -0.24, -0.08], [0.6, -0.30, -0.22, -0.06], [0.85, -0.27, -0.33, -0.04]],
-			M.HIP: [[0, 0, 0, 0], [0.22, 0, -0.14, -0.04], [0.55, 0, 0.02, 0], [0.85, 0, 0, 0]],
-			M.TW: [[0, 0, 0, 0], [0.22, -0.34, 0, 0], [0.55, 0.06, 0, 0], [0.85, 0, 0, 0]],
-			M.HD: [[0, 0, 0, 0], [0.24, -0.34, 0, 0.10], [0.6, -0.10, 0, 0.18], [0.85, 0, 0, 0]]}),
+			M.WT: [[0, 0, 0, 0], [0.07, 1, 1, 0], [0.90, 1, 0.9, 0], [1.2, 0, 0, 0]],
+			M.HR: [[0, 0.27, -0.33, -0.04], [0.10, 0.07, -0.19, -0.27], [0.22, 0.25, -0.13, -0.22], [0.32, 0.35, -0.18, -0.02], [0.42, 0.34, 0.08, 0.06],
+				[0.50, 0.31, 0.12, -0.14], [0.58, 0.36, -0.10, -0.06], [0.64, 0.33, 0.20, 0.10], [0.70, 0.18, 0.26, -0.18], [0.755, 0.04, 0.0, -0.38], [0.86, -0.10, -0.25, -0.27], [0.98, -0.04, -0.31, -0.18], [1.2, 0.20, -0.33, -0.06]],
+			M.HL: [[0, -0.27, -0.33, -0.04], [0.10, -0.07, -0.19, -0.27], [0.22, -0.25, -0.13, -0.22], [0.34, -0.38, -0.06, -0.10], [0.50, -0.38, -0.10, -0.14],
+				[0.66, -0.20, 0.02, -0.34], [0.78, -0.32, -0.20, 0.02], [0.98, -0.30, -0.30, 0.02], [1.2, -0.27, -0.33, -0.04]],
+			M.TW: [[0, 0, 0, 0], [0.10, -0.10, 0, 0], [0.24, 0.06, 0, 0], [0.38, 0.06, -0.34, 0.10], [0.50, -0.04, 0.10, -0.06], [0.62, 0.18, -0.62, 0.12], [0.70, -0.14, 0.12, 0], [0.80, -0.42, 0.56, -0.08], [0.96, -0.24, 0.32, 0], [1.2, 0, 0, 0]],
+			M.HIP: [[0, 0, 0, 0], [0.12, 0, -0.05, 0], [0.26, 0, 0.01, 0], [0.40, 0.02, -0.03, 0.02], [0.50, -0.01, 0.02, -0.02], [0.62, 0.02, 0.04, 0.06], [0.80, 0, -0.10, -0.10], [1.2, 0, 0, 0]],
+			M.HD: [[0, 0, 0, 0], [0.12, -0.26, 0, 0.06], [0.28, -0.06, -0.10, 0.12], [0.60, 0.10, 0.34, -0.06], [0.70, 0.12, 0, 0], [0.82, 0.26, -0.26, 0.10], [1.0, 0.12, 0, 0.18], [1.2, 0, 0, 0]]}),
 		# gathers herself small, then up on her toes with both hands to the sky for it
 		Kit.ULTIMATE: Keys.table({
 			M.WT: [[0, 0, 0, 0], [0.15, 1, 1, 0], [1.3, 1, 1, 0], [1.6, 0, 0, 0]],
@@ -198,11 +208,16 @@ static func _learn(rig: RefCounted) -> void:
 			[[0, Vector3(0.0, -0.70, -0.70), Vector3(0.20, 0.60, -0.70)], [0.16, Vector3(0.0, 0.10, -1.0), up_thumb], [0.42, up, up_thumb],
 				[0.52, Vector3(-0.62, 0.40, -0.66), Vector3(0.40, 0.90, 0.10)], [0.85, Vector3(-0.30, -0.70, -0.60), Vector3(0.10, 0.50, -0.80)]]],
 		Kit.ONE: [
-			[[0, Vector3(0.0, -0.70, -0.70), Vector3(0.0, 0.60, -0.70)], [0.14, Vector3(-0.10, -0.30, -0.95), Vector3(-0.95, 0.10, 0.05)],
-				[0.26, Vector3(-0.16, -0.44, -0.88), Vector3(-0.80, 0.56, -0.10)], [0.42, up, up_thumb], [0.60, Vector3(0.10, 0.56, -0.82), up_thumb],
-				[0.85, Vector3(0.0, -0.60, -0.70), Vector3(0.40, 0.60, -0.60)]],
-			[[0, Vector3(0.0, -0.80, -0.50), Vector3(0.10, 0.50, -0.80)], [0.26, Vector3(-0.30, -0.44, -0.84), Vector3(0.90, 0.0, -0.30)],
-				[0.6, Vector3(-0.30, -0.20, -0.92), Vector3(0.60, 0.70, -0.30)], [0.85, Vector3(0.0, -0.80, -0.50), Vector3(0.10, 0.50, -0.80)]]],
+			[[0, Vector3(0.0, -0.70, -0.70), Vector3(0.0, 0.60, -0.70)], [0.10, Vector3(-0.74, 0.10, -0.66), Vector3(0.10, 0.98, 0.10)],
+				[0.22, Vector3(-0.50, 0.16, -0.85), Vector3(0.06, 0.98, 0.16)], [0.32, Vector3(0.10, -0.10, -0.99), Vector3(-0.06, 0.99, -0.10)],
+				[0.42, Vector3(0.20, 0.70, -0.68), Vector3(-0.20, 0.70, 0.68)], [0.50, Vector3(0.10, 0.20, -0.97), Vector3(-0.10, 0.98, 0.18)],
+				[0.58, Vector3(0.16, -0.20, -0.96), Vector3(-0.10, 0.97, -0.20)], [0.64, Vector3(0.26, 0.90, -0.10), Vector3(-0.50, 0.14, 0.86)],
+				[0.70, Vector3(0.0, 0.88, -0.48), Vector3(-0.90, 0.20, 0.36)], [0.755, Vector3(-0.20, -0.20, -0.96), Vector3(-0.92, 0.36, 0.10)],
+				[0.86, Vector3(-0.50, -0.76, -0.40), Vector3(-0.60, 0.50, -0.50)], [1.02, Vector3(-0.24, -0.90, -0.30), Vector3(-0.20, 0.10, -0.96)]],
+			[[0, Vector3(0.0, -0.80, -0.50), Vector3(0.10, 0.50, -0.80)], [0.10, Vector3(0.74, 0.10, -0.66), Vector3(-0.10, 0.98, 0.10)],
+				[0.22, Vector3(0.50, 0.16, -0.85), Vector3(-0.06, 0.98, 0.16)], [0.34, Vector3(-0.70, 0.20, -0.68), Vector3(0.50, 0.80, -0.30)],
+				[0.50, Vector3(-0.70, 0.10, -0.70), Vector3(0.60, 0.70, -0.40)], [0.66, Vector3(0.10, 0.20, -0.97), Vector3(0.90, 0.40, 0.20)],
+				[0.80, Vector3(-0.20, -0.70, -0.60), Vector3(0.30, 0.60, -0.70)], [1.2, Vector3(0.0, -0.80, -0.50), Vector3(0.10, 0.50, -0.80)]]],
 		Kit.ULTIMATE: [
 			[[0, Vector3(0.0, -0.80, -0.50), Vector3(0.10, 0.50, -0.80)], [0.35, Vector3(-0.60, 0.40, -0.66), Vector3(0.50, 0.84, 0.10)],
 				[0.70, Vector3(-0.56, 0.50, -0.64), Vector3(0.46, 0.84, 0.24)], [0.92, Vector3(0.24, 0.94, -0.20), Vector3(0.80, -0.10, 0.50)],
@@ -227,8 +242,23 @@ func watch(point: Vector3) -> void:
 	_watch = 0.0
 
 
-## Where her right hand is, for what leaves it.
-func hand() -> Vector3:
+## What a hand holds on to, in the figure's own axes.
+func _grasp(rig: RefCounted, i: int, how: Vector2) -> Vector3:
+	var bone: int = rig.id["hand" + "RL"[i]]
+	var palm := Basis(rig.bent[bone] as Quaternion) * (_palm(rig, i) if _own else rig.palm(i) as Basis)
+	return rig.at[bone] + palm.x * how.x + palm.y * how.y
+
+
+func _sling(into: float, dt: float) -> void:
+	var rig: RefCounted = own.arms.rig if _own else figure.mover.rig
+	var how := GRASP if _own else GRASP_SEEN
+	cord.step(into if _clip == Kit.ONE else -1.0, _grasp(rig, 0, how), _grasp(rig, 1, how), dt)
+
+
+## Where her right hand is, for what leaves it: or the big pod in her sling.
+func hand(big := false) -> Vector3:
+	if big and cord.place() != Vector3.INF:
+		return cord.place()
 	return figure.mark("handR").global_position
 
 
@@ -250,6 +280,7 @@ func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	_toss += dt * (player.kit.pace_shown(Kit.WEAPON) if _toss > Pod.LEAVES / 60.0 and player.get("kit") else 1.0)
 	_watch += dt
 	if not _live(dt, _falls()):
+		cord.hide()
 		if _own:
 			own.fall(dt, clampf(_fallen * 2.0, 0.0, 1.0))
 			_hold = 0.0
@@ -283,12 +314,13 @@ func _show_own(into: float, dt: float) -> void:
 	own.show(dt)
 	_seed(dt)
 	_hang_on(dt)
+	_sling(into, dt)
 
 
 ## The seed on her palm: gone the moment it is thrown, the next one swells up out of her hand once that is back and
 ## open. It is soft: it wobbles as she moves and when she touches it.
 func _seed(dt: float) -> void:
-	var busy := floating or own.hangs() or [Kit.ALT, Kit.ONE, Kit.ULTIMATE].any(func(m: int) -> bool: return own.playing(m) and own.since[m] < {Kit.ALT: 0.74, Kit.ONE: 0.70}.get(m, 9.0))
+	var busy := floating or own.hangs() or [Kit.ALT, Kit.ONE, Kit.ULTIMATE].any(func(m: int) -> bool: return own.playing(m) and own.since[m] < {Kit.ALT: 0.74, Kit.ONE: 1.02}.get(m, 9.0))
 	var goal := 0.0 if busy else 1.0
 	if filling: # shaken together bit by bit
 		goal = 0.55
@@ -312,7 +344,9 @@ func _seed(dt: float) -> void:
 
 
 ## The seed in her hand goes: where it is, for what flies on from there.
-func let_go() -> Transform3D:
+func let_go(big := false) -> Transform3D:
+	if big:
+		return cord.let_go(_grasp(own.arms.rig, 0, GRASP))
 	var at := held.global_transform
 	_pod_size = 0.0
 	held.hide()
@@ -328,12 +362,10 @@ func _hang_on(dt: float) -> void:
 		stalk.visible = _hold > 0.0
 		if not stalk.visible:
 			continue
-		var bone: int = rig.id["hand" + "RL"[i]]
-		var palm := Basis(rig.bent[bone] as Quaternion) * _palm(rig, i)
-		var at: Vector3 = rig.at[bone] + palm.x * GRASP.x + palm.y * GRASP.y
+		var at := _grasp(rig, i, GRASP)
 		var over := Vector3((0.05 - 0.10 * i) - hangs * 0.5, player.hero.eye + 0.62, -0.26)
 		var way := (over - at).normalized()
-		var side := palm.x.cross(way).normalized()
+		var side := (Basis(rig.bent[rig.id["hand" + "RL"[i]]] as Quaternion) * _palm(rig, i)).x.cross(way).normalized()
 		stalk.transform = Transform3D(Basis(way.cross(side), way, side), at + way * 0.55 * (1.0 - smoothstep(0.0, 1.0, _hold)))
 
 
@@ -416,6 +448,7 @@ func _seen(c: PackedVector3Array, into: float, dt: float) -> void:
 		figure.global_transform = figure.global_transform * Transform3D(turn, stem - turn * stem)
 	c[M.FI] = Vector3(0.2 + 0.2 * fill + 0.6 * hang, 0.2 + 0.6 * hang, 0)
 	m.step(player.head.rotation.x, dt)
+	_sling(into, dt)
 
 
 ## Lays a hand's pose over what it has, `k` of it. `its`: [where, how turned, how much of it is not just hanging down].

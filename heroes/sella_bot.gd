@@ -1,14 +1,14 @@
 extends RefCounted
 ## How a bot plays Sella: before the fight it lays pods by doorways, round the cart and near the point, then
-## stands back and lobs at whoever comes. It harvests when a pod has an enemy in reach, grows a mushroom
-## when it is chased or its crew runs back to the cart, and opens the seed head over two or more in the open.
+## stands back and lobs at whoever comes. It harvests when a pod has an enemy in reach, slings the big pod at who
+## it fights, two together first of all, and opens the seed head over two or more in the open.
 
 const Command := preload("res://net/command.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Player := preload("res://player/player.gd")
 const Phase := preload("res://abilities/ability.gd").Phase
 const Pod := preload("res://abilities/sella_pod.gd")
-const Mushroom := preload("res://abilities/sella_mushroom.gd")
+const Sling := preload("res://abilities/sella_sling.gd")
 const Ground := preload("res://abilities/ground.gd")
 const Things := preload("res://abilities/things.gd")
 
@@ -20,14 +20,15 @@ const WANTS := 3 # pods it likes to have standing before a fight
 const THINK := 9
 const QUIET := 90 # ticks without seeing anyone before it goes back to planting
 const AIMING := 45 # ticks at most to line a throw up
+const SLINGS := Vector2(5, 20) # metres to who it slings the big one at
 
 var suits := Vector3(8, 14, 22) # metres to who they throw at: at least, best, at most
 
 var _plant := Vector3.INF # where the next pod shall go
 var _until := 0
 var _turning := Vector2.INF
-var _cap := 0 # tick its mushroom key has been held since, 0 for not
-var _spot := Vector3.INF # and where it is meant to go
+var _at: Player = null # who the sling is meant for, while it is whirled
+var _round := false # it is being whirled
 var _seen_at := -10000 # tick an enemy was last near
 
 
@@ -40,9 +41,12 @@ func step(p: Player, c: Command, brain: RefCounted, move: Vector3) -> Vector3:
 	brain.shot_speed = Pod.SPEED * 1.4
 	if p.kit.phase[Kit.ULTIMATE] == Phase.ACTIVE:
 		return _floating(p, c, brain, move)
-	if _cap > 0:
-		_grow(p, c, brain)
+	if p.kit.phase[Kit.ONE] == Phase.WINDUP:
+		_whirl(p, c, brain)
 		return move
+	if _round:
+		_round = false
+		_turning = Vector2.INF
 	if p.kit.phase[Kit.ULTIMATE] == Phase.WINDUP:
 		return move
 	if near and brain.trigger:
@@ -90,21 +94,38 @@ func _think(p: Player, c: Command, brain: RefCounted) -> void:
 			and (not closest or closest.global_position.distance_to(p.global_position) > 6.0):
 		c.buttons |= Command.ULTIMATE
 		return
-	if p.kit.can_use(Kit.ONE):
-		var at := Vector3.INF
-		# chased: between it and the one behind it, to be thrown clear of them
-		if closest and closest.global_position.distance_to(p.global_position) < CHASED and p.health < p.hero.health * 0.65:
-			var away := (p.global_position - closest.global_position) * Vector3(1, 0, 1)
-			at = p.global_position + away.normalized() * 1.8
-		# nothing to do here and the cart is where its crew is going: a quick way back over what is between
-		elif not closest and brain.cart_at != Vector3.INF and brain.goal.distance_to(brain.cart_at) < 6.0 \
-				and brain._flat(p.global_position, brain.cart_at) > 18.0:
-			var to: Vector3 = (brain.cart_at - p.global_position) * Vector3(1, 0, 1)
-			at = p.global_position + to.normalized() * 2.5
-		if at != Vector3.INF:
-			_spot = at
-			_cap = c.tick
+	if p.kit.can_use(Kit.ONE) and p.kit.phase[Kit.WEAPON] == Phase.READY:
+		_at = _to_sling_at(p, brain, foes)
+		if _at:
+			c.buttons |= Command.ABILITY_1
+			_plant = Vector3.INF
 			_turning = Vector2.INF
+
+
+## Who the big pod shall go to: somebody it sees, neither too near nor too far, best with a friend beside them.
+func _to_sling_at(p: Player, brain: RefCounted, foes: Array) -> Player:
+	var best: Player = null
+	var score := -INF
+	for q: Player in foes:
+		var far := q.global_position.distance_to(p.global_position)
+		if far < SLINGS.x or far > SLINGS.y or not q.grounded or not brain.clear(p.eye(), q.center()):
+			continue
+		var beside := foes.filter(func(o: Player) -> bool: return o != q and o.global_position.distance_to(q.global_position) < 3.5).size()
+		var worth := beside * 10.0 - absf(far - 12.0)
+		if worth > score:
+			score = worth
+			best = q
+	return best
+
+
+## Whirling it, it keeps to the ground before their feet, where they will be as it gets there.
+func _whirl(p: Player, c: Command, brain: RefCounted) -> void:
+	_round = true
+	if not _at or not is_instance_valid(_at) or not _at.alive:
+		return
+	var time: float = p.kit.left[Kit.ONE] / 60.0 + _at.global_position.distance_to(p.eye()) / Sling.SPEED
+	var to := _at.global_position + _at.velocity * Vector3(1, 0, 1) * minf(time, 1.0) * 0.8 + Vector3(0, 0.3, 0)
+	_line_up(p, c, brain, _aim_at(p.eye(), to, Sling.speed_of(p.kit)))
 
 
 ## Whether Harvest would reach somebody with a pod that is worth it.
@@ -178,10 +199,10 @@ func _throw(p: Player, c: Command, brain: RefCounted) -> void:
 
 
 ## A point to look at so that a pod thrown from `from` comes down at `to`, the lower of the two arcs.
-static func _aim_at(from: Vector3, to: Vector3) -> Vector3:
+static func _aim_at(from: Vector3, to: Vector3, speed := Pod.SPEED) -> Vector3:
 	var flat := Vector2(to.x - from.x, to.z - from.z).length()
 	var up := to.y - from.y
-	var v2 := Pod.SPEED * Pod.SPEED
+	var v2 := speed * speed
 	var under := v2 * v2 - Pod.GRAVITY * (Pod.GRAVITY * flat * flat + 2.0 * up * v2)
 	if flat < 0.1 or under < 0.0:
 		return to
@@ -203,16 +224,6 @@ func _line_up(p: Player, c: Command, brain: RefCounted, at: Vector3) -> float:
 	c.yaw = _turning.x
 	c.pitch = _turning.y
 	return absf(wrapf(want.x - _turning.x, -PI, PI)) + absf(want.y - _turning.y)
-
-
-## Holds Q over the spot and lets go.
-func _grow(p: Player, c: Command, brain: RefCounted) -> void:
-	var off := _line_up(p, c, brain, _spot + Vector3(0, 0.05, 0))
-	if off < 0.06 and c.tick - _cap > 3 or c.tick - _cap > AIMING or not p.kit.can_use(Kit.ONE):
-		_cap = 0
-		_turning = Vector2.INF
-		return
-	c.buttons |= Command.ABILITY_1
 
 
 ## Under the seed head: looks at whoever is below, keeps over them but not on top of them.

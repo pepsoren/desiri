@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Strips of Bali's moves without a window, see bali_sheet.gd: tests/motion/bali_sheet.sh <folder> <move,move> [every=3] [from=side,front,three,hands] [cols=8] [size=230x290] [at=0.2-0.6] [cut=0.3: stunned then]
+cd "$(dirname "$0")/../.."; [ -n "$GATED" ] || GATED=1 exec ../../../tools/gate.sh tests/motion/bali_sheet.sh "$@"
+mkdir -p "$1"; d=$(mktemp); c=8; s=230x290; for a in "$@"; do case $a in cols=*) c=${a#*=};; size=*) s=${a#*=};; esac; done
+timeout 60 godot --headless --path . --script res://tests/motion/bali_sheet.gd -- "$@" dump=$d 2>&1 | grep -E "SCRIPT ERROR|Parse Error|^ +at: .*res://" | head -20
+p=/nix/store/vqq4ms2n4fk4w0ib9cdqhccjj8jfabrv-python3.13-numpy-2.4.4/lib/python3.13/site-packages:/nix/store/dd2ivkjrbp0rsp89ia6djab1jrn34x0d-python3.13-pillow-12.3.0/lib/python3.13/site-packages
+PYTHONPATH=$p OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 timeout 60 python3 tests/motion/see.py $d "$1" ${name:-bali} $c $s; rm -f $d

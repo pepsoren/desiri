@@ -12,7 +12,7 @@ const Sound := preload("res://ui/sound.gd")
 const List := preload("res://ui/sound_list.gd")
 
 const Ears := preload("res://ui/ears.gd")
-const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda", "azza", "sella", "korda", "anka", "mender"]
+const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda", "azza", "sella", "korda", "anka", "mender", "bali"]
 
 const YARD := Vector3(-62, 0, 0)
 const FAR := YARD + Vector3(0, 0, -9)
@@ -173,7 +173,8 @@ func _all_have_sounds(only: PackedStringArray) -> void:
 				asked[name] = true
 			if a.windup > 0:
 				var name := Ears._name(a)
-				asked[name] = true
+				if name: # else its own ears say it: Bali's blows
+					asked[name] = true
 				if Ears.LANDS.has(name):
 					asked[Ears.LANDS[name]] = true
 			if a.sound and a.sound != "none":
@@ -915,38 +916,13 @@ func _sella(p: Player, t: Player, role: String) -> void:
 	_expect("sella_full", p, 1420)
 	aims[p.id] = YARD + Vector3(0, 0, -5)
 	await _ticks(5)
-	_start("mushroom")
+	_start("the sling")
 	await _hold(p, Command.ABILITY_1, 3)
-	await _ticks(70)
-	_expect("sella_mushroom_cast", p, 60)
-	_expect("sella_mushroom_grow", p, 420, 1, 200)
-	_expect("sella_mushroom_up", p, 920, 1, 200)
-	var caps := _stands(p, Kit.ONE)
-	check(caps.size() == 1, "it stands")
-	if caps:
-		_start("somebody is thrown off it, it is shot, and breaks")
-		_put(t, "", caps[0].pos, YARD + Vector3(0, 1, 30))
-		await _ticks(30)
-		_expect("sella_bounce", t)
-		_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
-		Session.server.hurt_thing(caps[0], 30, t)
-		await _ticks(10)
-		_expect("sella_mushroom_hit", p)
-		Session.server.hurt_thing(caps[0], 1000, t)
-		await _ticks(10)
-		_expect("sella_mushroom_break", p)
-	await _set_up("sella", role)
-	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
-	aims[p.id] = YARD + Vector3(0, 0, -5)
-	await _ticks(5)
-	await _hold(p, Command.ABILITY_1, 3)
-	await _ticks(60)
-	_start("a mushroom withers")
-	for x: RefCounted in _stands(p, Kit.ONE):
-		x.gone = int(NetworkTime.tick) + 5
-	await _ticks(20)
-	_expect("sella_mushroom_wither", p)
-	_never("sella_mushroom_break")
+	await _ticks(130)
+	_expect("sella_sling", p, 60)
+	_expect("sella_sling_throw", p, 740, 1, 200)
+	_expect("sella_sling_burst", p, 1000, 1, 500)
+	check(_count("sella_pod_stick") == 3, "its three pieces take hold (%d)" % _count("sella_pod_stick"))
 	await _set_up("sella", role)
 	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
 	aims[p.id] = YARD + Vector3(0, 0, -7)
@@ -1560,10 +1536,257 @@ func _mender_fetch(p: Player, t: Player, role: String) -> void:
 		check(not _loops("mender_run"), "and silent once he is home")
 
 
+## Bali: the thrust and what stops it, the leap, the vault, the spear and both ways back, empty hands, the fall.
+func _bali(p: Player, t: Player, role: String) -> void:
+	aims[p.id] = t.center()
+	await _ticks(5)
+	_start("three thrusts into somebody, one in 0.6 s")
+	await _hold(p, Command.FIRE, 80)
+	await _ticks(40)
+	_expect("bali_thrust", p, 20, 3)
+	_expect("bali_thrust_hit", p, 135, 3)
+	for what: String in ["ines_recall", "swing_hit", "bali_thrust_wall", "bali_thrust_built", "bali_fist"]:
+		_never(what)
+	await _bali_alone(p, t)
+	_start("a thrust into the ground, and one into the air")
+	aims[p.id] = YARD + Vector3(0, 0, -1)
+	await _ticks(3)
+	await _hold(p, Command.FIRE)
+	await _ticks(20)
+	aims[p.id] = FAR + Vector3(0, 8, 0)
+	await _ticks(25)
+	await _hold(p, Command.FIRE)
+	await _ticks(40)
+	_expect("bali_thrust", p, 70, 2)
+	_expect("bali_thrust_wall", p, 190)
+	_never("bali_thrust_hit")
+	await _set_up("bali", role)
+	_put(t, "sunday", YARD + Vector3(0, 0, -2.6), YARD + Vector3(0, 1, 30))
+	aims[p.id] = t.center()
+	aims[t.id] = YARD + Vector3(0, 0, -2.0)
+	await _ticks(3)
+	await _hold(t, Command.ABILITY_2, 3)
+	await _ticks(70)
+	_start("into something built")
+	await _hold(p, Command.FIRE)
+	await _ticks(30)
+	_expect("bali_thrust_built", p, 135)
+	_never("bali_thrust_hit")
+	# the leap
+	await _set_up("bali", role)
+	_put(t, "", YARD + Vector3(0, 0, -6), YARD + Vector3(0, 1, 30))
+	aims[p.id] = t.center() + Vector3(0, 0.4, 0)
+	await _ticks(10)
+	_start("the leap, into somebody")
+	await _hold(p, Command.ALT)
+	await _ticks(75)
+	_expect("bali_sink", p, 20)
+	_expect("bali_leap", p, 205)
+	_expect("bali_leap_hit", p, 450, 1, 200)
+	for what: String in ["bali_leap_land", "land_linen", "jump", "bali_coat", "bali_thrust_built"]:
+		_never(what)
+	await _set_up("bali", role)
+	await _bali_alone(p, t)
+	aims[p.id] = FAR + Vector3(0, 1.64, 0)
+	await _ticks(10)
+	_start("the leap, past everybody")
+	await _hold(p, Command.ALT)
+	await _ticks(90)
+	_expect("bali_leap", p, 205)
+	_expect("bali_leap_land", p, 780, 1, 300)
+	for what: String in ["bali_leap_hit", "land_linen", "jump", "bali_coat"]:
+		_never(what)
+	await _bali_vault(p, t, role)
+	await _bali_spear(p, t, role)
+	await _bali_ends(p, t, role)
+
+
+func _bali_alone(p: Player, t: Player) -> void:
+	p.kit.reset()
+	p.kit.charge = p.hero.charge
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	await _ticks(10)
+
+
+func _bali_vault(p: Player, t: Player, role: String) -> void:
+	for met: bool in [true, false]:
+		await _set_up("bali", role)
+		if met:
+			_put(t, "", YARD + Vector3(0, 0, -8), YARD + Vector3(0, 1, 30))
+		else:
+			await _bali_alone(p, t)
+		aims[p.id] = YARD + Vector3(0, 0.3, -8 if met else -14)
+		await _ticks(10)
+		_start("the vault, down on %s" % ("somebody" if met else "the ground"))
+		await _hold(p, Command.ABILITY_1)
+		await _ticks(150)
+		print("       ", heard.filter(func(h: Dictionary) -> bool: return h.sound.contains("bali")).map(func(h: Dictionary) -> String: return "%s@%d" % [h.sound, h.at]))
+		_expect("bali_plant", p, 20)
+		_expect("bali_rise", p, 270)
+		check(_count("bali_dive") + _count("bali_dive_short") == 1, "one dive (%d long, %d short)" % [_count("bali_dive"), _count("bali_dive_short")])
+		_expect("bali_dive_hit" if met else "bali_dive_ground", p, 1450 if met else 1650, 1, 250)
+		_never("bali_dive_ground" if met else "bali_dive_hit")
+		if met: # then nothing holds him there
+			_never("bali_pull_free")
+		else:
+			check(_count("bali_dive") == 1, "from so far off it is the long one")
+			_expect("bali_pull_free", p, 1950, 1, 300)
+		for what: String in ["land_linen", "jump", "bali_coat", "bali_leap_land", "bali_thrust"]:
+			_never(what)
+		check(not heard.any(func(h: Dictionary) -> bool: return h.sound.begins_with("step_linen") and h.at < 1500), "no feet in the air")
+
+
+func _bali_spear(p: Player, t: Player, role: String) -> void:
+	await _set_up("bali", role)
+	_put(t, "", YARD + Vector3(0, 0, -8), YARD + Vector3(0, 1, 30))
+	aims[p.id] = t.center()
+	await _ticks(10)
+	_start("thrown into somebody, three blows with bare hands, torn back after 6 s")
+	keys[p.id] |= Command.ULTIMATE
+	await _ticks(2)
+	keys[p.id] &= ~Command.ULTIMATE
+	var rushed := false
+	for i in 50:
+		await _ticks(1)
+		rushed = rushed or _loops("bali_spear_rush")
+	check(rushed, "it is heard in the air")
+	check(not _loops("bali_spear_rush") and _loops("bali_cord_hold"), "then it stands, and the cord is tight")
+	_expect("bali_throw_wind", p, 20)
+	_expect("bali_throw", p, 470)
+	_expect("bali_spear_in", p, 640, 1, 200)
+	_never("bali_spear_wall")
+	var foe: Player = foes[2] if p.crew == me.crew else mates[2]
+	_put(foe, "", p.global_position + Vector3(0, 0, -1.6), YARD + Vector3(0, 1, 30))
+	aims[p.id] = foe.center()
+	await _ticks(10)
+	_start("right, left, kick")
+	await _hold(p, Command.FIRE, 44)
+	await _ticks(30)
+	_expect("bali_fist", p, 20, 2)
+	_expect("bali_kick", p, 690)
+	_expect("bali_fist_hit", p, 120, 2)
+	_expect("bali_kick_hit", p, 790)
+	for what: String in ["bali_thrust", "bali_thrust_hit", "swing_hit", "ines_recall"]:
+		_never(what)
+	await _bali_alone_foe(foe)
+	aims[p.id] = YARD + Vector3(0, 0, -1)
+	await _ticks(10)
+	_start("a fist into the ground, and the time runs out")
+	await _hold(p, Command.FIRE)
+	await _ticks(330)
+	_expect("bali_fist_wall", p, 120)
+	_expect("bali_cord", p)
+	_expect("bali_home", p)
+	_never("bali_spear_out")
+	_never("bali_grip")
+	var torn: Array = heard.filter(func(h: Dictionary) -> bool: return h.sound == "bali_cord")
+	var home: Array = heard.filter(func(h: Dictionary) -> bool: return h.sound == "bali_home")
+	check(torn and home and absf(home[0].at - torn[0].at - 350) < 130, "in his hand 0.35 s after it is torn loose")
+	check(not _loops("bali_cord_hold") and not _loops("bali_spear_rush"), "and the cord is silent")
+	# into the ground, and by hand
+	await _set_up("bali", role)
+	_put(t, "", YARD + Vector3(0, 0, -7.5), YARD + Vector3(0, 1, 30))
+	aims[p.id] = YARD + Vector3(0, 0, -4.5)
+	await _ticks(10)
+	_start("thrown into the ground, a flying kick, pulled out by hand")
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(45)
+	_expect("bali_spear_wall", p, 560, 1, 200)
+	_never("bali_spear_in")
+	aims[p.id] = t.center() + Vector3(0, 0.4, 0)
+	await _ticks(5)
+	await _hold(p, Command.ALT)
+	await _ticks(60)
+	_expect("bali_flying_kick", p)
+	_expect("bali_flying_kick_hit", p)
+	_never("bali_leap")
+	_never("bali_leap_hit")
+	await _bali_alone_foe(t)
+	p.place(YARD + Vector3(0, 0.03, -3.4), 0.0)
+	aims[p.id] = YARD + Vector3(0, 0.2, -4.5)
+	await _ticks(20)
+	_start("pulled out by hand")
+	await _hold(p, Command.ULTIMATE, 3)
+	await _ticks(50)
+	_expect("bali_grip", p, 20)
+	_expect("bali_spear_out", p, 290)
+	_never("bali_home")
+	_never("bali_cord")
+	if role != "enemy":
+		return
+	await _set_up("bali", role)
+	await _bali_alone(p, t)
+	_put(me, "", YARD + Vector3(1.2, 0, -10), YARD)
+	aims[p.id] = YARD + Vector3(0, 1.7, -14)
+	await _ticks(10)
+	_start("thrown past your head")
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(70)
+	_expect("bali_spear_fly", p, 600, 1, 200)
+	await _set_up("bali", role)
+	await _bali_alone(p, t)
+	_put(me, "", YARD + Vector3(0, 0, -8), YARD)
+	aims[p.id] = me.center()
+	await _ticks(10)
+	_start("thrown into you")
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(60)
+	_expect("bali_spear_in", me, 640, 1, 200) # at your own ear
+	check(_loops("bali_cord_hold"), "you hear the cord you hang on")
+
+
+func _bali_alone_foe(q: Player) -> void:
+	_put(q, "", FAR + Vector3(20, 0, 8), YARD + Vector3(0, 1, 30))
+	await _ticks(3)
+
+
+## Jumping, broken off, and killed in the middle of it: nothing goes on.
+func _bali_ends(p: Player, t: Player, role: String) -> void:
+	await _set_up("bali", role)
+	await _bali_alone(p, t)
+	_start("a jump")
+	await _hold(p, Command.JUMP)
+	await _ticks(55)
+	if role != "mate":
+		_expect("bali_coat", p)
+		_expect("land_linen", p)
+	var his := ["bali_throw_wind", "bali_throw", "bali_rise", "bali_plant", "bali_dive", "bali_dive_short", "bali_leap", "bali_sink", "bali_cord", "bali_grip"]
+	for how: Array in [["throw", Command.ULTIMATE, 14], ["the vault", Command.ABILITY_1, 30], ["the dive", Command.ABILITY_1, 78], ["the leap", Command.ALT, 20], ["the spear in the ground", Command.ULTIMATE, 60]]:
+		await _set_up("bali", role)
+		await _bali_alone(p, t)
+		aims[p.id] = YARD + Vector3(0, 0.3, -8)
+		p.kit.charge = p.hero.charge
+		await _ticks(10)
+		_start("killed in %s" % how[0])
+		await _hold(p, how[1])
+		await _ticks(how[2])
+		Session.server.damage(p, 10000)
+		await _ticks(12) # what is cut fades for 0.13 s
+		var on: Array = _playing(his)
+		check(not p.alive and on.is_empty() and not _loops("bali_cord_hold") and not _loops("bali_spear_rush"), "nothing of his goes on: %s" % [on])
+		heard = heard.filter(func(h: Dictionary) -> bool: return h.sound == "fall_bali")
+		await _ticks(70)
+		_expect("fall_bali", p)
+		var after := heard.filter(func(h: Dictionary) -> bool: return h.sound.begins_with("bali_"))
+		check(after.is_empty(), "and nothing comes after it: %s" % [after.map(func(h: Dictionary) -> String: return h.sound)])
+	await _set_up("bali", role)
+	await _bali_alone(p, t)
+	p.kit.charge = p.hero.charge
+	await _ticks(10)
+	_start("staggered in the throw")
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(12)
+	p.kit.affect(Kit.SILENCE, 30)
+	await _ticks(60)
+	_expect("bali_throw_wind", p, 20)
+	_never("bali_throw")
+	check(_playing(his).is_empty() and not _loops("bali_spear_rush"), "broken off, and silent")
+
+
 ## Feet, near misses, small blows, the heart, the ready ultimate, the plain gun.
 func _others() -> void:
 	print("== everybody")
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender"]:
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender", "bali"]:
 		var who: Array = await _set_up(hero, "enemy")
 		_start("steps, %s" % (hero if hero else "plain"))
 		walks[who[0].id] = Vector3(-1, 0, 0)
@@ -1574,7 +1797,7 @@ func _others() -> void:
 		print("      ", heard.map(func(h: Dictionary) -> String: return "%s@%d/%d" % [h.sound, h.at, h.who]))
 		var feet := Sound.feet(hero, "stone").trim_suffix("stone")
 		check(heard.any(func(h: Dictionary) -> bool: return h.sound.begins_with(feet) and h.who == who[0].slot), "their steps: %s" % feet)
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender"]: # every floor and landing there is
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender", "bali"]: # every floor and landing there is
 		for what: String in ["stone", "wood", "water", "land"]:
 			main.ui.sound.play(Sound.feet(hero, what))
 	var w: Array = await _set_up("", "enemy")

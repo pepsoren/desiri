@@ -244,6 +244,11 @@ static func portrait(on: CanvasItem, hero: Dictionary, box: Rect2, zoom: float, 
 	if hero.get("art", "") == "":
 		on.draw_colored_polygon(arch(box), Color("0a1a1e"))
 		return
+	if hero.get("door", "") != "" and box.size.y > box.size.x: # a picture made for the arch, 0.742 as wide as high
+		var size := Vector2(0.742, 1.0) * maxf(box.size.y, box.size.x / 0.742)
+		var x := clampf(box.size.x * 0.5 - size.x * 0.46, box.size.x - size.x, 0.0)
+		through(on, arch(box), hero.door, Rect2(box.position + Vector2(x, 0), size), tint)
+		return
 	through(on, arch(box), hero.art, crop(hero.focus, box, zoom, cx, cy), tint)
 
 

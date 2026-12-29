@@ -35,10 +35,10 @@ def main():
     print(f"  the two Sellas: {minutes:.1f} minutes alive, {m['kills']} kills, {m['deaths']} deaths, {m['damage'] / minutes:.0f} damage a minute")
     print(f"  pods thrown {u.get('sella_pod', 0)} ({m['direct']} straight on somebody), {m['standing'] / max(1.0, m['seconds']):.1f} standing per Sella, "
           f"{m['triggered']} went off by themselves, {m['popped']} people caught by a popping")
-    print(f"  harvest {u.get('harvest', 0)}, mushroom {u.get('mushroom', 0)} (threw its crew {m['bounced_friend']} times, the others {m['bounced_foe']}), "
+    print(f"  harvest {u.get('harvest', 0)}, sling {u.get('sella_sling', 0)} ({m['slung']} people caught by its burst), "
           f"seed head {u.get('seed', 0)} (rain struck {m['rain_hit']}, torn {m['torn']})")
-    ok = r["rounds"] >= 1 and u.get("sella_pod", 0) > 50 and min(u.get(k, 0) for k in ["harvest", "mushroom", "seed", "sella_trigger"]) > 0 and m["popped"] > 0 and r.get("errors", 0) == 0 and not errors
-    print("  ok    a full round or more; she plants, throws, harvests, grows mushrooms and opens the seed head" if ok else "  FAIL  no full round, or she does not use all of it")
+    ok = r["rounds"] >= 1 and u.get("sella_pod", 0) > 50 and min(u.get(k, 0) for k in ["harvest", "sella_sling", "seed", "sella_trigger"]) > 0 and m["popped"] > 0 and r.get("errors", 0) == 0 and not errors
+    print("  ok    a full round or more; she plants, throws, harvests, slings and opens the seed head" if ok else "  FAIL  no full round, or she does not use all of it")
     sys.exit(not ok)
 
 

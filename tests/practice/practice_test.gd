@@ -15,7 +15,7 @@ const Yard := preload("res://map/yard/yard.gd")
 const Practice := preload("res://main/practice.gd")
 const Phase := Ability.Phase
 
-const KITS := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella", "mender"]
+const KITS := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella", "mender", "bali"]
 
 const PARTS := ["enter", "kits", "dummies", "friends", "switches", "heart", "climb", "out", "leave"]
 
@@ -238,7 +238,7 @@ func _kits() -> void:
 				d.kit.reset()
 				Session.server.respawn(d)
 			# the attack from arm's length, the rest from a throw away
-			var close := slot == Kit.WEAPON and key in ["sunday", "koshen", "reva"]
+			var close := slot == Kit.WEAPON and key in ["sunday", "koshen", "reva", "bali"]
 			stand(Yard.PIT + Vector3(-2.6 if close else -5.8, 0, -0.8), -PI / 2)
 			game.practice.fill_ultimate()
 			aim = Yard.PIT + Vector3(-0.8, 1.0, -0.8)
@@ -268,6 +268,8 @@ func _kits() -> void:
 				began = press(slot, 90, 60) or game.practice.dealt.total > 0.0
 			else:
 				began = press(slot, 6, 240)
+			if key == "bali" and slot == Kit.ONE: # no vault without his spear: it comes home first
+				run(180)
 			dealt += game.practice.dealt.total
 			var what: String = a.get_script().resource_path.get_file().get_basename()
 			names.append("%s %d%s" % [what, game.practice.dealt.total, "".join(did.keys().map(func(k: String) -> String: return " " + k))])

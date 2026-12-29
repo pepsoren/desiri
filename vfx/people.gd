@@ -12,7 +12,7 @@ const Anka := preload("res://abilities/anka_state.gd")
 const Quill := preload("res://abilities/mender_quill.gd")
 const HEAVY := ["anka"] # their steps and landings are felt
 
-const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA, "korda": Ink.KORDA, "anka": Ink.ANKA, "mender": Ink.MENDER}
+const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA, "korda": Ink.KORDA, "anka": Ink.ANKA, "mender": Ink.MENDER, "bali": Ink.BALI}
 const BLOW := 0.13 # seconds the torn patches of a blow stay on them
 
 var view: Node3D # abilities/things_view.gd
@@ -235,7 +235,8 @@ func _feet(p: Player, was: Dictionary, at: Vector3, dt: float) -> void:
 	if up < 0.8 and _on_floor(at):
 		was.air = false
 		was.foot = at
-		if not in_water(Vector3(at.x, minf(at.y, 0.0) if at.y < 0.6 else at.y, at.z)):
+		var dived: bool = p.hero.key == "bali" and was.fall < -14.0 # what his dive does to the ground is in vfx/book_bali.gd
+		if not dived and not in_water(Vector3(at.x, minf(at.y, 0.0) if at.y < 0.6 else at.y, at.z)):
 			Vfx.play("land", at, {"size": clampf((-was.fall - 3.0) / 9.0 + (0.35 if p.hero.key in HEAVY else 0.0), 0.1, 1.0), "own": p.is_local})
 
 

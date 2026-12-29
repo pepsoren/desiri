@@ -202,12 +202,6 @@ func touch(_thing: RefCounted, _p: Node, _c: RefCounted, _last: int) -> void:
 	pass
 
 
-## Player `p` has moved on their own feet: true if a Thing of this threw them up now. Part of step(), so the
-## same rules as touch() apply.
-func bounces(_thing: RefCounted, _p: Node, _c: RefCounted) -> bool:
-	return false
-
-
 ## Player `p` has just walked from `from` onto where it now stands: the place a Thing of this takes them
 ## to, below ground, or Vector3.INF. Runs as part of step(), so the same rules as touch() apply.
 func takes(_thing: RefCounted, _p: Node, _c: RefCounted, _from: Vector3, _was_grounded: bool) -> Vector3:
@@ -499,6 +493,11 @@ func shelters(_thing: RefCounted, _p: Node, _tick: int) -> float:
 
 ## The share of any damage to `p` that is added because of its Thing. Of several the biggest counts.
 func opens(_thing: RefCounted, _p: Node, _tick: int) -> float:
+	return 0.0
+
+
+## The same, but only of the damage `by` does to them.
+func opens_for(_thing: RefCounted, _p: Node, _by: Node, _tick: int) -> float:
 	return 0.0
 
 

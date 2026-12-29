@@ -457,7 +457,7 @@ func _mending() -> void:
 ## Every hero's weapon counts as a weapon, and attack speed quickens every one of them without touching the
 ## first blow.
 func _weapons() -> void:
-	var many := {"sunday": 4, "ines": 4, "koshen": 4, "merjensy": 20, "morra": 4, "moda": 16, "reva": 6, "azza": 4, "sella": 4, "korda": 20, "anka": 4, "mender": 4}
+	var many := {"sunday": 4, "ines": 4, "koshen": 4, "merjensy": 20, "morra": 4, "moda": 16, "reva": 6, "azza": 4, "sella": 4, "korda": 20, "anka": 4, "mender": 4, "bali": 4}
 	for key: String in HEROES:
 		var away: float = 12.0 if key == "reva" else 2.5
 		var plain := swings(key, {}, away, 420)
@@ -1028,10 +1028,11 @@ func _some(key: String) -> Dictionary:
 			"moda": {"quick_shell": 4, "quick_wall": 4, "long_wall": 2, "cold_barrels": 1, "quick_vent": 1},
 			"reva": {"quick_dash": 4, "clean_catch": 3, "quick_rush": 3, "long_rush": 1, "fast_blade": 1},
 			"azza": {"quick_frost": 4, "quick_drain": 4, "long_frost": 2, "wide_frost": 1, "far_fire": 1},
-			"sella": {"quick_harvest": 4, "quick_cap": 4, "quick_fill": 2, "long_float": 1, "far_lob": 1},
+			"sella": {"quick_harvest": 4, "quick_sling": 4, "quick_fill": 2, "long_float": 1, "far_lob": 1},
 			"korda": {"quick_spool": 4, "quick_flip": 3, "quick_playback": 3, "spare_tape": 1, "long_play": 1},
 			"anka": {"quick_lift": 4, "deep_iron": 2, "steady_walk": 3, "quick_charge": 2, "long_hold": 1},
-			"mender": {"quick_gob": 4, "deep_quill": 3, "thick_sap": 3, "quick_leap": 1, "strong_legs": 1}}[key]
+			"mender": {"quick_gob": 4, "deep_quill": 3, "thick_sap": 3, "quick_leap": 1, "strong_legs": 1},
+			"bali": {"quick_hands": 4, "long_dive": 3, "swift_feet": 3, "long_arm": 1, "quick_feet": 1}}[key]
 
 
 # ---- the shop's rules

@@ -14,6 +14,7 @@ const Worn := preload("res://ui/worn.gd")
 const Settings := preload("res://ui/settings.gd")
 const Crosshair := preload("res://ui/crosshair.gd")
 const DamageNumbers := preload("res://ui/damage_numbers.gd")
+const Mending := preload("res://ui/mending.gd")
 const Heads := preload("res://ui/heads.gd")
 const Feel := preload("res://ui/feel.gd")
 
@@ -27,7 +28,7 @@ void fragment() {
 	COLOR = vec4(mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), vec3(0.031, 0.086, 0.102), 0.62), 1.0);
 }"
 
-const SEEN := Color("4dff86") # Merjensy's green: the edge of the screen while a lamp shows you
+const SEEN := Color("f0fff2") # lamplight, all but white: the edge of the screen while an enemy lamp shows you (green is healing's)
 const EAR := Color("c4a8f0") # Koshen's violet
 const EARTH := Color("171019")
 
@@ -42,6 +43,7 @@ var hush := 0.0 ## Seconds the goal and the cart's mark stay out of the way of t
 var mark_top := 320.0 ## The cart's mark stays below this, near the middle.
 var settings: Settings = Settings.new() ## ui.gd gives the player's own.
 var numbers := DamageNumbers.new()
+var mending := Mending.new() ## Being healed.
 var heads := Heads.new() ## Names and health over people.
 
 var _feed: Array = [] # [killer id or 0, victim id, names and sides, age]
@@ -88,9 +90,12 @@ func _ready() -> void:
 	add_child(_grey)
 	heads.show_behind_parent = true
 	add_child(heads)
+	add_child(mending)
 	add_child(numbers)
 	Session.told.connect(func(what: String, data: Array) -> void:
-		if what == "down":
+		if what == "healed":
+			_healed(data[0], data[1], data[2])
+		elif what == "down":
 			_pains = []
 			for i in range(1, data.size() - 1, 2):
 				var p: Player = Session.players.get(data[i])
@@ -115,10 +120,23 @@ func clear() -> void:
 	mark_top = 320.0
 	_kick = 0.0
 	numbers.clear()
+	mending.clear()
 	heads.clear()
 
 
 # ---- told by ui.gd
+
+## `healer` gave `friend` this much in the last moment: one of the two is you.
+func _healed(healer: int, friend: int, amount: int) -> void:
+	var me: Player = Session.local
+	var other: Player = Session.players.get(friend if me and healer == me.id else healer)
+	if not me or not other:
+		return
+	if friend == me.id:
+		mending.add(healer, Heroes.hero(Heroes.shown(other, game.picks.hero_of(healer))), amount)
+	elif amount > 0 and settings.damage_numbers:
+		numbers.add(other, amount, true)
+
 
 ## A hero speaks, for those who read it.
 func say(p: Player, foe: bool, text: String) -> void:
@@ -234,6 +252,9 @@ func _process(dt: float) -> void:
 	_spread = lerpf(_spread, _spread_of(me), minf(1.0, dt * 18.0)) if me else 0.0
 	numbers.camera = camera if is_instance_valid(camera) else null
 	numbers.visible = not quiet and not _board_up()
+	mending.visible = numbers.visible and me != null and me.alive
+	mending.numbers = settings.damage_numbers
+	mending.big = settings.hud_size
 	heads.camera = numbers.camera
 	heads.game = game
 	heads.visible = numbers.visible and settings.health_bars and me != null and me.alive

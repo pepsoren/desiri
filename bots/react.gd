@@ -13,6 +13,7 @@ const Bore := preload("res://abilities/ines_bore.gd")
 const Toll := preload("res://abilities/toll.gd")
 const Charge := preload("res://abilities/anka_charge.gd")
 const Restart := preload("res://abilities/anka_restart.gd")
+const Throw := preload("res://abilities/bali_throw.gd")
 const Aim := preload("res://abilities/aim.gd")
 const Phase := preload("res://abilities/ability.gd").Phase
 
@@ -61,7 +62,7 @@ static func _called(tick: int) -> Array:
 			for slot: int in [Kit.ONE, Kit.ULTIMATE]:
 				if q.kit.phase[slot] == Phase.WINDUP or q.kit.phase[slot] == Phase.ACTIVE and (q.hero.abilities[slot] is Bore or q.hero.abilities[slot] is Charge):
 					var a: RefCounted = q.hero.abilities[slot]
-					if a is Recall or a is Bore or a is Toll or a is Charge:
+					if a is Recall or a is Bore or a is Toll or a is Charge or a is Throw and q.kit.phase[slot] == Phase.WINDUP:
 						_calls.append([q, slot, a])
 	return _calls
 
@@ -134,6 +135,10 @@ static func _warned(p: Player, c: Command, brain: RefCounted, move: Vector3) -> 
 			continue
 		if call[2] is Charge:
 			if q.global_position.distance_to(p.global_position) < Charge.METRES + 1.0:
+				move = _off_the_line(p, brain, q, move)
+			continue
+		if call[2] is Throw:
+			if q.global_position.distance_to(p.global_position) < Throw.State.THROW_REACH:
 				move = _off_the_line(p, brain, q, move)
 			continue
 		if call[2] is Bore:

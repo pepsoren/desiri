@@ -1,7 +1,6 @@
 extends "res://tests/abilities/rules_test.gd"
 ## Sella's rules on the real map, one server and no network, ticked by hand. Numbers and sentences are from
-## kits/SELLA.md. The network is tests/net/sella.py, what bots do with her is sella_bots_test and every
-## bounce over a whole map is sella_map_test.
+## kits/SELLA.md. The network is tests/net/sella.py, what bots do with her is sella_bots_test.
 ##   tests/abilities/sella.sh                  everything
 ##   tests/abilities/sella.sh throw            one part
 ##   tests/abilities/sella.sh sleeves          her own view: the ends of her sleeves
@@ -9,7 +8,7 @@ extends "res://tests/abilities/rules_test.gd"
 
 const Pod := preload("res://abilities/sella_pod.gd")
 const Harvest := preload("res://abilities/sella_harvest.gd")
-const Mushroom := preload("res://abilities/sella_mushroom.gd")
+const Sling := preload("res://abilities/sella_sling.gd")
 const Seed := preload("res://abilities/sella_seed.gd")
 const Bot := preload("res://heroes/sella_bot.gd")
 const Cards := preload("res://abilities/cards.gd")
@@ -22,6 +21,7 @@ const Items := preload("res://abilities/items.gd")
 # compiled here because a headless game never loads them
 const LookScript := preload("res://heroes/sella_look.gd")
 const BodyScript := preload("res://heroes/sella_body.gd")
+const CordScript := preload("res://heroes/sella_cord.gd")
 const ViewScript := preload("res://abilities/sella_view.gd")
 const WorldScript := preload("res://abilities/sella_world.gd")
 const BookScript := preload("res://vfx/book_sella.gd")
@@ -41,7 +41,7 @@ var walls: Array[Node] = []
 
 
 func _ready() -> void:
-	parts = ["numbers", "throw", "bag", "hit", "stick", "grown", "ripe", "harvest", "stopped", "shot", "cart", "kept", "mushroom", "bounce", "hop",
+	parts = ["numbers", "throw", "bag", "hit", "stick", "grown", "ripe", "harvest", "stopped", "shot", "cart", "kept", "sling", "sling_ends",
 			"seed", "rain", "tear", "others", "death", "cards", "sleeves"]
 	if "--map=hill" in OS.get_cmdline_user_args():
 		where = "hill"
@@ -181,18 +181,15 @@ func throw_at(p: Player, point: Vector3) -> Dictionary:
 	return ends[0] if ends else {}
 
 
-## Grows a mushroom at `spot` and waits until it stands. Returns it, null if there is none.
-func grow(p: Player, spot: Vector3) -> Things.Thing:
-	aim(p, spot)
+## Slings the big one so that it comes down at `point` and waits for it to end. Returns what was said of the end.
+func sling_at(p: Player, point: Vector3) -> Dictionary:
+	aim(p, Bot._aim_at(p.eye(), point, Sling.speed_of(p.kit)))
 	run(2)
-	keys[p.id] |= Command.ABILITY_1
-	run(3)
-	keys[p.id] &= ~Command.ABILITY_1
-	run(2)
-	var t: Things.Thing = Session.things.of(p.slot, Kit.ONE, tick)
-	while t and tick < t.lands:
-		run(1)
-	return t
+	acted.clear()
+	tap(p, Command.ABILITY_1)
+	until("sella_sling_end", 200, p)
+	var ends := said("sella_sling_end", p)
+	return ends[0] if ends else {}
 
 
 ## Opens the seed head and runs to the end of the wind-up.
@@ -201,17 +198,6 @@ func open(p: Player) -> void:
 	tap(p, Command.ULTIMATE)
 	while p.kit.phase[Kit.ULTIMATE] == Phase.WINDUP:
 		run(1)
-
-
-## Drops `q` onto `t` from a little above and returns how high their feet get over its floor in the next
-## second and a half.
-func thrown_off(q: Player, t: Things.Thing) -> float:
-	q.place(t.pos + Vector3(0, 1.0, 0), 0)
-	var top := 0.0
-	for i in 90:
-		run(1)
-		top = maxf(top, q.global_position.y - t.pos.y)
-	return top
 
 
 func flat(a: Vector3, b: Vector3) -> float:
@@ -236,9 +222,8 @@ func _numbers() -> void:
 			"ripe pops within 1.6 m after 0.45 s; lives 14 s; 4 stand; 40% of the others, 170 at most")
 	check(h.abilities[Kit.ALT].wait == 480, "harvest: 8 s wait")
 	var q: Ability = h.abilities[Kit.ONE]
-	check(Mushroom.REACH == 14.0 and q.windup == 21 and Mushroom.GROW == 30 and Mushroom.HALF == 0.8 and Mushroom.THROW == 14.0 and Mushroom.REST == 36
-			and Mushroom.HEALTH == 120 and Mushroom.STAND == 720 and q.wait == 840,
-			"mushroom: 14 m, 0.35 s wind-up, 0.5 s to grow, 1.6 m wide, throws at 14 m/s, 0.6 s rest, 120 health, 12 s, 14 s wait")
+	check(q.windup == 42 and q.recover == 15 and q.wait == 720 and Sling.SPEED == 26.0 and Sling.DIRECT == 50 and Sling.NEAR == 30 and Sling.WIDE == 2.6 and Sling.PIECES == 3,
+			"sling: 0.7 s wind-up, 12 s wait, 26 m/s; 50 to whom it hits, 30 within 2.6 m, three pods")
 	var u: Ability = h.abilities[Kit.ULTIMATE]
 	check(u.windup == 60 and Seed.RISE == 6.0 and Seed.FLOAT == 300 and Seed.STEER == 6.8 and Seed.EVERY == 15 and Seed.RAIN == 75 and Seed.RAIN_WIDE == 3.0
 			and Seed.AFTER_FIRST == 40 and u.cost == 9000,
@@ -258,7 +243,7 @@ func _numbers() -> void:
 	for n: int in Cards.READY_MADE["sunday"]:
 		others_sum += n
 	check(Cards.READY_MADE["sella"].size() == 8 and sum == others_sum, "a ready-made set that spends as many points as the others (%d)" % sum)
-	for icon: String in ["pod", "harvest", "mushroom", "seed"]:
+	for icon: String in ["pod", "harvest", "sling", "seed"]:
 		check(ResourceLoader.exists("res://ui/icons/sella-%s.png" % icon), "icon sella-%s" % icon)
 	for art: String in ["sella.webp", "icon-sella.webp"]:
 		check(ResourceLoader.exists("res://ui/art/" + art), "picture " + art)
@@ -709,8 +694,10 @@ func _kept() -> void:
 		fresh()
 		s = sella(0, case[0], case[1])
 		run(3)
-		var m := grow(s, case[0] + case[1] * 2.5)
-		check(m == null, "nor a mushroom in %s" % case[2])
+		s.from_room = false
+		end = sling_at(s, case[0] + case[1] * 2.5)
+		run(90)
+		check(end.get("pieces", -1) == 0 and pods(s).is_empty(), "nor does the big one break up in %s (%s)" % [case[2], end.get("met", "nothing")])
 	# nothing sticks to a closed door
 	fresh()
 	await get_tree().physics_frame
@@ -727,264 +714,139 @@ func _kept() -> void:
 	check(end.get("met", "") == "door" and pods(s).is_empty(), "a pod bursts on a closed door (%s)" % end.get("met", "nothing"))
 
 
-# ---- the mushroom
+# ---- the sling
 
-## Her pods spring off it.
-func _hop() -> void:
-	# over a wall
-	await wall(at(9.0), fwd, 6.0, 2.6)
-	var s := sella()
-	var e := foe(at(20.0))
-	run(3)
-	var m := grow(s, at(5.5))
-	check(m != null, "(a mushroom before a wall)")
-	if not m:
-		return
-	var end := throw_at(s, m.pos + Vector3(0, Mushroom.TALL, 0))
-	var hops := said("sella_hop", s)
-	check(hops.size() == 1 and near(hops[0].at.y - m.pos.y, Mushroom.TALL, 0.1), "a pod thrown on it springs off the cap")
-	check(end.met == "wall" and flat(at(0), end.at) > 11.0 and end.at.y < at(0).y + 0.2 and pods(s).size() == 1,
-			"over the 2.6 m wall behind it, and sticks to the floor %.1f m from her" % flat(at(0), end.at))
-	check(m.health == Mushroom.HEALTH and near(s.global_position.y, at(0).y, 0.1), "it costs the mushroom nothing")
-	# straight down on it: up and down again, but not for ever
-	fresh()
-	s = sella()
-	run(3)
-	m = grow(s, at(1.6))
-	acted.clear()
-	if m:
-		var high := 0.0
-		aim(s, m.pos + Vector3(0, Mushroom.TALL, 0))
-		s.kit.reset()
-		run(2)
-		tap(s, Command.FIRE)
-		for i in 400:
-			run(1)
-			for shot: Object in Session.server.flying:
-				high = maxf(high, Pod.Lob.at(shot.from, shot.direction, shot.speed, shot.gravity, shot.age).y - m.pos.y)
-			if said("sella_pod_end", s):
-				break
-		check(high > 4.5 and high < 5.8, "it goes %.1f m up" % high)
-		check(said("sella_hop", s).size() in range(1, Pod.HOPS + 1) and said("sella_pod_end", s).size() == 1, "and comes down in the end (%d hops)" % said("sella_hop", s).size())
-	# somebody hit after a hop
-	fresh()
-	s = sella()
-	run(3)
-	m = grow(s, at(5.0))
-	if m:
-		end = throw_at(s, m.pos + Vector3(0, Mushroom.TALL, 0))
-		var spot: Vector3 = end.at
-		e = foe(spot)
-		run(3)
-		end = throw_at(s, m.pos + Vector3(0, Mushroom.TALL, 0))
-		check(end.met == "player" and 200 - e.health == 55, "one that comes down on somebody hits them like any other (%s, %d)" % [end.get("met", "nothing"), 200 - e.health])
-	# theirs is a thing to shoot, not to spring off
-	fresh()
-	s = sella()
-	var other := sella(1, at(12.0), -fwd)
-	run(3)
-	m = grow(other, at(6.0))
-	if m:
-		throw_at(s, m.pos + Vector3(0, Mushroom.TALL * 0.6, 0))
-		check(said("sella_hop").is_empty() and m.health == Mushroom.HEALTH - 55, "one of the other crew's is hit instead (%d left)" % m.health)
-
-
-func _mushroom() -> void:
-	var s := sella()
-	run(3)
-	aim(s, at(10.0))
-	run(2)
-	keys[s.id] = Command.ABILITY_1
-	run(30)
-	check(Session.things.of(s.slot, Kit.ONE, tick) == null, "held, it is aimed and nothing grows")
-	keys[s.id] = 0
-	acted.clear()
-	var waited := until("mushroom", 40, s)
-	var t: Things.Thing = Session.things.of(s.slot, Kit.ONE, tick)
-	check(t != null and t.pos.distance_to(at(10.0)) < 0.3, "let go, it grows where she aimed")
-	if not t:
-		return
-	check(t.lands - said("mushroom")[0].tick in [50, 51, 52], "0.35 s wind-up and 0.5 s to grow (%d ticks, %d after letting go)" % [t.lands - said("mushroom")[0].tick, waited])
-	check(t.health == 120 and t.gone - t.lands == 720, "120 health, stands 12 s")
-	run(60)
-	check(s.kit.phase[Kit.ONE] == Phase.WAITING and near(s.kit.left[Kit.ONE], 840 - 60, 60), "14 s wait (%d ticks left)" % s.kit.left[Kit.ONE])
-	run(720)
-	check(not t.stands(tick), "gone after 12 s")
-	# only up to 14 m
-	fresh()
-	s = sella()
-	run(3)
-	var far := grow(s, at(18.0))
-	check(far == null or flat(far.pos, at(0)) <= 14.3, "never more than 14 m off (%s)" % [flat(far.pos, at(0)) if far else "none"])
-	# one at a time
-	fresh()
-	s = sella()
-	run(3)
-	var first := grow(s, at(8.0))
-	s.kit.left[Kit.ONE] = 0
-	s.kit.phase[Kit.ONE] = Phase.READY
-	var second := grow(s, at(5.0, 3.0))
-	check(first != null and second != null and not first.stands(tick + 15) and second.stands(tick), "one at a time: the old one goes")
-	# an enemy shoots it down
-	fresh()
-	s = sella()
-	var e := foe(at(20.0))
-	run(3)
-	t = grow(s, at(10.0))
-	aim(e, t.pos + Vector3(0, 0.4, 0))
-	keys[e.id] = Command.FIRE
-	var shots := 0
-	while t.health > 0 and shots < 600:
-		run(1)
-		shots += 1
-	check(t.health == 0, "it can be shot away")
-	# the cart drives over it
-	fresh()
-	await _by_the_cart()
-	s = sella(0, Vector3(game.rules.cart_pos) + Vector3(0, 0, 0), fwd)
-	var ahead := MapData.path_point(game.rules._path(0), game.rules.cart_s + 5.0)
-	s.place(ahead + Vector3(0, 0.02, 4.0), 0)
-	t = grow(s, ahead)
-	if t:
-		s.place(ahead + Vector3(0, 0.02, 8.0), 0)
-		var s0: float = game.rules.cart_s
-		for i in 80:
-			game.rules.debug_set_cart(0, (s0 + i * 0.15) / game.rules._length(0))
-			run(1, true)
-		check(not t.stands(tick), "the cart drives over it and it is gone")
-	else:
-		check(false, "a mushroom on the road ahead of the cart")
-	fresh()
-	await _by_the_cart()
-	var cart: Vector3 = game.rules.cart_pos
-	s = sella(0, cart + Vector3(0, 0, 6.0), Vector3(0, 0, -1))
-	run(2, true)
-	t = grow(s, cart + Vector3(0, 2.0, 0))
-	check(t == null or flat(t.pos, cart) > 1.5, "never on the cart")
-
-
-func _bounce() -> void:
+func _sling() -> void:
 	await _open_way()
 	var s := sella()
-	var e := foe(at(30.0))
+	var e := foe(at(10.0))
+	var beside := foe(at(10.0, 2.2))
+	var out := foe(at(10.0, -4.5))
+	var mate := foe(at(10.6, -1.0), 0, 0)
 	run(3)
-	var t := grow(s, at(10.0))
-	var top := thrown_off(e, t)
-	check(near(top, 5.2, 0.3), "an enemy who lands on it is thrown about 4.5 m up from its cap (%.2f over the floor)" % top)
-	check(e.health == 200, "and falls without harm")
-	check(said("bounce", e).size() >= 1, "(it is said)")
-	var mate := foe(at(30.0, 3.0), 0, 0)
-	run(3)
-	top = thrown_off(mate, t)
-	check(near(top, 5.2, 0.3), "so is her own crew (%.2f)" % top)
-	top = thrown_off(s, t)
-	check(near(top, 5.2, 0.3), "so is she (%.2f)" % top)
-	# Moda's and Koshen's weights do not matter
-	for hero: int in [MODA, KOSHEN]:
-		var q := foe(at(30.0, -3.0), hero)
-		run(3)
-		top = thrown_off(q, t)
-		check(near(top, 5.2, 0.3), "%s is thrown as high (%.2f)" % [q.hero.key, top])
-		Session._drop(q.id)
-	# walking on: keeps what they had forwards
-	var walker := foe(at(6.0))
-	run(3)
-	walker.place(at(6.0) + Vector3(0, 0.02, 0), yaw_of(fwd))
-	aim(walker, at(40.0, 0.0, 1.6))
-	keys[walker.id] = Command.FORWARD
-	var speed := 0.0
-	var up := false
-	for i in 80:
-		run(1)
-		if walker.global_position.y > 2.0 and not up:
-			up = true
-			speed = Vector2(walker.velocity.x, walker.velocity.z).length()
-	check(up and speed > walker.hero.speed * 0.85, "walking on to it throws them too, and they keep their way forwards (%.1f m/s)" % speed)
-	# steering in the air is ordinary
-	check(not walker.flung, "steering in the air as in any jump")
-	keys[walker.id] = 0
-	run(120)
-	# once every 0.6 s, on a new one so it is still standing at the end
-	s.kit.left[Kit.ONE] = 0
-	s.kit.phase[Kit.ONE] = Phase.READY
-	t = grow(s, at(10.0))
-	walker.place(t.pos + Vector3(0, 0.05, 0), 0)
-	run(1)
-	var first := walker.kit.bounce_rest
-	walker.place(t.pos + Vector3(0, 0.05, 0), 0)
-	walker.velocity = Vector3.ZERO
+	aim(s, Bot._aim_at(s.eye(), chest(e), Sling.SPEED))
 	run(2)
-	check(first > 30 and walker.velocity.y < 1.0, "nobody is thrown again within 0.6 s")
-	walker.place(at(30.0) + Vector3(0, 0.02, 0), 0)
+	acted.clear()
+	tap(s, Command.ABILITY_1)
+	var waited := until("sella_sling", 60, s)
+	check(waited in range(40, 44), "it flies 0.7 s after the key (%d ticks)" % waited)
+	tap(s, Command.FIRE)
+	until("sella_sling_end", 120, s)
+	var end: Dictionary = said("sella_sling_end", s)[0]
+	check(end.met == "player" and e.health == 150, "50 to whom it hits (%s, %d)" % [end.met, 200 - e.health])
+	check(beside.health == 170, "30 to another within 2.6 m (%d)" % (200 - beside.health))
+	check(out.health == 200 and mate.health == 200 and s.health == 180, "nothing 4.5 m off, nothing to her own crew or to her")
+	run(90)
+	check(pods(s).size() >= 3, "and three of her pods stand round the place (%d)" % pods(s).size())
+	check(near(s.kit.left[Kit.ONE], 720 - 90, 60), "12 s wait (%d ticks left)" % s.kit.left[Kit.ONE])
+	# on the floor: three, spread, each a pod like any other
+	fresh()
+	s = sella()
+	run(3)
+	end = sling_at(s, at(12.0))
+	check(end.met == "wall" and flat(end.at, at(12.0)) < 1.0, "it bursts where it comes down, %.1f m from where she aimed" % flat(end.at, at(12.0)))
+	run(90)
+	var three := pods(s)
+	var apart := INF
+	var far := 0.0
+	for t: Things.Thing in three:
+		far = maxf(far, flat(t.pos, end.at))
+		for o: Things.Thing in three:
+			if o != t:
+				apart = minf(apart, flat(o.pos, t.pos))
+	check(three.size() == 3 and apart > 2.0 and far < 4.0, "three pods, none nearer than %.1f m to another, all within %.1f m" % [apart, far])
+	run(Pod.GROW)
+	check(three.all(func(t: Things.Thing) -> bool: return Pod.grown(t, tick) >= 1.0), "they ripen in the usual 3 s")
+	e = foe(three[0].pos + Vector3(0.6, 0, 0))
+	run(60)
+	check(e.health < 200, "and go off beneath an enemy (%d)" % (200 - e.health))
+	# together with those that stand: never more than four
+	fresh()
+	s = sella()
+	run(3)
+	for i in 4:
+		put(s, at(5.0 + i * 1.5, -5.0))
+	sling_at(s, at(12.0))
+	run(90)
+	check(pods(s).size() == Pod.MOST, "no more than four stand (%d)" % pods(s).size())
+	# they go past people, and Harvest takes them
+	fresh()
+	s = sella()
+	run(3)
+	sling_at(s, at(12.0))
+	run(90)
+	acted.clear()
+	tap(s, Command.ALT)
 	run(40)
-	walker.place(t.pos + Vector3(0, 0.3, 0), 0)
-	var most := 0.0
-	for i in 20:
-		run(1)
-		most = maxf(most, walker.velocity.y)
-	check(most > 12.0, "after it they are")
-	# held, or going up past it, nobody is thrown
-	run(100)
-	walker.kit.bounce_rest = 0
-	walker.place(t.pos + Vector3(0, 0.05, 0), 0)
-	walker.kit.status[Kit.HELD] = 30
+	check(said("harvest").size() == 1 and pods(s).is_empty(), "Harvest pops them")
+	# her weapon and the sling wait for each other; the seed head keeps both away
+	fresh()
+	s = sella()
+	run(3)
+	acted.clear()
+	tap(s, Command.ABILITY_1)
 	run(5)
-	check(walker.global_position.y - t.pos.y < 1.2 and walker.velocity.y < 1.0, "not somebody held")
-	# not before it has grown
+	tap(s, Command.FIRE)
+	run(20)
+	check(said("sella_pod").is_empty(), "no throw while she whirls it")
+
+
+## What it ends at.
+func _sling_ends() -> void:
+	await wall(at(9.0), fwd, 6.0, 5.0)
+	var s := sella()
+	run(3)
+	var end := sling_at(s, at(9.0, 0.0, 1.8))
+	run(120)
+	check(end.met == "wall" and pods(s).size() == 3, "against a wall it bursts and its pieces find a hold (%d)" % pods(s).size())
+	check(pods(s).all(func(t: Things.Thing) -> bool: return flat(t.pos, at(0)) < 9.2), "all on her side of it")
+	# over a wall
+	fresh()
+	await _open_way()
+	s = sella()
+	var w := foe(at(12.0), MODA)
+	run(3)
+	wall_of(w, at(9.0), -fwd)
+	run(3)
+	end = sling_at(s, at(9.0, 0.0, 1.0))
+	run(120)
+	check(end.met == "screen" and w.health == w.hero.health, "Moda's wall takes it (%s)" % end.get("met", "nothing"))
+	check(pods(s).all(func(t: Things.Thing) -> bool: return flat(t.pos, at(0)) < 9.3), "and nothing of it gets through (%d stand)" % pods(s).size())
+	# the server's shots may start more while they are gone through
 	fresh()
 	s = sella()
+	var o := sella(1, at(16.0), -fwd)
 	run(3)
-	aim(s, at(10.0))
+	for p: Player in [s, o]:
+		aim(p, at(8.0))
 	run(2)
-	keys[s.id] = Command.ABILITY_1
-	run(3)
-	keys[s.id] = 0
-	run(25)
-	var early := foe(at(30.0))
-	run(1)
-	t = Session.things.of(s.slot, Kit.ONE, tick)
-	early.place(t.pos + Vector3(0, 0.1, 0), 0)
-	run(3)
-	check(early.velocity.y < 1.0, "not while it is still coming up")
-	# never through a ceiling
+	acted.clear()
+	tap(s, Command.ABILITY_1)
+	tap(o, Command.ABILITY_1)
+	run(200)
+	check(said("sella_sling_end").size() == 2 and pods(s).size() == 3 and pods(o).size() == 3, "two at once both break into three (%d, %d)" % [pods(s).size(), pods(o).size()])
+	# nowhere: straight up it comes down again
 	fresh()
 	s = sella()
 	run(3)
-	t = grow(s, at(10.0))
-	await wall(t.pos + Vector3(0, 2.4, 0), fwd, 5.0, 0.3, 5.0)
-	var under := foe(at(30.0))
-	run(3)
-	top = thrown_off(under, t)
-	check(top + under.hero.body_height <= 2.45 and top > 0.3, "under a ceiling 2.4 m up their head stays under it (%.2f + %.2f)" % [top, under.hero.body_height])
-	# and not through a closed door
+	aim(s, s.eye() + Vector3(0.05, 30, 0))
+	run(2)
+	acted.clear()
+	tap(s, Command.ABILITY_1)
+	run(400)
+	check(said("sella_sling_end").size() == 1 and Session.server.flying.is_empty(), "thrown at the sky it ends too")
+	check(s.health == 180, "and does not hurt her")
+	# cut off: nothing flies and nothing is thrown later either
 	fresh()
-	await get_tree().physics_frame
-	var doors := MapData.room_doors(0, 0)
-	var box: AABB = doors[0].box
-	var out: Vector3 = ((doors[0].out - box.get_center()) * Vector3(1, 0, 1)).normalized()
-	map.doors_open = false
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	var mid := Vector3(box.get_center().x, 0, box.get_center().z)
-	s = sella(1, mid + out * 8.0, -out)
+	s = sella()
 	run(3)
-	t = grow(s, mid + out * 3.0)
-	if t:
-		var runner := foe(mid + out * 6.0, 0, 1)
-		run(3)
-		runner.place(mid + out * 5.0 + Vector3(0, 0.02, 0), yaw_of(-out))
-		aim(runner, mid - out * 20.0 + Vector3(0, 1.6, 0))
-		keys[runner.id] = Command.FORWARD
-		var nearest := 99.0
-		for i in 150:
-			run(1)
-			nearest = minf(nearest, (runner.global_position - mid).dot(out))
-		check(nearest > 0.2 and (t.pos - mid).dot(out) > 0.5, "thrown at a closed door they stop at it (%.2f m before it)" % nearest)
-	else:
-		check(true, "no mushroom can be grown before the door at all")
+	acted.clear()
+	tap(s, Command.ABILITY_1)
+	run(20)
+	s.kit.affect(Kit.SILENCE, 40)
+	run(80)
+	check(said("sella_sling").is_empty(), "silenced in the middle of it, nothing flies")
 
-
-# ---- the seed head
 
 func _seed() -> void:
 	await _open_way()
@@ -1063,7 +925,7 @@ func _seed() -> void:
 	tap(s, Command.ALT)
 	tap(s, Command.ABILITY_1)
 	run(30)
-	check(said("sella_pod").size() == 0 and said("harvest").is_empty() and said("mushroom").is_empty(), "she neither throws, harvests nor plants while up")
+	check(said("sella_pod").size() == 0 and said("harvest").is_empty() and said("sella_sling").is_empty(), "she neither throws, harvests nor slings while up")
 
 
 func _rain() -> void:
@@ -1074,9 +936,10 @@ func _rain() -> void:
 	aim(s, at(12.0, 0.0, 0.0))
 	open(s)
 	run(Seed.RISE_TICKS)
+	until("sella_rain_pop", 90, s) # (the first has to come down before it can be counted)
 	acted.clear()
 	run(120)
-	check(near(said("sella_rain_pop").size(), 8, 2), "4 pods a second by themselves (%d in 2 s)" % said("sella_rain_pop").size())
+	check(near(said("sella_rain_pop").size(), 8, 1), "4 pods a second by themselves (%d in 2 s)" % said("sella_rain_pop").size())
 	var spread := said("sella_rain_pop").map(func(a: Dictionary) -> float: return flat(a.at, at(12.0)))
 	check(spread.max() < 4.0, "where she looks (the furthest %.1f m from it)" % spread.max())
 	check(pods(s).is_empty(), "they pop as they land: none stays")
@@ -1180,7 +1043,7 @@ func _others() -> void:
 		check(had - lamp.health == mini(had, 90), "a pop hurts a lamp (%d to %d)" % [had, lamp.health])
 	else:
 		check(false, "a lamp to pop by")
-	# Azza: her ball kills a pod, her frost leaves it be, both hurt the mushroom as anything
+	# Azza: her ball kills a pod, her frost leaves it be
 	fresh()
 	s = sella()
 	var az := foe(at(20.0), AZZA)
@@ -1191,13 +1054,6 @@ func _others() -> void:
 	tap(az, Command.FIRE)
 	run(60)
 	check(pod.health == 0, "Azza's fireball kills a pod")
-	var mush := grow(s, at(9.0))
-	aim(az, mush.pos + Vector3(0, 0.4, 0))
-	az.kit.reset()
-	run(2)
-	tap(az, Command.FIRE)
-	run(60)
-	check(mush.health < 120, "and hurts the mushroom (%d of 120)" % mush.health)
 	# Reva's blade
 	fresh()
 	s = sella()
@@ -1307,14 +1163,18 @@ func _cards() -> void:
 	s = sella()
 	run(3)
 	own.call(s, 5, 3)
-	t = grow(s, at(10.0))
-	check(t != null and t.health == 156, "Thick Cap: 12 health a point (%d)" % (t.health if t else -1))
+	e = foe(at(10.0))
+	run(3)
+	sling_at(s, chest(e))
+	check(e.health == 200 - 62, "Heavy Pod: 4 a point (%d)" % (200 - e.health))
 	fresh()
 	s = sella()
 	run(3)
 	own.call(s, 6, 3)
-	grow(s, at(10.0))
-	check(near(s.kit.left[Kit.ONE], 840 - 108 - 30, 4), "Quick Cap: 0.6 s a point (%d ticks left)" % s.kit.left[Kit.ONE])
+	tap(s, Command.ABILITY_1)
+	until("sella_sling", 60, s)
+	run(20)
+	check(near(s.kit.left[Kit.ONE], 720 - 108 - 5, 18), "Quick Sling: 0.6 s a point (%d ticks left)" % s.kit.left[Kit.ONE])
 	fresh()
 	s = sella()
 	run(3)
@@ -1324,7 +1184,7 @@ func _cards() -> void:
 
 # ---- the hill
 
-## On slopes a pod sits flat against the ground and the mushroom stands on it.
+## On slopes a pod sits flat against the ground, and the big one breaks up on it.
 func _slopes() -> void:
 	var space := get_world_3d().direct_space_state
 	var slopes: Array = []
@@ -1343,8 +1203,6 @@ func _slopes() -> void:
 	var stuck := 0
 	var flat_on := 0
 	var grown := 0
-	var high := 0
-	var tried := 0
 	for slope: Array in slopes:
 		fresh()
 		var s := sella(0, slope[2], ((slope[0] - slope[2]) * Vector3(1, 0, 1)).normalized())
@@ -1354,17 +1212,12 @@ func _slopes() -> void:
 		if t:
 			stuck += 1
 			flat_on += int(Pod.normal_of(t.extra).dot(slope[1]) > 0.97)
-		var m := grow(s, slope[0])
-		if m:
-			grown += 1
-			var e := foe(slope[2] + Vector3(0, 0, 8.0))
-			run(3)
-			var top := thrown_off(e, m)
-			tried += 1
-			high += int(top > 3.6 and e.global_position.y > MapData.low())
+		var had := pods(s).size()
+		sling_at(s, slope[0])
+		run(120)
+		grown += int(pods(s).size() - had >= 2)
 	check(stuck == slopes.size() and flat_on == stuck, "pods stick on slopes, flat against them (%d of %d, %d flat)" % [stuck, slopes.size(), flat_on])
-	check(grown >= slopes.size() - 2, "a mushroom grows on them (%d of %d)" % [grown, slopes.size()])
-	check(high == tried, "and throws from a slope as high (%d of %d)" % [high, tried])
+	check(grown >= slopes.size() - 1, "and the pieces of the big one do too (%d of %d)" % [grown, slopes.size()])
 
 
 # ---- her own view: the sleeves end in mid air, so their ends stay out of sight
@@ -1546,7 +1399,7 @@ func _sleeves() -> void:
 			[", ".join(ends.keys().map(func(k: String) -> String: return "%s: %d vertices, %s" % [k, ends[k].loop.size(), "open" if ends[k].open else "closed"]))])
 	# name -> [slot, floating, filling]
 	var moves := {"nothing for 15 s": [-1, false, false], "a throw": [Kit.WEAPON, false, false], "Harvest": [Kit.ALT, false, false],
-			"the mushroom": [Kit.ONE, false, false], "the seed head opening": [Kit.ULTIMATE, false, false], "floating": [-1, true, false],
+			"the sling": [Kit.ONE, false, false], "the seed head opening": [Kit.ULTIMATE, false, false], "floating": [-1, true, false],
 			"filling her bag": [-1, false, true], "floating and filling": [-1, true, true], "going down": [-2, false, false]}
 	var ways := ["standing", "turning fast", "looking right up and down", "running and jumping", "being shot"]
 	for move: String in moves:

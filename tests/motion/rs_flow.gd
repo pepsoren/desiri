@@ -77,7 +77,7 @@ static func _sella(kit: GDScript) -> Dictionary:
 	var winds := [0.133, {"slot": kit.WEAPON, "phase": W, "strike": 0.32}]
 	var toss := [winds, [0.567, {}]]
 	var harvest := [[0.05, {"slot": kit.ALT, "phase": R, "strike": 0.65}], [0.95, {}]]
-	var patch := [[0.35, {"slot": kit.ONE, "phase": W, "strike": 0.4}], [0.8, {}]]
+	var sling := [[0.7, {"slot": kit.ONE, "phase": W, "strike": 0.5}], [0.25, {"slot": kit.ONE, "phase": R, "strike": 0.5}], [0.6, {}]]
 	var opens := [[1.0, {"slot": kit.ULTIMATE, "phase": W, "strike": 0.3}]]
 	var hangs := [[3.0, {"floating": true, "fly": true, "strike": 0.2}], [0.6, {"strike": 0.2}]]
 	var steers := [[1.0, {"floating": true, "fly": true, "strike": 0.2, "move": Vector2(1, 0)}], [1.0, {"floating": true, "fly": true, "move": Vector2(-1, 0)}], [0.8, {"floating": true, "fly": true}], [0.8, {"strike": 0.2}]]
@@ -88,14 +88,14 @@ static func _sella(kit: GDScript) -> Dictionary:
 		"filling her bag": [[1.4, {"filling": true}]] + gap,
 		"the sixth seed, then filling": toss + [[1.4, {"filling": true}]] + toss + gap,
 		"harvest": harvest + gap,
-		"mushroom": patch + gap,
-		"mushroom called off": [[0.2, {"slot": kit.ONE, "phase": W, "strike": 0.2}]] + gap,
+		"sling": sling + gap,
+		"sling called off": [[0.45, {"slot": kit.ONE, "phase": W, "strike": 0.2}]] + gap,
 		"seed head": opens + hangs + gap,
 		"seed head, steering": opens + steers + gap,
 		"seed head cut short": [[0.5, {"slot": kit.ULTIMATE, "phase": W}]] + gap,
 		"harvest out of a throw": [winds, [0.1, {}]] + harvest + gap,
 		"a throw out of the harvest": [[0.05, {"slot": kit.ALT, "phase": R, "strike": 0.35}], [0.3, {}]] + toss + gap,
-		"mushroom out of a throw": [winds, [0.17, {}]] + patch + gap,
+		"sling out of a throw": [winds, [0.17, {}]] + sling + gap,
 		"a throw into the filling": [[0.7, {"filling": true}]] + toss + gap,
 		"seeds at a run": _with([[0.6, {}]] + toss + toss + gap, on),
 		"thrown in the air": [[0.35, {"jump": true}]] + toss + gap,

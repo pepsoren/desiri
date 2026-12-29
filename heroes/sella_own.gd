@@ -4,7 +4,7 @@ extends "res://motion/acts.gd"
 ## she does and lays the seed in her hand. The times are those of the rules in abilities/sella_*.gd.
 
 const RELEASE := 0.133 # seconds into a throw at which the seed leaves: Pod.LEAVES
-const CUT := {Kit.ONE: 0.30, Kit.ULTIMATE: 0.92} # ended before this, it was called off
+const CUT := {Kit.ONE: 0.69, Kit.ULTIMATE: 0.92} # ended before this, it was called off
 
 # Fingers, see motion/acts.gd
 const CUP := [16, 26, 12, 24, 14, 26, 22, 30, 11, -14, 4, 8] # round the seed on her palm
@@ -18,6 +18,7 @@ const SHUT := [76, 80, 76, 84, 78, 86, 80, 84, -1, 30, 46, 70]
 const FLAT := [-10, 8, -8, 8, -8, 10, -8, 12, 12, -16, -6, 4] # patting the air
 const PINCH := [34, 44, 38, 46, 46, 50, 52, 52, 4, 14, 30, 20] # something tiny between them
 const SPRINKLE := [30, 34, 34, 38, 40, 42, 46, 46, 6, 8, 26, 14]
+const FIST := [58, 70, 60, 72, 62, 74, 66, 76, 1, 28, 48, 36] # round the strands, whirling them
 const POINT := [6, 14, 44, 58, 54, 66, 60, 70, 3, 6, 26, 28] # one finger out
 const STALK := [66, 76, 68, 78, 70, 80, 72, 80, 0, 34, 56, 40] # round something thin
 
@@ -29,7 +30,7 @@ const FILL := [ # one hand cupped, the other shakes seeds out of its sleeve into
 	[Vector3(-0.078, -0.098, -0.386), Vector3(0.82, -0.18, -0.54), Vector3(0.24, 0.94, 0.06), SPRINKLE, 0.25]]
 const HANG := [ # under the seed head, a stalk of it in each hand
 	[Vector3(0.204, 0.040, -0.372), Vector3(-0.60, 0.34, -0.72), Vector3(0.22, 0.94, 0.26), STALK, 0.20],
-	[Vector3(-0.204, 0.052, -0.372), Vector3(0.60, 0.34, -0.72), Vector3(-0.22, 0.94, 0.26), STALK, 0.20]]
+	[Vector3(-0.204, 0.044, -0.372), Vector3(0.60, 0.34, -0.72), Vector3(-0.22, 0.94, 0.26), STALK, 0.20]]
 
 const MOVES := {
 	# overhand: up and back past her ear, over, and all of her small arm goes after it, down across her
@@ -67,24 +68,33 @@ const MOVES := {
 			[0.580, Vector3(-0.112, -0.150, -0.334), Vector3(0.52, 0.40, -0.75), Vector3(-0.50, 0.80, 0.02), SHUT, 0.5],
 			[0.760, Vector3(-0.146, -0.166, -0.338), Vector3(0.48, 0.28, -0.83), Vector3(0.30, 0.90, 0.10), LIMP, 0.3],
 			[0.940, Vector3(-0.170, -0.166, -0.345), Vector3(0.44, 0.20, -0.88), Vector3(0.76, 0.58, 0.10), EASY, 0.2]]]],
-	# pats the air over the spot, turns her hand over, and lifts it out of the ground on her open palm
+	# both hands together, and drawn apart with the strands and the big pod swelling between them; the left one lets go
+	# and is held out for balance, the right one whirls it past her side, faster and faster, and over the top it goes
 	Kit.ONE: [
-		[[0.06, 0.72, 1.10], 0.52, [
-			[0.0, Vector3(0.166, -0.140, -0.368), Vector3(-0.38, 0.22, -0.90), Vector3(0.40, 0.88, -0.10), EASY, 0.3],
-			[0.110, Vector3(0.140, -0.102, -0.432), Vector3(-0.18, 0.22, -0.96), Vector3(-0.92, 0.26, 0.20), FLAT, 0.7],
-			[0.205, Vector3(0.136, -0.158, -0.446), Vector3(-0.16, -0.02, -0.98), Vector3(-0.94, 0.26, 0.14), FLAT, 0.7],
-			[0.290, Vector3(0.136, -0.170, -0.430), Vector3(-0.22, 0.00, -0.97), Vector3(-0.40, 0.90, 0.08), PINCH, 0.5],
-			[0.380, Vector3(0.138, -0.146, -0.418), Vector3(-0.30, 0.22, -0.92), Vector3(0.74, 0.62, -0.06), PINCH, 0.4],
-			[0.520, Vector3(0.142, -0.060, -0.420), Vector3(-0.26, 0.40, -0.87), Vector3(0.94, 0.24, -0.16), OPEN, 0.4],
-			[0.660, Vector3(0.148, -0.046, -0.408), Vector3(-0.24, 0.50, -0.83), Vector3(0.95, 0.20, -0.14), WIDE, 0.4],
-			[0.860, Vector3(0.164, -0.126, -0.362), Vector3(-0.44, 0.30, -0.84), Vector3(0.84, 0.32, -0.32), OPEN, 0.2]]],
-		[[0.09, 0.70, 1.10], 0.52, [
-			[0.0, Vector3(-0.172, -0.160, -0.350), Vector3(0.42, 0.22, -0.88), Vector3(0.80, 0.52, 0.12), EASY, 0.2],
-			[0.130, Vector3(-0.190, -0.128, -0.376), Vector3(0.30, 0.28, -0.91), Vector3(0.90, 0.30, 0.20), FLAT, 0.5],
-			[0.250, Vector3(-0.180, -0.172, -0.386), Vector3(0.28, 0.06, -0.96), Vector3(0.92, 0.30, 0.18), FLAT, 0.5],
-			[0.420, Vector3(-0.172, -0.150, -0.384), Vector3(0.32, 0.26, -0.91), Vector3(0.40, 0.90, 0.16), LIMP, 0.4],
-			[0.600, Vector3(-0.174, -0.092, -0.392), Vector3(0.26, 0.44, -0.86), Vector3(-0.50, 0.84, 0.18), OPEN, 0.4],
-			[0.840, Vector3(-0.172, -0.146, -0.356), Vector3(0.40, 0.26, -0.88), Vector3(0.60, 0.76, 0.14), EASY, 0.2]]]],
+		[[0.05, 0.94, 1.26], 0.86, [
+			[0.0, Vector3(0.140, -0.150, -0.350), Vector3(-0.56, 0.20, -0.80), Vector3(0.40, 0.86, -0.20), PINCH, 0.2],
+			[0.090, Vector3(0.092, -0.122, -0.372), Vector3(-0.70, 0.20, -0.68), Vector3(0.10, 0.98, 0.10), PINCH, 0.4],
+			[0.200, Vector3(0.196, -0.100, -0.362), Vector3(-0.52, 0.22, -0.82), Vector3(0.06, 0.98, 0.16), STALK, 0.5],
+			[0.300, Vector3(0.226, -0.140, -0.338), Vector3(-0.24, 0.02, -0.97), Vector3(-0.06, 0.99, 0.08), FIST, 0.6],
+			[0.400, Vector3(0.236, -0.072, -0.304), Vector3(-0.10, 0.50, -0.86), Vector3(-0.10, 0.84, 0.52), FIST, 0.7],
+			[0.480, Vector3(0.212, -0.052, -0.366), Vector3(-0.14, 0.18, -0.97), Vector3(-0.12, 0.98, 0.14), FIST, 0.7],
+			[0.560, Vector3(0.216, -0.126, -0.350), Vector3(-0.14, -0.20, -0.97), Vector3(-0.10, 0.97, -0.22), FIST, 0.7],
+			[0.630, Vector3(0.236, -0.030, -0.290), Vector3(0.06, 0.66, -0.75), Vector3(-0.24, 0.72, 0.62), FIST, 0.9],
+			[0.700, Vector3(0.184, 0.040, -0.392), Vector3(0.02, 0.70, -0.71), Vector3(-0.70, 0.50, 0.46), FLUNG, 0.9],
+			[0.755, Vector3(0.104, -0.070, -0.436), Vector3(-0.16, -0.14, -0.97), Vector3(-0.90, 0.38, 0.12), FLUNG, 0.7],
+			[0.840, Vector3(0.014, -0.180, -0.388), Vector3(-0.42, -0.56, -0.71), Vector3(-0.62, 0.74, -0.12), LIMP, 0.5],
+			[0.960, Vector3(0.030, -0.206, -0.342), Vector3(-0.60, -0.26, -0.75), Vector3(-0.10, 0.94, -0.30), LIMP, 0.3],
+			[1.160, Vector3(0.146, -0.184, -0.342), Vector3(-0.56, 0.14, -0.82), Vector3(0.62, 0.62, -0.36), OPEN, 0.2]]],
+		[[0.05, 0.96, 1.30], 0.80, [
+			[0.0, Vector3(-0.140, -0.150, -0.350), Vector3(0.56, 0.20, -0.80), Vector3(-0.20, 0.94, 0.10), PINCH, 0.2],
+			[0.100, Vector3(-0.090, -0.120, -0.376), Vector3(0.70, 0.20, -0.68), Vector3(-0.10, 0.98, 0.10), PINCH, 0.4],
+			[0.200, Vector3(-0.190, -0.104, -0.366), Vector3(0.52, 0.22, -0.82), Vector3(-0.06, 0.98, 0.16), STALK, 0.5],
+			[0.275, Vector3(-0.224, -0.092, -0.372), Vector3(0.24, 0.34, -0.91), Vector3(0.40, 0.88, 0.22), WIDE, 0.6],
+			[0.450, Vector3(-0.226, -0.128, -0.356), Vector3(0.26, 0.24, -0.93), Vector3(0.66, 0.72, 0.18), WIDE, 0.6],
+			[0.580, Vector3(-0.196, -0.108, -0.396), Vector3(0.22, 0.30, -0.93), Vector3(0.70, 0.66, 0.24), EASY, 0.5],
+			[0.670, Vector3(-0.146, -0.080, -0.430), Vector3(0.22, 0.38, -0.90), Vector3(0.70, 0.62, 0.30), WIDE, 0.5],
+			[0.780, Vector3(-0.232, -0.194, -0.268), Vector3(0.36, 0.22, -0.90), Vector3(0.78, 0.54, 0.16), LIMP, 0.6],
+			[1.000, Vector3(-0.204, -0.188, -0.302), Vector3(0.42, 0.20, -0.88), Vector3(0.80, 0.52, 0.10), EASY, 0.3]]]],
 	# gathers both hands in small round something nobody sees yet, dips, and opens them to the sky
 	Kit.ULTIMATE: [
 		[[0.16, 1.04, 1.34], 1.10, [

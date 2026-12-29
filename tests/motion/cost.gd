@@ -1,10 +1,10 @@
 extends SceneTree
-## What ten moving heroes cost a frame, two of each: milliseconds of the whole frame with them less without.
-##   tools/gate.sh timeout 60 godot --headless --path . --script res://tests/motion/cost.gd [-- away|behind]
+## What ten moving heroes cost a frame: milliseconds of the whole frame with them less without.
+##   tools/gate.sh timeout 60 godot --headless --path . --script res://tests/motion/cost.gd [-- away|behind] [hero]
 ## away: 35 to 50 m from the eyes; behind: out of sight.
 
 const Film := preload("res://tests/motion/film.gd")
-const KEYS := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella", "korda", "anka"]
+const KEYS := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella", "korda", "anka", "bali"]
 
 var crowd: Array = []
 var clock := 1000.0
@@ -31,8 +31,9 @@ func _run() -> void:
 	floor_.add_child(shape)
 	world.add_child(floor_)
 	var empty := await _measure()
+	var only: Array = KEYS.filter(func(k: String) -> bool: return k in args) # a name: ten of him
 	for i in 10:
-		var key: String = KEYS[i % KEYS.size()]
+		var key: String = (only if only else KEYS)[i % (only.size() if only else KEYS.size())]
 		var hero: RefCounted = load("res://heroes/%s.gd" % key).make()
 		hero.ready(0)
 		var p := Film.Stub.new()

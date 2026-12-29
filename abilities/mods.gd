@@ -248,9 +248,9 @@ func warmth() -> float:
 	return _item.get("thermos", 0.0)
 
 
-## What the hero's cards add to the health of their bell, lamps, kite, shield or mushroom.
+## What the hero's cards add to the health of their bell, lamps, kite or shield.
 func sturdy() -> int:
-	return roundi(card("thick_bell") + card("thick_glass") + card("strong_cloth") + card("thick_wall") + card("thick_cap"))
+	return roundi(card("thick_bell") + card("thick_glass") + card("strong_cloth") + card("thick_wall"))
 
 
 ## What an unhurt bell, lamp or kite of that player has, from the plain number.

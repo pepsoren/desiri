@@ -52,11 +52,15 @@ func _go(_hill: bool) -> void:
 		_part = part
 		_n = 0
 		var from := NetworkTime.tick
-		await call("_" + part, me)
+		await _play(part, me)
 		_part = ""
 		print("filmed %s: %d pictures, %d ticks" % [part, _n, NetworkTime.tick - from])
 	Session.leave()
 	get_tree().quit()
+
+
+func _play(part: String, me: Player) -> void:
+	await call("_" + part, me)
 
 
 func _begin(me: Player, far: bool) -> void:

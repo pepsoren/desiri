@@ -51,6 +51,7 @@ class Shot:
 	var flown := 0 # ticks before `age` began, for one that has sprung off something
 	var news := "" # what to call its end, told to everyone
 	var mends := false # it is meant for its own crew and goes past the other
+	var past := false # it goes past people and what they have put up, but for walls and shields
 	var basic := true # what their weapon throws, or as good as: it can be taken out of the air, see Ability.catches
 
 	## One tick further. False once it has met something or gone as far as it goes.
@@ -88,7 +89,7 @@ class Shot:
 			who = screen[1]
 		var seen: float = server.now() - behind
 		for q in session.players.values():
-			if (q.crew == crew) != mends or q.slot == owner or not q.alive or not q.track.sample(seen) or not q.track.alive or q.track.life != q.life:
+			if past or (q.crew == crew) != mends or q.slot == owner or not q.alive or not q.track.sample(seen) or not q.track.alive or q.track.life != q.life:
 				continue
 			if q.track.act & Kit.ACT_WHAT == Kit.ACT_UNDER:
 				continue
@@ -104,7 +105,7 @@ class Shot:
 				met = "player"
 				who = q
 		for t in session.things.all:
-			if mends or t.ability.thing_foe(t) != crew or not t.ability.thing_target or not t.stands(server.now()) or t.health <= 0:
+			if past or mends or t.ability.thing_foe(t) != crew or not t.ability.thing_target or not t.stands(server.now()) or t.health <= 0:
 				continue
 			var s: Dictionary = t.ability.thing_shape(t, t.ability.thing_seen(t, born + flown + age, server.now() - behind))
 			if s.is_empty():
@@ -122,21 +123,10 @@ class Shot:
 				server.acted.emit({ability = news, player = by, tick = born, met = "magnet", hit = [], at = a.move_toward(b, taken[0]), age = age})
 				server.tell(news + "_end", [owner, born, by_whom.hero.catcher.catch_point(by_whom.track.pos, by_whom.track.yaw), "magnet", Vector3.UP])
 				return false
-		var off: Array = springs(session, a, b, server.now())
-		if off[0] < nearest:
-			spring(server, off[1], a.move_toward(b, off[0]))
-			return true
 		if nearest == INF and not last:
 			return true
 		ends(server, thrower, a.move_toward(b, minf(nearest, length)), met, who, a, b)
 		return false
-
-	## What of its own crew's a->b would throw it on: [metres, thing], and what then becomes of it.
-	func springs(_session: Node, _a: Vector3, _b: Vector3, _tick: int) -> Array:
-		return [INF, null]
-
-	func spring(_server: RefCounted, _off: RefCounted, _at: Vector3) -> void:
-		pass
 
 	## What it does where it stops, having met `met` (see the top) with `who` the person or thing, or nothing
 	## at the end of its way. `a`->`b` is the piece of its way on which it did.

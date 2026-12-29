@@ -54,7 +54,6 @@ var slow_to := 100 # percent of normal speed
 var under := 0 # commands left below ground, see Player
 var under_to := Vector3.ZERO # where they come up
 var hole_rest := 0 # commands before a hole takes them again
-var bounce_rest := 0 # commands before something underfoot throws them up again
 var bonus := 0 # ticks of this charge that came from damage and healing, counted only under Hero.deed_cap
 # Boosts from others, given again on every command by whatever gives them (Ability.touch), so never saved.
 # Of several the bigger one counts: set them with maxf().
@@ -103,7 +102,6 @@ func reset() -> void:
 	memory.fill(0)
 	under = 0
 	hole_rest = 0
-	bounce_rest = 0
 	mods.owed = 0
 
 
@@ -168,8 +166,6 @@ func _age() -> void:
 func _statuses() -> void:
 	if hole_rest > 0:
 		hole_rest -= 1
-	if bounce_rest > 0:
-		bounce_rest -= 1
 	for kind in KINDS:
 		if status[kind] > 0:
 			status[kind] -= 1
@@ -566,8 +562,8 @@ func act() -> int:
 func save() -> PackedByteArray:
 	var b := PackedByteArray()
 	var affected := status[0] | status[1] | status[2] | worn[0] | worn[1] | worn[2] != 0
-	var holed := under > 0 or hole_rest > 0 or bounce_rest > 0
-	b.resize(3 + hero.used.size() * 2 + (2 if hero.charge > 0 else 0) + (2 if hero.deed_cap > 0 else 0) + memory.size() * 2 + (7 if affected else 0) + (9 if holed else 0))
+	var holed := under > 0 or hole_rest > 0
+	b.resize(3 + hero.used.size() * 2 + (2 if hero.charge > 0 else 0) + (2 if hero.deed_cap > 0 else 0) + memory.size() * 2 + (7 if affected else 0) + (8 if holed else 0))
 	b[0] = hero.index
 	b[1] = held
 	b[2] = int(charging) | int(affected) << 1 | int(holed) << 2 | int(mods.any()) << 3
@@ -593,7 +589,6 @@ func save() -> PackedByteArray:
 	if holed:
 		b[o] = under
 		b[o + 1] = hole_rest
-		b[o + 8] = bounce_rest
 		for i in 3:
 			b.encode_s16(o + 2 + i * 2, clampi(roundi(under_to[i] / Wire.POS_STEP), -32768, 32767))
 	if mods.any():
@@ -630,10 +625,9 @@ func load_state(b: PackedByteArray) -> void:
 	var holed := b[2] & 4 != 0
 	under = b[o] if holed else 0
 	hole_rest = b[o + 1] if holed else 0
-	bounce_rest = b[o + 8] if holed else 0
 	if holed:
 		under_to = Vector3(b.decode_s16(o + 2), b.decode_s16(o + 4), b.decode_s16(o + 6)) * Wire.POS_STEP
-		o += 9
+		o += 8
 	if b[2] & 8:
 		mods.read(b, o)
 	elif mods.any():

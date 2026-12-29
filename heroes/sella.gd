@@ -1,6 +1,6 @@
 extends RefCounted
-## Sella, damage, holds ground. Lobbed spore pods that grow where they land, a mushroom that throws whoever
-## steps on it, and a seed head to float under. Weak when rushed before she has planted anything. See
+## Sella, damage, holds ground. Lobbed spore pods that grow where they land, a sling for a big one that breaks
+## into three, and a seed head to float under. Weak when rushed before she has planted anything. See
 ## HEROES.md.
 
 const Hero := preload("res://heroes/hero.gd")
@@ -8,7 +8,7 @@ const Ability := preload("res://abilities/ability.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Pod := preload("res://abilities/sella_pod.gd")
 const Harvest := preload("res://abilities/sella_harvest.gd")
-const Mushroom := preload("res://abilities/sella_mushroom.gd")
+const Sling := preload("res://abilities/sella_sling.gd")
 const Seed := preload("res://abilities/sella_seed.gd")
 
 
@@ -29,6 +29,6 @@ static func make() -> Hero:
 
 	h.abilities[Kit.WEAPON] = Pod.new()
 	h.abilities[Kit.ALT] = Harvest.new()
-	h.abilities[Kit.ONE] = Mushroom.new()
+	h.abilities[Kit.ONE] = Sling.new()
 	h.abilities[Kit.ULTIMATE] = Seed.new()
 	return h

@@ -18,7 +18,7 @@ static var _list: Array = []
 static var _padded := 0 # how many placeholders the list was made with
 
 
-## Every hero, in the order of their index: {key, title, role, many, art, focus, abilities: [{title, slot, icon}]}.
+## Every hero, in the order of their index: {key, title, role, many, art, door, focus, abilities: [{title, slot, icon}]}.
 ## The keys are the player's own: Binds.key(hero.key, ability.slot).
 ## `focus` is where the figure stands in the picture and how tall it is: 1.0 is a splash that fills it. Names are HEROES.md's.
 static func list() -> Array:
@@ -33,10 +33,11 @@ static func list() -> Array:
 			_hero("moda", "Moda", "front", Vector3(0.47, 0.5, 1.0), [["Minigun", Kit.WEAPON, "moda-minigun"], ["Shotgun", Kit.ALT, "moda-shotgun"], ["Shield", Kit.ONE, "moda-shield"], ["Rally", Kit.ULTIMATE, "moda-rally"]]),
 			_hero("reva", "Reva", "flank", Vector3(0.50, 0.5, 1.0), [["Blade", Kit.WEAPON, "reva-blade"], ["Dash", Kit.ALT, "reva-dash"], ["Rush", Kit.ONE, "reva-rush"], ["Unseen", Kit.ULTIMATE, "reva-unseen"]]),
 			_hero("azza", "Azza", "damage", Vector3(0.64, 0.5, 1.0), [["Fireball", Kit.WEAPON, "azza-fireball"], ["Cold field", Kit.ALT, "azza-frost"], ["Drain", Kit.ONE, "azza-drain"], ["Blackfire", Kit.ULTIMATE, "azza-blackfire"]]),
-			_hero("sella", "Sella", "damage", Vector3(0.50, 0.5, 1.0), [["Spore pod", Kit.WEAPON, "sella-pod"], ["Harvest", Kit.ALT, "sella-harvest"], ["Mushroom", Kit.ONE, "sella-mushroom"], ["Seed head", Kit.ULTIMATE, "sella-seed"]]),
+			_hero("sella", "Sella", "damage", Vector3(0.50, 0.5, 1.0), [["Spore pod", Kit.WEAPON, "sella-pod"], ["Harvest", Kit.ALT, "sella-harvest"], ["Sling", Kit.ONE, "sella-sling"], ["Seed head", Kit.ULTIMATE, "sella-seed"]]),
 			_hero("korda", "Korda", "damage", Vector3(0.49, 0.28, 1.0), [["Thread", Kit.WEAPON, "korda-thread"], ["Flip", Kit.ALT, "korda-flip"], ["Loop", Kit.ONE, "korda-loop"], ["Playback", Kit.TWO, "korda-playback"], ["Last reel", Kit.ULTIMATE, "korda-reel"]]),
 			_hero("anka", "Anka", "front", Vector3(0.55, 0.28, 1.0), [["Hammer", Kit.WEAPON, "anka-hammer"], ["Magnet", Kit.ALT, "anka-magnet"], ["Charge", Kit.ONE, "anka-charge"], ["Restart", Kit.ULTIMATE, "anka-restart"]]),
-			_hero("mender", "Jubal", "support", Vector3(0.50, 0.5, 1.0), [["Spit", Kit.WEAPON, "mender-spit"], ["Quill", Kit.ALT, "mender-quill"], ["Leap", Kit.ONE, "mender-leap"], ["Fetch", Kit.ULTIMATE, "mender-fetch"]]),
+			_hero("mender", "Jubal", "support", Vector3(0.605, 0.40, 1.0), [["Spit", Kit.WEAPON, "mender-spit"], ["Quill", Kit.ALT, "mender-quill"], ["Leap", Kit.ONE, "mender-leap"], ["Fetch", Kit.ULTIMATE, "mender-fetch"]]),
+			_hero("bali", "Bali", "flank", Vector3(0.66, 0.45, 1.0), [["Thrust", Kit.WEAPON, "bali-thrust"], ["Leap thrust", Kit.ALT, "bali-leap"], ["Empty hands", Kit.ONE, "bali-hands"], ["Vault", Kit.ULTIMATE, "bali-vault"]]),
 		]
 		for i in extra:
 			var h := _hero("new%d" % i, ["Frajo", "Ysa", "Reva", "Jiva", "Funda", "Anjo", "Sain", "Danja", "Shewta", "Lekchik", "Azna", "Undara", "Lasla", "Karyum", "Chezha"][i % 15], ["front", "damage", "flank", "support"][i % 4], Vector3.ZERO, [])
@@ -47,7 +48,9 @@ static func list() -> Array:
 
 static func _hero(key: String, title: String, role: String, focus: Vector3, abilities: Array) -> Dictionary:
 	var art := "res://ui/art/%s.webp" % key
+	var door := "res://ui/art/door-%s.webp" % key # a tall one, where the wide one does not fit an arch
 	return {"key": key, "title": title, "role": role, "many": false, "focus": focus, "art": art if ResourceLoader.exists(art) else "",
+			"door": door if ResourceLoader.exists(door) else "",
 			"abilities": abilities.map(func(a: Array) -> Dictionary: return {"title": a[0], "slot": a[1], "icon": a[2]})}
 
 

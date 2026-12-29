@@ -1,4 +1,4 @@
-"""Sella (soft living matter: puffballs, mushroom flesh, coral, gourds, a skin drum; small breaths of air).
+"""Sella (soft living matter: puffballs, mushroom flesh, wet strands, coral, gourds, a skin drum; small breaths of air).
 
   . ../audio/env.sh; nice -n 19 $PY sella.py [sound ...]
 
@@ -193,47 +193,42 @@ def sella_fill(i):
 def sella_full(i):
     return mix((L(cut(*LEATHER[2], .3), pitch=1, hp=140, lp=3400, dur=.14)[0], 0, 0), (thud(0, .1, 3, 800), .005, -4), (of(FLOUR, 2, .1, pitch=2, hp=250, lp=2600, attack=-3), .07, -6), (coat(1, .2, -4, 2600), .03, -5), tail=.3, wet=-22, stereo=True, secs=.45)
 
-# ---------------------------------------------------------------- the mushroom
-@sound(1, lufs=-18, exact=.35, says='0.35 s: a hand thrust out of a big sleeve, damp skin drawing tight, a breath in')
-def sella_mushroom_cast(i):
-    n = int(.35 * SR); up = lambda a, lo: curve(pad(a, n), [(0, lo), (.29, 0), (.325, -4), (.35, -40)])
-    return mix((up(drawn(.35, 0, (.55, 1.1), 2200), -14), 0, 0), (up(filling(.35, 1.2, 2, (.5, 1.0), 2600), -14), 0, -3), (coat(3, .24, -3, 2600), 0, -4), (up(hollow(.35, np.linspace(.5, .95, 10)), -16), 0, -4), secs=.35)
+# ---------------------------------------------------------------- the sling
+SWINGS = [485268, 485259, 485244, 485262, 485248, 485247]   # a cloth-heavy thing swung past, some bigger
 
-@sound(1, lufs=-17, exact=.5, says='0.5 s: thick mushroom flesh pushing up out of the ground, creaking, swelling, faster and faster')
-def sella_mushroom_grow(i):
-    n = int(.5 * SR); up = lambda a, lo: curve(pad(a, n), [(0, lo), (.44, 0), (.5, -3)])
-    return mix((up(drawn(.5, 1, (.4, 1.0), 2400), -12), 0, 0), (up(stir(1, .5, 4, 2600), -8), 0, -3), (up(hollow(.5, np.linspace(.35, .8, 12), 1), -12), 0, -5), (up(filling(.5, 1.5, 2.4, (.4, .9), 2400), -14), 0, -4), *[(flesh(k, .1, -8 + 2 * k, 2000), t, g) for k, (t, g) in enumerate(((.03, -10), (.17, -8), (.29, -6), (.38, -5)))], tail=.2, wet=-24, secs=.5)
+def past(k, secs=.2, semis=0, lp=3600, hp=110):
+    """Something soft and heavy goes by on its strand: real swings, cut round the moment they pass. Its loudest is in the middle."""
+    a = cut(SWINGS[k % 6]); e = follower(np.abs(band(a, 150, 4000, 2)), 10, 60); m = int(np.argmax(e)); r = st(semis); half = int(secs * r * SR / 2)
+    x = a[max(0, m - half):m + half]; x = np.pad(x, (max(0, half - m), 0))
+    x = norm(band(rate(x, r), hp, lp, 2)); return x * np.hanning(len(x)) ** .8
 
-@sound(1, lufs=-15, says='the cap stands open: a broad soft fwump of a great skin, spores shaken off it')
-def sella_mushroom_up(i):
-    return mix((skin(2, .6, 1, 1100), 0, 0), (of(BRELLA, 0, .3, pitch=-5, hp=70, lp=2200), 0, -3), (thud(2, .3, -4, 900), 0, -1), (flesh(0, .2, -9, 2600), 0, -5), (breath(3, .35, -7, 2600), .01, -4), (dust(3, .5, -2, 1000, 7000), .03, -13), (sub(.25, 105, 52, .05, .2), 0, -4), tail=.7, wet=-15, secs=1.0)
+@sound(1, lufs=-17, exact=.7, says='0.7 s: damp living strands drawn out and creaking tight, a skin swelling full, then something heavy and soft whirled past on them, three times, faster and closer')
+def sella_sling(i):
+    n = int(.7 * SR); up = lambda a, lo: curve(pad(a, n), [(0, lo), (.6, 0), (.672, 0), (.688, -26), (.7, -50)])
+    draw = curve(drawn(.34, 0, (.45, 1.05), 3200), [(0, -5), (.2, 0), (.34, -16)]); swell = curve(filling(.3, 1.3, 0, (.5, 1.1), 3000), [(0, -12), (.2, 0), (.3, -18)])
+    fibre = up(drawn(.7, 1, (.45, 1.3), 3400), -17); creaks = [(of(TORN, k, .05, pitch=-8 + 2 * k, hp=250, lp=3800), t, g) for k, (t, g) in enumerate(((.03, -6), (.10, -5), (.17, -4)))]
+    # each time it goes by: air and cloth, and the strand pulled hard by it
+    by = []
+    for k, (t, g, w) in enumerate(((.385, -7, .26), (.535, -3.5, .20), (.64, 0, .15))):
+        a = past(k + 2, w, -4 + 3 * k, 2600 + 700 * k); by.append((a, t - w / 2, g)); by.append((flesh(k, .07, -8 + 2 * k, 2200), t - .02, g - 6)); by.append((thud(k, .1, -4 + 2 * k, 420), t - .02, g - 7))
+    y = mix((draw, 0, -1), (swell, 0, -4), (flesh(1, .1, -7, 2400), .0, -5), (coat(3, .22, -4, 2400), .0, -7), *creaks, (fibre, 0, -3), *by, tail=.1, wet=-26, secs=.7)
+    return curve(y, [(0, 0), (.676, 0), (.69, -20), (.7, -60)])
 
-@sound(4, lufs=-14, says='a big soft cap takes a weight, sinks, and flings it up: a short press, a stretched skin letting go, a rush of air rising away')
-def sella_bounce(i):
-    s = [0, -.8, .9, -1.5][i]; n = int(.7 * SR); t = np.linspace(0, 1, 40)
-    sink = L(cut(FRAME[i % 2], 0, .8), pitch=1 + s, hp=50, lp=700, dur=.13, fout=.09, drive_=2)[0]                      # the weight goes in
-    lift = np.interp(t, [0, .25, 1], [.8, 1.3, 2.3]) * st(s)                                                            # and is flung out
-    skin_ = curve(L(rate(cut(FRAME[2 + i % 2], 0, 1.8), lift), hp=70, lp=1300, dur=.42, fout=.25, drive_=1.8)[0], [(0, -16), (.07, 0), (.42, -14)])
-    x = [(532881, 2.2), (563013, 3.85), (532881, 14.05), (563013, 3.07)][i]; bed = curve(L(rate(cut(*x, .5), np.linspace(.75, 1.25, 10)), hp=110, lp=2600, dur=.34, fout=.2)[0], [(0, -6), (.06, 0), (.34, -16)])
-    air = curve(norm(sweep(pad(cut(AIR, .6 + .4 * i, .75), n), np.interp(np.linspace(0, 1, 24), [0, .45, 1], [320, 1300, 2400]) * st(s), q=1.1)), [(0, -26), (.16, 0), (.3, -4), (.7, -34)])
-    flap = coat(i + 1, .3, -2, 3600)
-    return mix((sink, 0, -3), (flesh(i, .1, -7 + s, 2000), 0, -5), (thud(i, .1, -2 + s, 500), 0, -4), (skin_, .075, 0), (bed, .07, -1), (curve(drawn(.2, i, (.5, 1.1), 2600), [(0, -14), (.12, 0), (.2, -12)]), .0, -6), (air, .06, 0), (flap, .18, -9), (sub(.16, 80, 52, .05, .12), 0, -7), tail=.5, wet=-18, secs=1.0)
+@sound(3, lufs=-15.5, says='the sling let go: thick damp strands snap out straight and a heavy soft ball is off through the air with a push')
+def sella_sling_throw(i):
+    s = [0, -1.4, 1.1][i]
+    snap = of(CELERY, i, .06, pitch=-9 + s, hp=200, lp=3800, attack=2); rip = of(TORN, i + 1, .1, pitch=-8 + s, hp=200, lp=4200)
+    away = curve(past(3 + i, .42, -5 + s, 2600, 80), [(0, 0), (.42, -8)])
+    return mix((snap, .006, -2), (rip, .004, -3), (flesh(i, .14, -8 + s, 2600), .002, -1), (thud(i, .2, -5 + s, 700), 0, 0), (away[int(.12 * SR):], 0, 0), (breath(i, .3, -8 + s, 2400), .01, -4), (coat(i, .2, -5, 2600), .0, -8), (sub(.18, 105, 52, .04, .14), 0, -7), tail=.5, wet=-17, secs=.8)
 
-@sound(4, lufs=-20, says='a shot going into a thick soft cap: a dull spongy thwap with fibres giving')
-def sella_mushroom_hit(i):
-    s = [0, -1.5, 1.2, -2.6][i]
-    return mix((thud(i, .16, -3 + s, 1100), 0, 0), (of(TORN, i, .1, pitch=-6 + s, hp=220, lp=4200), 0, -2), (flesh(i, .1, -7 + s, 1800), 0, -4), (of(CLOTHS, i, .14, pitch=-4 + s, hp=90, lp=1800, attack=-3), .002, -3), (breath(i, .2, -5 + s, 2400), .012, -9), tail=.35, wet=-19, secs=.5)
-
-@sound(1, lufs=-15, says='the great mushroom shot down: its flesh tears, the cap flops wet and heavy on the stone, a sigh of spores')
-def sella_mushroom_break(i):
-    tears = [(of(TORN, k, .16, pitch=-8 + k % 3, hp=180, lp=5500, attack=2), t, g) for k, (t, g) in enumerate(((0, 0), (.06, -1), (.13, -1), (.2, -2), (.29, -4), (.40, -7), (.54, -11)))]
-    crumble = [(of(CELERY, k, .06, pitch=-10 + k, hp=250, lp=3800), t, g) for k, (t, g) in enumerate(((.03, -4), (.17, -5), (.36, -8), (.47, -11)))]
-    return mix(*tears, *crumble, (of(LETTUCE, 2, .4, pitch=-7, hp=200, lp=4500), .02, 0), (of(LETTUCE, 0, .4, pitch=-9, hp=200, lp=4000), .2, -2), (thud(1, .3, -6, 900), .26, -1), (L(cut(CLAY, .03, .6), pitch=-3, hp=60, lp=2000, dur=.35)[0], .27, -1), (breath(4, .55, -8, 3000), .3, -4), (dust(0, .8, -3, 900, 8000), .28, -8), (sub(.25, 90, 46), .26, -6), tail=.7, wet=-16, secs=1.5)
-
-@sound(1, lufs=-20, says='the mushroom grown old: its stalk creaks and shrivels, the cap slumps in on itself, a soft breath out')
-def sella_mushroom_wither(i):
-    creak = curve(drawn(.95, 1, (.85, .35), 3200), [(0, -10), (.1, 0), (.45, -3), (.95, -18)]); fibres = [(of(TORN, k, .1, pitch=-8 - k, hp=220, lp=4500), t, g) for k, (t, g) in enumerate(((.08, -3), (.24, -4), (.41, -3), (.56, -5)))]
-    return mix((creak, 0, 0), *fibres, (curve(norm(band(rate(cut(SIGH, 1.55, 1.2), np.linspace(.8, .5, 8)), 120, 1500, 2)), [(0, -14), (.3, 0), (1.1, -28)]), .1, -8), (thud(2, .3, -6, 800), .58, 1), (flesh(1, .2, -10, 2200), .58, -2), (of(LETTUCE, 1, .35, pitch=-10, hp=180, lp=3200), .56, -3), (thud(0, .22, -4, 600), .78, -5), (dust(2, .5, -3, 900, 6000), .6, -12), tail=.6, wet=-16, secs=1.5)
+@sound(3, lufs=-13.5, says='the great pod splits open: a fat wet skin tears apart with a deep push of air, and three clots of it are flung out')
+def sella_sling_burst(i):
+    s = [0, -1.3, 1.1][i]
+    burst = L(cut(878410, 0, .6), pitch=-8 + s, hp=60, lp=3200, dur=.2, drive_=1.8, attack=3)[0]
+    tears = [(of(TORN, i + k, .14, pitch=-9 + 1.5 * k + s, hp=170, lp=5200, attack=2, drive_=1.4), t, g) for k, (t, g) in enumerate(((0, 0), (.04, -1), (.095, -3)))]
+    clots = [(past(k + i, .15, 2 + 2 * k + s, 3200, 200), .09 + .055 * k, -8 - k) for k in range(3)] + [(flesh(k + i, .07, -4 + 1.5 * k + s, 3000), .10 + .06 * k, -6 - k) for k in range(3)]
+    air = curve(of(FLOUR, [1, 0, 3][i], .5, pitch=-7 + s, hp=70, lp=2600, attack=-2, drive_=1.5), [(0, 0), (.5, -8)])
+    return mix((burst, 0, 0), *tears, (flesh(i, .2, -10 + s, 2800), 0, -1), (of(LETTUCE, i, .3, pitch=-8, hp=200, lp=4500), .01, -5), (air, 0, -1), (L(cut(DJEMBE, 0, .9), pitch=-3 + s, hp=45, lp=700, dur=.35)[0], 0, -3), (breath(i, .4, -9 + s, 2800), .01, -4), *clots, (dust(i, .6, -2, 1000, 8000), .04, -14), (sub(.32, 102, 42, .05, .26), 0, -1), tail=.7, wet=-15, secs=1.3)
 
 # ---------------------------------------------------------------- the seed head
 @sound(1, lufs=-13, exact=1.0, says='1.0 s warning: a great soft thing wakes: a deep skin beating faster and faster, thick fibre creaking tight, a huge breath drawn in')

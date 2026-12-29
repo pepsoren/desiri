@@ -20,7 +20,8 @@ C = dict(
  moda=dict(hips=.86, spine=.98, chest=1.22, neck=1.70, head=1.78, hy=.05, SH=(.440, -.035, 1.60), EL=(.680, -.025, 1.285), WR=(.940, .075, 1.045), D=(.60, .10, -.79), S=(-.36, 1, -.15), k=1.0, HIP=(.215, .0, .82), KN=(.245, .02, .485), AN=(.285, -.02, .15), TOE=(.31, .20, .03), split=((.86, 1.06), (1.10, 1.36)), leg=((.66, .84), (.40, .50), (.10, .16)), drop=22, fdrop=8,
   right=((.55, 0, 1.56), (.80, -.03, 1.20), (.952, .284, .811), (.28, .58, -.72), (-.2, .8, .55))),
  mender=dict(hips=.98, spine=1.08, chest=1.26, neck=1.585, head=1.665, hy=-.004, SH=(.220, -.005, 1.484), EL=(.408, -.022, 1.262), WR=(.556, .040, 1.058), D=(.18, .10, -.98), S=(-.30, .95, .04), k=.66, HIP=(.088, 0, .93), KN=(.128, .012, .54), AN=(.150, -.030, .110), TOE=(.178, .11, .02), split=((1.02, 1.14), (1.18, 1.34)), leg=((.80, .96), (.47, .61), (.07, .13)), drop=26, fdrop=10, thumb=(.064, .082),
-  right=((.220, -.005, 1.484), (.418, -.022, 1.172), (.590, .040, .872), (.10, .10, -.99), (-.30, .95, .06)))).get(K)
+  right=((.220, -.005, 1.484), (.418, -.022, 1.172), (.590, .040, .872), (.10, .10, -.99), (-.30, .95, .06))),
+ bali=dict(hips=.98, spine=1.08, chest=1.24, neck=1.520, head=1.600, hy=-.012, SH=(.206, -.028, 1.408), EL=(.313, -.058, 1.186), WR=(.420, .026, .976), D=(.205, .055, -.975), S=(-.55, .83, .05), k=.68, HIP=(.094, 0, .93), KN=(.150, -.012, .54), AN=(.185, -.064, .105), TOE=(.226, .080, .02), split=((1.02, 1.16), (1.18, 1.34)), leg=((.80, .98), (.47, .61), (.07, .13)), drop=16, fdrop=4)).get(K)
 CAPE_ = [(0, -.125, 1.50), (0, -.255, 1.10), (0, -.345, .66), (0, -.395, .20)]
 EXTRA = {'korda': {'reelR': ((.176, -.292, 1.615), (.176, -.392, 1.615), 'chest'), 'reelL': ((-.176, -.292, 1.615), (-.176, -.392, 1.615), 'chest')}, 'azza': {'cape1': (CAPE_[0], CAPE_[1], 'chest'), 'cape2': (CAPE_[1], CAPE_[2], 'cape1'), 'cape3': (CAPE_[2], CAPE_[3], 'cape2'), 'plait': ((.086, .158, 1.42), (.084, .150, 1.02), 'chest')}, 'reva': {'cloth1': ((.120, .134, 1.075), (.150, .176, .86), 'hips'), 'cloth2': ((.150, .176, .86), (.172, .155, .58), 'cloth1')}, 'moda': {'barrels': ((1.10, .60, .43), (1.127, .656, .36), 'forearmR')}, 'ines': {'tail1': ((0, -.13, 1.755), (0, -.150, 1.62), 'head'), 'tail2': ((0, -.150, 1.62), (0, -.166, 1.48), 'tail1')}, 'koshen': {'sign': ((0, -.24, 1.10), (0, -.33, 1.50), 'chest')}, 'morra': {}, 'merjensy': {}}.get(K, {})
 if K == 'mender':
@@ -60,7 +61,9 @@ if C:
         if K == 'sella': B['coatF' + s] = (f((.075, .075, .57)), f((.13, .12, .31)), 'hips'); B['coatB' + s] = (f((.075, -.075, .57)), f((.13, -.13, .31)), 'hips')
         if K == 'anka': B['coatF' + s] = (f((.055, .135, 1.09)), f((.065, .165, .48)), 'hips'); B['coatB' + s] = (f((.055, -.125, 1.09)), f((.065, -.165, .48)), 'hips'); B['plate' + s] = (f((.165, .010, 1.12)), f((.235, .010, .88)), 'hips')
         if K == 'ines': B['coatF' + s] = (f((.11, .11, 1.02)), f((.24, .13, .25)), 'hips'); B['coatB' + s] = (f((.11, -.08, 1.02)), f((.20, -.24, .40)), 'hips')
+    if K == 'bali': exec(compile(open(os.path.join(here, 'bali_rig.py')).read(), 'bali_rig', 'exec'))
     B.update(EXTRA); B['weapon'] = (hd(.10, 0, -.045), hd(.10, 0, -.045) + V((0, .1, 0)), 'handR')
+    if K == 'bali': B['weapon'] = bali_seat()
     arm = bpy.data.armatures.new('Rig'); rig = bpy.data.objects.new('Rig', arm); bpy.context.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
     for n, (a, t, p) in B.items(): e = arm.edit_bones.new(n); e.head, e.tail = a, t; e.parent = arm.edit_bones[p] if p else None
     bpy.ops.object.mode_set(mode='OBJECT'); names = list(B)
@@ -148,6 +151,7 @@ def fringew(P):
 def tailcloth(P): W = zero(P); z = P[:, 2]; a, b = 1 - ss(.90, .985, z), 1 - ss(.72, .84, z); W[:, I['hips']] = 1 - a; W[:, I['tail1']] = a * (1 - b); W[:, I['tail2']] = a * b; return W
 def who(part, n):
     base = n.split('.')[0]; s = 'L' if base.endswith('L') else 'R'
+    if K == 'bali': return bali_who(part, base, s)
     if K == 'mender':
         if part.startswith('buddy/'): return buddy.follow(part[6:], base, I, len(names))
         if part == 'wraps' and base.startswith('Cap'): return mix(**{'upperarm' + s: .4, 'shoulder' + s: .2, 'chest': .4})
@@ -322,6 +326,8 @@ def stand(b):
 if CREATURE:
     clips = {}; exec("def clip0(): \n    for pb in PB: pb.rotation_mode = 'QUATERNION'; pb.keyframe_insert('rotation_quaternion', frame=0)"); rig.animation_data_create(); rig.animation_data.action = bpy.data.actions.new('stand'); clip0()
     bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', OUT + '_rigged.glb'), export_animation_mode='ACTIONS', export_all_influences=False, **opts); sys.exit()
+if K == 'bali':
+    exec(compile(open(os.path.join(here, 'bali_poses.py')).read(), 'bali_poses', 'exec')); bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', OUT + '_rigged.glb'), export_animation_mode='ACTIONS', export_all_influences=False, **opts); sys.exit()
 if K == 'mender' and not ALONE:
     exec(compile(open(os.path.join(here, 'mender_poses.py')).read(), 'mender_poses', 'exec')); bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', OUT + '_rigged.glb'), export_animation_mode='ACTIONS', export_all_influences=False, **opts); sys.exit()
 clip('idle', [(i * 6, torn(2 * math.pi * i / 10)) for i in range(11)] if TORN else [(0, stand(0)), (15, stand(.8)), (30, stand(1.6)), (45, stand(.8)), (60, stand(0))])

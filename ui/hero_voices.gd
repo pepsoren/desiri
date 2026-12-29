@@ -20,8 +20,9 @@ const SKILLS := {
 	"ring_windup": "skill2", "ines_recall": "skill1", "ines_reel": "skill2", "stake_in": "skill1", "ride_windup": "skill2",
 	"listen_plant": "skill1", "hole_open": "skill2", "lamp_on": "skill1", "overload_start": "skill2", "moda_wall_up": "skill1", "moda_overheat": "skill2",
 	"reva_dash": "skill1", "reva_rush": "skill2", "azza_frost_windup": "skill1", "azza_drain_windup": "skill2",
-	"sella_harvest": "skill1", "sella_mushroom_cast": "skill2", "korda_flip_far": "skill1", "korda_flip_first": "skill2",
-	"anka_magnet_up": "skill1", "anka_charge_wind": "skill2",
+	"sella_harvest": "skill1", "sella_sling": "skill2", "korda_flip_far": "skill1", "korda_flip_first": "skill2",
+	"anka_magnet_up": "skill1", "anka_charge_wind": "skill2", "mender_quill_in": "skill1", "mender_leap": "skill2",
+	"bali_sink": "skill1", "bali_throw_wind": "skill2",
 }
 const DROP := "bell_land" # Sunday's, said only when it stands over a friend
 const DROP_OVER := 3.0 # metres

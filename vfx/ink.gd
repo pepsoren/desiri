@@ -30,6 +30,9 @@ const MENDER := Color("2c8d97") # his creature's bruised teal: spit and what hea
 const MENDER_DEEP := Color("1d4a5c") # the same in its shade: strings, stains
 const MENDER_CORAL := Color("e8806f") # its raw mouths: what hurts
 const MENDER_SLATE := Color("39405c") # his wraps, and the dust the two of them throw up
+const BALI := Color("7d9853") # dry moss: b7c56a as it looks once the light of the city, which makes all of it warmer and stronger, is on it
+const BALI_LINEN := Color("dfe3c9") # the pale edge of his strokes, and his cloth
+const BALI_OLIVE := Color("4c5a2b") # their shadow, and the cord
 const QUILL := Color("e4e2c4") # its quills, dirty white
 
 const DUST := Color("7d847b")

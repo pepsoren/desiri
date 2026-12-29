@@ -174,7 +174,10 @@ func _serve() -> void:
 		if _now < t.gone:
 			t.ability.serve_thing(self, t)
 	flights.advance(self)
-	flying = flying.filter(func(f: RefCounted) -> bool: return f.step(self))
+	var up := flying
+	flying = [] # what one that ends lets fly goes on from here
+	up = up.filter(func(f: RefCounted) -> bool: return f.step(self))
+	flying = up + flying
 	_session.things.land(self, _now)
 	healing.settle(self)
 
@@ -423,6 +426,8 @@ func damage(p: Node, amount: int, by := 0, area := false, weapon := false, at_mo
 				sheltered = lets
 				shelter = t
 			opened = maxf(opened, t.ability.opens(t, p, _now))
+			if foe:
+				opened = maxf(opened, t.ability.opens_for(t, p, foe, _now))
 	var dealt := amount * share * sheltered * (1.0 + opened)
 	if foe:
 		dealt *= foe.kit.mods.hurts(weapon, _now)

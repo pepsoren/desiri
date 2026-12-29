@@ -24,7 +24,7 @@ var walls: Array[Node] = []
 
 
 func _ready() -> void:
-	parts = ["numbers", "spit", "quill", "missed", "again", "both", "leap", "over_air", "held", "fetch", "more", "alone", "walls", "stopped", "shown", "cards", "keys"]
+	parts = ["numbers", "spit", "quill", "missed", "again", "both", "told", "leap", "over_air", "held", "fetch", "more", "alone", "walls", "stopped", "shown", "cards", "keys"]
 	if "--map=hill" in OS.get_cmdline_user_args():
 		where = "hill"
 		parts = ["ground"]
@@ -116,8 +116,8 @@ func throw(p: Player, to: Player) -> void:
 func _numbers() -> void:
 	await _open_way()
 	var h: RefCounted = Heroes.all()[MENDER]
-	check(MENDER == Heroes.all().size() - 1 and h.health == 200 and near(h.speed, Tuning.RUN_SPEED, 0.001), "last in the list, 200 health, normal speed")
-	check(Spit.DAMAGE == 70 and Spit.EVERY == 60 and Spit.SPEED == 34.0 and Spit.GRAVITY == 14.0, "Spit: 70, one a second, 34 m/s, gravity 14")
+	check(h.health == 200 and near(h.speed, Tuning.RUN_SPEED, 0.001), "200 health, normal speed")
+	check(Spit.DAMAGE == 55 and Spit.EVERY == 60 and Spit.SPEED == 34.0 and Spit.GRAVITY == 14.0, "Spit: 55, one a second, 34 m/s, gravity 14")
 	check(Quill.HEALS == 35.0 and Quill.LASTS == 6.0 and Quill.WAIT == 4.0 and Quill.MISSED == 0.5, "Quill: 35 a second for 6 s, 4 s wait, half when it misses")
 	check(Leap.WAIT == 10.0 and Fetch.REACH == 22.0 and Fetch.RADIUS == 6.0 and Fetch.MORE == 0.25 and Fetch.LASTS == 6.0 and Fetch.DAMAGE == 30, "Leap 10 s; Fetch 22 m, 6 m, 25% for 6 s, 30 damage")
 	check(h.abilities[Kit.ULTIMATE].cost == 150 * 60, "and 150 s of charge")
@@ -138,7 +138,7 @@ func _spit() -> void:
 		if foe.health < before:
 			hits.append([i, before - foe.health])
 			before = foe.health
-	check(hits.size() >= 2 and hits[0][1] == 70 and hits[1][0] - hits[0][0] == 60, "70 to the one it hits, one a second (%s)" % [hits])
+	check(hits.size() >= 2 and hits[0][1] == 55 and hits[1][0] - hits[0][0] == 60, "55 to the one it hits, one a second (%s)" % [hits])
 	check(near_by.health == near_by.hero.health and mate.health == mate.hero.health, "nobody beside them, and it goes past a friend")
 	check(hits and hits[0][0] in range(28, 42), "it takes its time over 15 m")
 	aims[p.id] = foe.global_position + Vector3(0, 1.1, 0)
@@ -239,6 +239,34 @@ func _both() -> void:
 	var from := mate.health
 	run(120)
 	check(near(mate.health - from, 70, 3), "two of them do not add up (%d in 2 s)" % (mate.health - from))
+
+
+## What the two screens are told while one heals the other, see abilities/healing.gd.
+func _told() -> void:
+	await _open_way()
+	var h := healer()
+	var f := other(0, at(6.0))
+	run(3)
+	var ear := Ear.new()
+	var healing := preload("res://abilities/healing.gd").new()
+	for i in 240:
+		ear.at += 1
+		if i < 180:
+			healing.offer(f, 35.0, h)
+			healing.offer(h, 35.0, h)
+		healing.settle(ear)
+	var given: Array = ear.said.filter(func(w: Array) -> bool: return w[2][2] > 0)
+	var sum: int = given.reduce(func(so_far: int, w: Array) -> int: return so_far + w[2][2], 0)
+	check(ear.said[0] == [1, "healed", [h.id, f.id, 0], [f.id]], "the healed one is told at once that it begins (%s)" % [ear.said[0]])
+	check(given.size() in range(6, 8) and sum == 105, "then both are, twice a second, and it adds up: %d in %d words for 3 s of 35" % [sum, given.size()])
+	check(given.all(func(w: Array) -> bool: return w[3] == [h.id, f.id]), "only the two of them, and nothing for what he gives himself")
+	ear.said.clear()
+	ear.room = 0.0
+	for i in 60:
+		ear.at += 1
+		healing.offer(f, 35.0, h)
+		healing.settle(ear)
+	check(ear.said.is_empty(), "a friend in full health is told nothing")
 
 
 func _leap() -> void:
@@ -606,3 +634,18 @@ func _keys() -> void:
 	k = keys_shown(p)
 	check(k.Spit.state == "ready" and k.Quill.state == "ready" and k.Leap.state == "ready", "and come back with it")
 
+
+## A server that only listens.
+class Ear extends RefCounted:
+	signal healed(info: Dictionary)
+	var at := 0
+	var room := 1000.0 # health the friend can still take
+	var said := [] # [tick, kind, data, to]
+	func now() -> int:
+		return at
+	func heal(_p: Node, amount: float) -> float:
+		var got := minf(room, amount)
+		room -= got
+		return got
+	func tell(kind: String, data: Array, to: Array = []) -> void:
+		said.append([at, kind, data, to])

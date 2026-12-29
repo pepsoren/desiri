@@ -195,7 +195,7 @@ func _roles(mine: Array[Player]) -> Dictionary:
 					out.damage.append(p)
 				else:
 					out.front = p
-			"koshen", "reva":
+			"koshen", "reva", "bali":
 				if out.flank: # two who go round: the second fights with the others
 					out.damage.append(p)
 				else:

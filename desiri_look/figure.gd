@@ -12,7 +12,7 @@ const BODY := {
 	"moda": "res://art/moda_rigged.glb",
 	"reva": "res://art/reva_rigged.glb", "azza": "res://art/azza_rigged.glb", "sella": "res://art/sella_rigged.glb",
 	"korda": "res://art/korda_rigged.glb", "korda_far": "res://art/korda_torn_rigged.glb", # two sides of one tape
-	"anka": "res://art/anka_rigged.glb", "mender": "res://art/mender_rigged.glb",
+	"anka": "res://art/anka_rigged.glb", "mender": "res://art/mender_rigged.glb", "bali": "res://art/bali_rigged.glb",
 }
 const LIGHT := {"glow_wick": Color("8dffb0"), "glow_charge": Color("c8ebfc")} # Merjensy's lanterns burn green: amber is the cart's
 const OWN_SHADE := Color("7d79a4")

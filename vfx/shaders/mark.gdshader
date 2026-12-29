@@ -4,6 +4,8 @@
 //   form 0 an area you should read: a hard rim, hatching, filling up as `fill` goes 0..1
 //        1 cracks spreading from the middle     2 a torn burst (scorch, wet)     3 a ring of sound
 //        4 a place that does you good: rim and slow petals     5 a pit
+//        6 a star of blades that point in from the edge and close as `fill` goes 0..1: where a spear comes down
+//        7 the floor split by one: narrow cracks out to the edge, lit along it as far out as `fill`
 shader_type spatial;
 render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, shadows_disabled;
 stencil_mode read, compare_not_equal, 1;
@@ -97,6 +99,38 @@ void fragment() {
 		col = mix(tint.rgb, crew.rgb, hard * crew.a);
 		col = tone(col, 1.0, step(back, wide * 0.3) * 0.7 * step(0.0, back));
 		alpha = max(hard, torn * 0.55) * (1.0 - gone * gone);
+	} else if (form > 5.5) {
+		float many = form > 6.5 ? 10.0 : clamp(floor(radius * 2.0 + 4.0), 6.0, 9.0);
+		float turn_ = a / 6.28318 * many;
+		float id = mod(floor(turn_), many);
+		float h = fract(sin(id * 12.99 + floor(seed * 40.0)) * 437.58);
+		float off = (fract(turn_) - 0.5 - (h - 0.5) * 0.45) * 6.28318 / many * r; // metres beside the middle of this one
+		if (form > 6.5) { // stone breaks in straight pieces
+			off += (abs(fract(r * (0.75 + h) / sqrt(radius / 2.4) + h * 7.0) - 0.5) - 0.25) * 0.24 * min(1.0, radius / 2.4) * min(q * 2.5, 1.0) + (abs(fract(r * 3.1 + h * 3.0) - 0.5) - 0.25) * 0.05 * min(1.0, radius / 1.2);
+		}
+		float share = sqrt(radius / 2.4);
+		if (form < 6.5) {
+			float from = 1.0 - mix(mix(0.20, 0.34, h), 1.0, fill);
+			float s = (q - from) / max(1.0 - from, 0.001);
+			float w = 0.135 * share * pow(clamp(s, 0.0, 1.0), 0.7) * min(1.0, (1.0 - q) * radius / (0.16 * share)) * step(0.0, s);
+			w = max(w, px * 0.8 * step(0.0, s));
+			float in_ = 1.0 - smoothstep(w - px, w + px * 0.5, abs(off));
+			float dark = 1.0 - smoothstep(w + 0.045 * share - px, w + 0.045 * share + px, abs(off));
+			col = mix(tint.rgb * tint.rgb * 0.22, mix(tint.rgb, crew.rgb, step(0.62, s) * crew.a), in_);
+			alpha = max(in_, dark * step(0.0, s) * 0.75);
+			float slit = max(1.0 - smoothstep(0.035 * share, 0.035 * share + px, abs(d.x) + max(0.0, abs(d.z) - 0.22 * share)), 1.0 - smoothstep(0.035 * share, 0.035 * share + px, abs(d.z) + max(0.0, abs(d.x) - 0.22 * share)));
+			col = mix(col, tint.rgb, slit);
+			alpha = max(max(alpha, slit), 0.10 + 0.14 * fill); // and the floor between them a shade darker: all of it is meant
+			col = alpha < 0.3 ? crew.rgb * 0.35 : col;
+		} else {
+			float reach = h > 0.45 ? 1.0 : 0.55 + h * 0.6;
+			float w = min(0.050 * share, r * 0.10) * pow(clamp(1.0 - q / reach, 0.0, 1.0), 0.7);
+			w = max(w, px * 0.6) * step(q, reach);
+			float in_ = 1.0 - smoothstep(w - px * 0.5, w + px * 0.5, abs(off));
+			float lit = (1.0 - smoothstep(w + 0.022 * share, w + 0.022 * share + px, abs(off))) * step(q, min(reach, fill + (n - 0.5) * 0.12));
+			col = mix(tint.rgb, vec3(0.022, 0.018, 0.020), in_);
+			alpha = max(in_ * step(gone * 1.1, n + 0.05), lit);
+		}
 	} else {
 		float edge = 1.0 - q - n * 0.10;
 		alpha = smoothstep(0.0, 0.01 + px / radius, edge) * step(gone, n + 0.02);
@@ -106,7 +140,7 @@ void fragment() {
 		col = mix(mix(dark, tint.rgb, glow), vec3(0.23, 0.21, 0.22), ledge);
 	}
 	alpha *= step(inner, r);
-	if (form < 0.5 || form > 2.5) {
+	if (form < 0.5 || form > 2.5 && form < 5.5) {
 		alpha *= step(gone, 0.98) * (form > 4.5 ? 1.0 : 1.0 - gone);
 	}
 	if (alpha < 0.01) {

@@ -55,7 +55,9 @@ def through(tri, a, b):
 
 
 def main():
+    global HAFT
     d = json.load(open(sys.argv[1])); body = Body(d); bad = 0
+    HAFT = tuple(d.get("haft", HAFT)); head = d.get("head", HEAD) # a spear is all shaft
     for move, frames in d["moves"].items():
         worst = {}
         for n, f in enumerate(frames):
@@ -72,14 +74,14 @@ def main():
             disc = np.where(np.abs(q[:, 0]) > 0.15, disc, np.minimum(disc, 0.10 - np.hypot(q[:, 1] - HEAD[0], q[:, 2])))
             for name in set(names[hit]):
                 worst.setdefault(("haft right through", name), []).append((0.05, n))
-            for what, much in (("haft into", deep), ("head into", disc)):
+            for what, much in (("haft into", deep), ("head into", disc)) if head else (("haft into", deep),):
                 for i in np.flatnonzero(much > MAY):
                     worst.setdefault((what, names[own[i]]), []).append((much[i], n))
         bad += bool(worst)
         print("  %s  %s" % ("FAIL" if worst else "ok  ", move))
         for (what, name), all_ in sorted(worst.items()):
             when = sorted({n for _, n in all_})
-            print("          %-20s %-12s %4.1f cm, %d of %d pictures, %.2f to %.2f s" % (what, name, 100 * max(a for a, _ in all_), len(when), len(frames), when[0] / 20, when[-1] / 20))
+            print("          %-20s %-12s %4.1f cm, %d of %d pictures, %.2f to %.2f s" % (what, name, 100 * max(a for a, _ in all_), len(when), len(frames), frames[when[0]].get("t", when[0] / 20), frames[when[-1]].get("t", when[-1] / 20)) + "".join("  " + frames[k]["by"] for k in (when[0], when[-1]) if "by" in frames[k]))
     print("ALL passed" if not bad else "%d moves fail" % bad)
     return bad > 0
 

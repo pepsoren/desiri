@@ -36,6 +36,9 @@ static func load_glb(path: String) -> Node3D:
 	if "anka_rigged" in path:
 		var at := BoneAttachment3D.new(); var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]; sk.add_child(at); at.bone_name = "weapon"
 		var gun := load_glb("res://out/anka_hammer_done.glb"); at.add_child(gun); gun.transform = Transform3D(sk.get_bone_global_rest(sk.find_bone("weapon")).basis.inverse(), Vector3.ZERO)
+	if "bali_rigged" in path or "bali_arms" in path:
+		var at := BoneAttachment3D.new(); var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]; sk.add_child(at); at.bone_name = "weapon"; at.name = "Spear"
+		var spear := load_glb("res://out/bali_spear_done.glb"); at.add_child(spear); spear.transform = Transform3D(sk.get_bone_global_rest(sk.find_bone("weapon")).basis.inverse(), Vector3.ZERO)
 	if "reva_rigged" in path:
 		var at := BoneAttachment3D.new(); var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]; sk.add_child(at); at.bone_name = "handR"
 		var b := load_glb("res://out/reva_blade_done.glb"); at.add_child(b); b.transform = Transform3D(sk.get_bone_global_rest(sk.find_bone("handR"))).affine_inverse() * HELD
@@ -54,6 +57,7 @@ func _run() -> void:
 	dress(me); var ap: AnimationPlayer = me.find_children("*", "AnimationPlayer", true, false)[0]; print(ap.get_animation_list())
 	for i in range(1, a.size()):
 		var p := a[i].split(":"); ap.play(p[0]); ap.seek(float(p[1]), true); ap.pause(); me.rotation_degrees.y = float(p[2]); cam.fov = float(p[4]) if p.size() > 4 else 30.0; cam.look_at_from_position(Vector3(0, float(p[5]) if p.size() > 5 else 1.5, float(p[6]) if p.size() > 6 else 6.0), Vector3(0, float(p[3]) if p.size() > 3 else 1.12, 0))
+		if pre == "bali": for q in me.find_children("Spear", "", true, false): q.visible = not p[0] in ["fist", "open_guard"]
 		for k in 4: await process_frame
 		await RenderingServer.frame_post_draw
 		view.get_texture().get_image().save_png("res://out/pose-%s-%d.png" % [pre, i])

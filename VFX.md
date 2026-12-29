@@ -33,6 +33,7 @@ Risk of Rain 2 first, Deadlock second: flat shapes with hard cut edges in two or
 | Korda | magenta `ff2fb0`, glossy brown-black tape | thin lines and flat strips that run, whip and tear away, scraps that tumble. Nothing round and soft, never a star. |
 | Anka | pale mint `7ff0c4`, dark scrap iron `4b5257`, dead grey stone | plates, bolts, bent bars and shavings that fly to the magnet, stick, shiver and fly out again; thin jagged arcs from metal to metal and light *in* cracks; stone chips and dust. Heavy: the ground answers. The mint is always a line, never round and never on the floor as light, so it is not taken for Merjensy's lamps. |
 | the healer (`mender`) | bruised teal `2c8d97` and `1d4a5c`, dusty coral `e8806f`, slate, dirty bone `e4e2c4` | spit: a lumpy gob on a sagging string, teal outside and raw coral inside, never lit from within (heat 0). Quills: slim, a little bent, plain bone; one shape for all of them, in the air, in walls, in people. Dust the colour of the street with slate in it. Coral is only for wounds and for the sign over somebody who takes more damage. |
+| Bali | dry moss `7d9853` (the light of the maps makes it warmer: pick no yellower), a linen edge `dfe3c9`, olive `4c5a2b` in the shadow and in the cord | one straight line in every moment (the line style `BLADE`: a thin shaft that opens into a blade, linen along the top, thinning out from behind), long at once and gone in a fifth of a second. What it passes is pressed aside: chaff, dust, crumbs. The ground splits in narrow straight cracks (`SPLIT`), exactly as far as it hurts; where he will come down blades close in from the edge (`POINTS`). No hoops, no glow, nothing that swings. What goes by his own eyes, or straight at the eye, is `GUST`: the same air, but it keeps its width whichever way it points. Bare hands push a short blunt press of it (`PRESS`), never a point. Every line starts where his hand, sole, point or butt is drawn (bali_look.gd). |
 
 ## How to play one
 
@@ -53,10 +54,11 @@ A new moment: write a function with its name in the right `vfx/book_*.gd` and ad
 - **Morra:** `bolt_fire`, `bolt_hit`, `kite_open`, `kite_hit`, `kite_down`, `kite_folds`, `stake`, `peg_break`, `ride`, `ride_go`, `cloth_wind`, `cloth`, `cloth_over`
 - **Reva:** `blade_throw`, `blade_whirl`, `blade_turn`, `blade_catch`, `dash`, `dash_ghost`, `dash_air`, `dash_bump`, `rush`, `rush_wisp`, `rush_air`, `unseen_windup`, `vanish`, `appear`
 - **Azza:** `azza_fire`, `azza_fire_burst`, `azza_full`, `azza_frost_mist`, `azza_drain`, `azza_drain_hit`, `azza_drain_back`, `azza_light_trail`, `azza_black_windup`, `azza_black`, `azza_trail`, `azza_black_burst`, `azza_ember`
-- **Sella:** `sella_toss`, `sella_trail`, `sella_stick`, `sella_ripe`, `sella_breath`, `sella_swell`, `sella_pop`, `sella_hit`, `sella_wither`, `sella_break`, `sella_harvest`, `sella_fill`, `sella_full`, `sella_mushroom_cast`, `sella_mushroom_grow`, `sella_mushroom_up`, `sella_bounce`, `sella_mushroom_hit`, `sella_mushroom_break`, `sella_mushroom_wither`, `sella_seed_windup`, `sella_seed_open`, `sella_seed_drift`, `sella_rain`, `sella_seed_hit`, `sella_seed_down`, `sella_seed_tear`, `sella_seed_land`, `sella_spore`
+- **Sella:** `sella_toss`, `sella_trail`, `sella_stick`, `sella_ripe`, `sella_breath`, `sella_swell`, `sella_pop`, `sella_hit`, `sella_wither`, `sella_break`, `sella_harvest`, `sella_fill`, `sella_full`, `sella_sling_wind`, `sella_sling`, `sella_sling_burst`, `sella_seed_windup`, `sella_seed_open`, `sella_seed_drift`, `sella_rain`, `sella_seed_hit`, `sella_seed_down`, `sella_seed_tear`, `sella_seed_land`, `sella_spore`
 - **Korda:** `korda_needle`, `korda_needle_end`, `korda_lash_wind`, `korda_lash`, `korda_lash_end`, `korda_rewind`, `korda_rewound`, `korda_tie`, `korda_untie`, `korda_torn`, `korda_guard`, `korda_guard_hit`, `korda_catch`, `korda_flip_wind`, `korda_flip_far`, `korda_flip_first`, `korda_loop_throw`, `korda_loop_land`, `korda_loop_start`, `korda_loop_hit`, `korda_loop_break`, `korda_loop_end`, `korda_playback_wind`, `korda_playback`, `korda_playback_end`, `korda_echo_on`, `korda_echo_hit`, `korda_echo_sent`, `korda_echo_off`, `korda_marked`, `korda_reel_wind`, `korda_reel_open`, `korda_reel_end`
 - **Anka:** `anka_swing`, `anka_hit`, `anka_wall`, `anka_break`, `anka_lift`, `anka_hook`, `anka_full`, `anka_blast`, `anka_puff`, `anka_drop`, `anka_lower`, `anka_run`, `anka_grab`, `anka_drag`, `anka_slam`, `anka_stop`, `anka_aside`, `anka_falls`, `anka_beat`, `anka_restart`, `anka_turns`, `anka_rise`
 - **The healer:** `mender_spit`, `mender_splat`, `mender_spit_hit`, `mender_quill`, `mender_quill_wall`, `mender_quill_in`, `mender_quill_out`, `mender_pulse`, `mender_leap`, `mender_trail`, `mender_bound`, `mender_down`, `mender_paw`, `mender_pounce`, `mender_burst`, `mender_pierced`, `mender_drip`, `mender_shed`
+- **Bali:** `bali_thrust`, `bali_thrust_hit`, `bali_thrust_wall`, `bali_sink`, `bali_leap`, `bali_wake`, `bali_leap_hit`, `bali_slide`, `bali_plant`, `bali_spring`, `bali_rise`, `bali_gather`, `bali_dive`, `bali_land`, `bali_stuck`, `bali_free`, `bali_throw`, `bali_spear_in`, `bali_spear_wall`, `bali_grip`, `bali_out`, `bali_torn`, `bali_home`, `bali_fist`, `bali_fist_hit`, `bali_kick_hit`. `vfx/show_bali.gd` plays them from `abilities/bali_state.gd` and draws what lasts: wakes, the marks, the cord, the sign.
 
 ## The parts
 
@@ -65,7 +67,7 @@ A new moment: write a function with its name in the right `vfx/book_*.gd` and ad
 | `vfx/kit.gd` | the pieces: `bit` (a small shape), `strip` (a line), `chunk` (a lump), `sheet` (a swept surface), `mark` (on the ground) and `mark_on` (on a wall), `scrap` (a plate, bolt, bar, shaving or quill that flies and bounces), `flash` (a light), and `still`/`cord`/`stuck` (a piece of scrap held in place), which must be said again every frame |
 | `vfx/stage.gd` | the moments by name, and groups many share: `pop`, `puffs`, `slivers`, `rubble`, `hoop`, `blast`, `jolt` |
 | `vfx/book_*.gd` | what each moment is made of |
-| `vfx/show_*.gd`, `lamp.gd`, `bolt.gd` | what lasts: Sunday's Ring, Merjensy's beam and lamps, Morra's circle and bolt, Anka's field, the scrap on her hammer and the arcs round her |
+| `vfx/show_*.gd`, `lamp.gd`, `bolt.gd` | what lasts: Sunday's Ring, Merjensy's beam and lamps, Morra's circle and bolt, Anka's field, the scrap on her hammer and the arcs round her, all of what Bali does |
 | `vfx/people.gd`, `husk.gd` | watches everyone: hurt, healed, killed, running, landing, wading, slowed, staggered |
 | `vfx/air.gd` | what always moves: dust, ash, mist, far smoke, the cart's sparks and wheels |
 | `vfx/warm.gd` | draws one of everything behind the menu, so no shader is built in a fight |
@@ -110,6 +112,8 @@ round it, shapes are held to a share of the view (crosses and smoke the least). 
 tools/window_m.sh 115 <log> --audio-driver Dummy res://tests/vfx/shots.tscn -- <hero|people|world> [only=toll]
 tests/motion/window.sh 80 <log> --audio-driver Dummy res://tests/vfx/anka_shots.tscn -- hammer|breaks|magnet|far|charge|slam|restart|own_restart|steps
 tests/motion/window.sh 90 <log> --audio-driver Dummy res://tests/vfx/mender_shots.tscn -- [only=own] [hill] [reduced] spit|quill|healed|leap|fetch|burst|marked|cost
+tests/motion/window.sh 80 <log> --audio-driver Dummy res://tests/vfx/bali_shots.tscn -- [only=own,far] [hill] [reduced] [film] thrust|walls|leaps|vault|throw|marks|fists|back|cut|costs|some
+tests/vfx/film.sh bali_own    # clips of what a `film` run kept, half speed: screens/vfx/film_*.mp4
 tests/vfx/strips.sh          # side by side: screens/vfx/strip_*.png
 tools/window_m.sh 90 <log> --audio-driver Dummy res://tests/vfx/perf.tscn -- --seconds=45 [--off=effects] [--pictures]
 ```

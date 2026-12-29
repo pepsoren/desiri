@@ -67,6 +67,8 @@ func _run() -> void:
 			await _save("%s-%s" % [key, v[0]])
 	if "turn" in what: # front, side, back, straight on, as on a turnaround sheet
 		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; view.size = Vector2i(900, 1100); cam.fov = 12
+		if key.begins_with("bali"): view.size = Vector2i(1350, 1650)
+		if key == "bali_spear": me.position.y = 0.85 # his spear, standing on the floor at his scale
 		for v: Array in [["t1", 180.0], ["t2", 90.0], ["t3", 0.0]]:
 			hold.rotation_degrees.y = v[1]; cam.position = Vector3(0, tall * 0.55, tall * 5.6); cam.look_at(Vector3(0, tall * 0.5, 0))
 			await _save("%s-%s" % [key, v[0]])
@@ -74,6 +76,19 @@ func _run() -> void:
 		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; sun.rotation_degrees = Vector3(-40, -26, 0); view.size = Vector2i(1344, 756); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 756.0 / 1780.0 * 0.985
 		hold.rotation_degrees.y = 180.0; cam.position = Vector3(0.0011, 1.692 + 185.0 / 1780.0 * 0.985, 6); cam.rotation = Vector3.ZERO; await _save("%s-tf" % key)
 		cam.size = 756.0 / 1740.0 * 0.985; hold.rotation_degrees.y = 90.0; cam.position = Vector3(-0.034 - 18.0 / 1740.0 * 0.985, 1.692 + 169.0 / 1740.0 * 0.985, 6); await _save("%s-ts" % key)
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	if "lying" in what: # his spear lying as in the designer's picture, 1144 px a metre (twice the picture)
+		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; sun.rotation_degrees = Vector3(-52, -20, 0); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.rotation = Vector3.ZERO; view.size = Vector2i(2688, 400); cam.size = 400.0 / 1144.0; hold.rotation_degrees = Vector3(0, 0, 90)
+		cam.position = Vector3(-1.30 + (672.0 - 57.0) / 572.0, 0, 6); await _save("%s-j1" % key); cam.size = 0.16; view.size = Vector2i(1600, 400); cam.position = Vector3(-1.02, 0, 6); await _save("%s-j2" % key); cam.projection = Camera3D.PROJECTION_PERSPECTIVE; hold.rotation_degrees = Vector3.ZERO
+	if "bali" in what: # Bali only: the scale and framing of the designer's own pictures (round-11), the sheet doubled and the face at its own size
+		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; sun.rotation_degrees = Vector3(-42, -34, 0); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.rotation = Vector3.ZERO
+		sun.directional_shadow_max_distance = 14.0;
+		view.size = Vector2i(1344, 756); cam.size = 756.0 / 1538.0
+		hold.rotation_degrees.y = 180.0; cam.position = Vector3(336.0 / 1538.0, 1.553 + 122.0 / 1538.0, 6); await _save("%s-jf" % key)
+		hold.rotation_degrees.y = 90.0; cam.position = Vector3(-320.0 / 1538.0, 1.553 + 122.0 / 1538.0, 6); await _save("%s-js" % key)
+		view.size = Vector2i(1260, 2040); cam.size = 680.0 / 354.0
+		for v: Array in [["j1", 180.0, 223.0, 230.0], ["j2", 90.0, 668.0, 668.0], ["j3", 0.0, 1120.0, 1120.0]]:
+			hold.rotation_degrees.y = v[1]; cam.position = Vector3((v[3] - v[2]) / 354.0, (718.0 - 400.0) / 354.0, 6); await _save("%s-%s" % [key, v[0]])
 		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	if "hands" in what: # close to both hands, from the front and the outside
 		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; view.size = Vector2i(700, 700); cam.fov = 9

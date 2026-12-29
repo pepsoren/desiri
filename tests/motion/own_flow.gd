@@ -144,7 +144,7 @@ func _run() -> void:
 			parts = [a.substr(5).get_slice("/", 0).to_int(), a.get_slice("/", 1).to_int()]
 		elif a.begins_with("watch="): # seconds from-to: where the joints are in every picture
 			watch = Vector2(a.substr(6).get_slice("-", 0).to_float(), a.get_slice("-", 1).to_float())
-		elif a != "table":
+		elif a != "table" and a != "folded": # that: bali_own_flow.gd
 			only = a.split(";")
 	var film := Film.new()
 	var hero: RefCounted = load("res://heroes/%s.gd" % key).make()
@@ -364,16 +364,26 @@ static func _most(m: Dictionary, what: String, how: float, at: float) -> void:
 		m.when[what] = at
 
 
+## How much more than LIMITS a chain is let: only for heroes who are tried with worse than the others are.
+func _leeway(_chain: String) -> float:
+	return 1.0
+
+
+## What one hero alone is asked.
+func _also(_m: Dictionary) -> PackedStringArray:
+	return []
+
+
 func _judge(chain: String, m: Dictionary) -> void:
 	var bad: PackedStringArray = []
 	for kind: String in LIMITS:
 		for free in 2:
 			var what := kind + (" free" if free else "")
-			if m[what] > LIMITS[kind][free]:
+			if m[what] > LIMITS[kind][free] * _leeway(chain):
 				bad.append("%s jumps by %.2f m/s at %.2f s%s" % [kind, m[what], m.when[what], "" if free else " in a strike"])
 	for free in 2:
 		var what := "turn" + (" free" if free else "")
-		if m[what] > SWINGS[free]:
+		if m[what] > SWINGS[free] * _leeway(chain):
 			bad.append("forearm turns at %d degrees/s at %.2f s%s" % [m[what], m.when[what], "" if free else " in a strike"])
 	if m.speed > FASTEST:
 		bad.append("wrist at %.1f m/s at %.2f s" % [m.speed, m.when.speed])
@@ -389,6 +399,7 @@ func _judge(chain: String, m: Dictionary) -> void:
 		bad.append("an arm in sight comes or goes at once at %.2f s" % m.when.gone)
 	if m.near < FREE:
 		bad.append("%.1f %% from the crosshair at %.2f s" % [m.near * 100.0, m.when.near])
+	bad.append_array(_also(m))
 	failed += int(not bad.is_empty())
 	print("  %s  %-34s %s" % ["FAIL" if bad else "ok  ", chain, "; ".join(bad)])
 	if show_all:

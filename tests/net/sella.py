@@ -31,9 +31,8 @@ def lag(which, extra=()):
 
     happened(s, cs)
     met(s, sellas, loss)
-    hopped(s, sellas, loss)
+    slung(s, cs)
     grown(s, cs, loss)
-    bounced(s, cs, loss)
 
     if loss:
         check(e <= n * 0.015 and x < 1.5, f"no visible pull-back: {e} in {n} ticks, biggest {x * 100:.1f} cm {[c['fixes_log'][:2] for c in cs]}")
@@ -50,9 +49,9 @@ def of(s, ability, player=None):
 
 def happened(s, cs):
     """Every ability was used on the server, and every screen had what it needs to draw it."""
-    n = {k: len(of(s, k)) for k in ["sella_pod", "sella_pod_end", "sella_pop", "harvest", "mushroom", "bounce", "seed", "seed_torn", "sella_rain_pop"]}
+    n = {k: len(of(s, k)) for k in ["sella_pod", "sella_pod_end", "sella_pop", "harvest", "sella_sling", "sella_sling_end", "seed", "seed_torn", "sella_rain_pop"]}
     print(f"  used {n}")
-    check(n["sella_pod"] >= 40 and n["harvest"] >= 5 and n["mushroom"] >= 6 and n["seed"] >= 2 and n["sella_rain_pop"] >= 12, "all four abilities were used")
+    check(n["sella_pod"] >= 35 and n["harvest"] >= 5 and n["sella_sling"] >= 6 and n["seed"] >= 2 and n["sella_rain_pop"] >= 12, "all four abilities were used")
     check(n["sella_pod_end"] >= n["sella_pod"] * 0.9, f"every pod came down somewhere: {n['sella_pod_end']} of {n['sella_pod']}")
     throwers = [c for c in cs if c["hero"] == "sella"]
     for c in cs:
@@ -93,8 +92,7 @@ def met(s, sellas, loss):
         for throw in of(s, "sella_pod", c["id"]):
             born, start, way = throw["tick"], throw["from"], throw["way"]
             victim = None
-            hop = min([h["age"] for h in of(s, "sella_hop", c["id"]) if h["tick"] == born], default=100)
-            for k in range(1, hop):
+            for k in range(1, 100):
                 others = drawn.get(str(born + k))
                 if others is None:
                     break
@@ -118,20 +116,28 @@ def met(s, sellas, loss):
     check(seen >= 8 and counted >= seen * (0.85 if not loss else 0.75), f"whom a pod met on the thrower's screen, the server says it hit: {counted} of {seen}")
 
 
-def hopped(s, sellas, loss):
-    """A pod that springs off her mushroom does so on her screen where and when it does on the server."""
-    n = right = 0
-    for c in sellas:
-        mine = {born: at for born, at in c["hopped"]}
-        for h in of(s, "sella_hop", c["id"]):
-            if h["hops"] != 1:
+def slung(s, cs):
+    """Every big pod flies, bursts and breaks into three, and every screen is told of all of it."""
+    ends = {(a["player"], a["tick"]): a for a in of(s, "sella_sling_end")}
+    threw = of(s, "sella_sling")
+    done = sum((a["player"], a["tick"]) in ends for a in threw)
+    check(done >= len(threw) - 2, f"every big one bursts somewhere: {done} of {len(threw)}")
+    for c in cs:
+        heard = missing = lost = 0
+        for q in [x for x in cs if x["hero"] == "sella"]:
+            borns = {born for slot, born in c["slung"] if slot == q["slot"]}
+            parts = {born for slot, born in c["pieces"] if slot == q["slot"]}
+            if not borns:
                 continue
-            n += 1
-            at = mine.get(h["tick"])
-            right += at is not None and math.dist(at, h["at"]) < 0.4
-            if at is None or math.dist(at, h["at"]) >= 0.4:
-                print(f"    hop {h['tick']}: server {[round(v, 1) for v in h['at']]}, {c['role']} {at and [round(v, 1) for v in at]}")
-    check(n >= 2 and right >= n * (0.85 if not loss else 0.75), f"pods that sprang off her mushroom, the same on her own screen: {right} of {n}")
+            for a in of(s, "sella_sling", q["id"]):
+                if not min(borns) <= a["tick"] <= max(borns):
+                    continue
+                heard += a["tick"] in borns
+                missing += a["tick"] not in borns
+                end = ends.get((q["id"], a["tick"]))
+                if end and a["tick"] < max(borns): # (the last may burst after the watching ends)
+                    lost += sum(a["tick"] + 1 + i not in parts for i in range(end["pieces"]))
+        check(heard >= 4 and missing == 0 and lost == 0, f"{c['role']}: saw {heard} big ones fly, missed {missing}, and {lost} of their pieces")
 
 
 def grown(s, cs, loss):
@@ -148,15 +154,6 @@ def grown(s, cs, loss):
             if not ok:
                 print(f"    pod {key}: {c['role']} has {lands} {[round(v, 2) for v in (x, y, z)]}, the server {theirs[0]} {[round(v, 2) for v in theirs[1:]]}")
     check(n >= 20 and right == n, f"every pod ripens on the same tick and sits in the same place on every screen: {right} of {n}")
-
-
-def bounced(s, cs, loss):
-    """Whoever is thrown up knows it at once, on the command it happens."""
-    server = predicted = 0
-    for c in cs:
-        server += len(of(s, "bounce", c["id"]))
-        predicted += len(c["bounced"])
-    check(server >= 8 and abs(predicted - server) <= max(1, server * (0.05 if not loss else 0.12)), f"bounces predicted by whoever bounced: {predicted} of the server's {server}")
 
 
 def main():

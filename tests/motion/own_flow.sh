@@ -2,14 +2,15 @@
 # Whether a hero's own arms flow through every move and chain, headless. tests/motion/own_flow.sh <hero> [chain;chain] [table]
 # Three parts side by side, each with its own turn at the gate.
 cd "$(dirname "$0")/../.." || exit 2
+script=own_flow; parts="0 1 2"; [ "$1" = bali ] && { script=bali_own_flow; parts="0 1 2 3"; } # he is played by his rules, and his spear is looked at too
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
-for i in 0 1 2; do
-	../../../tools/gate.sh timeout 100 godot --headless --path . --script res://tests/motion/own_flow.gd -- "$@" part=$i/3 > "$dir/$i" 2>&1; echo $? > "$dir/$i.code" &
+for i in $parts; do
+	../../../tools/gate.sh timeout 100 godot --headless --path . --script res://tests/motion/$script.gd -- "$@" part=$i/$(wc -w <<< "$parts") > "$dir/$i" 2>&1; echo $? > "$dir/$i.code" &
 	job[$i]=$!
 done
 wait "${job[@]}"
 code=0
-for i in 0 1 2; do
+for i in $parts; do
 	grep -E '^ +(ok|FAIL|jumps)|^RESULT|^WORST|SCRIPT ERROR|Parse Error|^ +at: .*\.gd' "$dir/$i"
 	grep -qE "SCRIPT ERROR|Parse Error" "$dir/$i" && code=1
 	[ "$(cat "$dir/$i.code")" = 0 ] || code=1

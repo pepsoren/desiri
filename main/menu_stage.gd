@@ -54,7 +54,8 @@ func open(key: String, only: Array[String] = []) -> void:
 	_coming = only.duplicate()
 	if not _coming:
 		for hero: Dictionary in Heroes.list():
-			_coming.append(hero.key)
+			if ResourceLoader.exists("res://heroes/%s_body.gd" % hero.key): # nobody in a stand-in body
+				_coming.append(hero.key)
 		_coming.shuffle()
 		_coming.resize(mini(shot.stand.size(), _coming.size()))
 	_coming.sort_custom(func(a: String, b: String) -> bool: return _eye(a) < _eye(b))

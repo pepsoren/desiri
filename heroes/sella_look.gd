@@ -54,19 +54,21 @@ func set_crew(color: Color) -> void:
 	if not is_node_ready():
 		await ready
 	_body.set_rim(Desiri.rim(player.friendly))
+	if _body.cord and not player.is_local:
+		_body.cord.set_rim(Desiri.rim(player.friendly))
 	Figure.rim_thing("sella", _head.get_child(0), Desiri.rim(player.friendly), player.is_local)
 
 
-## Where her right hand is: what leaves it starts there.
-func hand() -> Vector3:
-	return _body.hand() if _body.figure and player.view.visible else Vector3.INF
+## Where her right hand is, or the `big` pod in her sling: what leaves it starts there.
+func hand(big := false) -> Vector3:
+	return _body.hand(big) if _body.figure and player.view.visible else Vector3.INF
 
 
-## The seed in her own hand flies: where it lies, INF seen from outside or with nothing of her drawn.
-func let_go() -> Transform3D:
+## The seed in her own hand flies, or the `big` one in her sling: where it is, INF seen from outside or with nothing of her drawn.
+func let_go(big := false) -> Transform3D:
 	if not _body.held or not _body.figure.is_visible_in_tree():
 		return Transform3D(Basis.IDENTITY, Vector3.INF)
-	return _body.let_go()
+	return _body.let_go(big)
 
 
 func _feet() -> Vector3:
@@ -137,9 +139,9 @@ func _eye_moves(slot: int, phase: int, up: bool, dt: float) -> void:
 		goal = -4.0
 	elif up:
 		goal = 6.0 + 3.0 * clampf(player.velocity.y / 8.0, -1.0, 1.0)
-	if slot == Kit.WEAPON and phase == Ability.Phase.RECOVER and _was_phase == Ability.Phase.WINDUP:
-		_eyes.knock(0.30)
-	_was_phase = phase if slot == Kit.WEAPON else 0
+	if slot in [Kit.WEAPON, Kit.ONE] and phase == Ability.Phase.RECOVER and _was_phase == Ability.Phase.WINDUP:
+		_eyes.knock(0.30 if slot == Kit.WEAPON else 0.80)
+	_was_phase = phase if slot in [Kit.WEAPON, Kit.ONE] else 0
 	_eyes.lean = _body.hangs if absf(_body.hangs) > 0.0004 else 0.0
 	_eyes.step(player.camera, goal, rate, dt)
 
@@ -150,7 +152,7 @@ func _starts(slot: int, phase: int, own: bool) -> void:
 	if slot == Kit.ALT:
 		Vfx.play("sella_harvest", _feet() + Vector3(0, 0.75, 0) if not own else _palm(true), more)
 	elif slot == Kit.ONE and phase == Ability.Phase.WINDUP:
-		Vfx.play("sella_mushroom_cast", _palm(own), more)
+		Vfx.play("sella_sling_wind", _palm(own), more)
 
 
 func _marks(bits: int, own: bool, gone: bool) -> void:

@@ -36,6 +36,7 @@ var going := 0.0 ## 0 standing .. 1 full speed, eased
 var duty := 0.6
 var stride := 1.0 # strides a second now
 var walking := false
+var aloft := false ## off the ground in the picture before
 var steps := 0 ## feet put down so far
 var landed := 0.0 ## how hard the last one came down, for this frame only
 var hips := 0.0 ## which way the hips point, in the world
@@ -84,6 +85,7 @@ func plant(body: Vector3, yaw: float) -> void:
 ## `body`: the feet of the player; `v` how they move over the floor; `yaw` where they look.
 func step(body: Vector3, v: Vector3, yaw: float, dt: float, floor_at: Callable, hurry := 1.0) -> void:
 	landed = 0.0
+	aloft = false
 	var speed := Vector2(v.x, v.z).length()
 	var full := clampf(speed / 7.0, 0.0, 1.15)
 	going = lerpf(going, full, 1.0 - exp(-11.0 * dt))
@@ -251,7 +253,7 @@ func fly(body: Vector3, yaw: float, v: Vector3, rising: float, dt: float) -> voi
 		var drop: Vector3 = style.drop
 		var to := Vector3(f.right * lerpf(drop.x, tuck.x, r), lerpf(drop.y, tuck.y, r), -lerpf(drop.z * f.right, tuck.z, r) - f.ankle.z)
 		var goal := body + turn * to
-		if f.down: # leaves from where it stood
+		if f.down or not aloft: # leaves from where it stood, or from where it was in the middle of a step
 			f.down = false
 			f.from = f.spot - body
 			f.s = 0.0
@@ -265,6 +267,7 @@ func fly(body: Vector3, yaw: float, v: Vector3, rising: float, dt: float) -> voi
 		f.up = 0.0
 		f.heel = lerpf(f.heel, lerpf(0.35, 0.85, r), 1.0 - exp(-10.0 * dt))
 		f.yaw = lerp_angle(f.yaw, hips - f.right * style.toes, 1.0 - exp(-10.0 * dt))
+	aloft = true
 
 
 ## Back on the ground: the feet are put down where they are.

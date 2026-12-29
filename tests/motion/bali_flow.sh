@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Bali's body by numbers, headless, see bali_flow.gd. tests/motion/bali_flow.sh [chain;chain] [table]
+# Three parts side by side, each with its own turn at the gate.
+cd "$(dirname "$0")/../.." || exit 2
+dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
+for i in 0 1 2; do
+	../../../tools/gate.sh timeout 100 godot --headless --path . --script res://tests/motion/bali_flow.gd -- "$@" part=$i/3 > "$dir/$i" 2>&1; echo $? > "$dir/$i.code" &
+	job[$i]=$!
+done
+wait "${job[@]}"
+code=0
+for i in 0 1 2; do
+	grep -E '^ +(ok|FAIL)|^RESULT|^WORST|SCRIPT ERROR|Parse Error|^ +at: .*\.gd' "$dir/$i"
+	grep -qE "SCRIPT ERROR|Parse Error" "$dir/$i" && code=1
+	[ "$(cat "$dir/$i.code")" = 0 ] || code=1
+done
+[ $code = 0 ] && echo "ALL passed" || echo "SOME fail"
+exit $code

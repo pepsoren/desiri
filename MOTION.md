@@ -88,6 +88,26 @@ Killed with a charge left, her own eyes go down to the ground and climb up again
 `heroes/anka_look.gd`). `tests/motion/anka_play.tscn` films all she has, with sound.
 `tests/motion/anka_flow.sh [chain;chain] [table] [watch=from-to]` checks sixteen chains as Korda's test does; `watch` prints every joint.
 
+**Bali**: a spear fighter since he was a child: nothing wasted. Left hand and left foot lead, both thumbs point to the blade, the rear hand
+drives and the front one is a ring the shaft runs through. His moves are rows in `heroes/bali_moves.gd`: hips, trunk, each hand's place and
+how far from the butt it holds, elbows, feet. `heroes/bali_body.gd` lays the shaft through the hands first and the hands on the shaft after,
+keeps shaft and point off his body (`_clear`), the butt on the spot it was planted (`seen.plant`) and the point in its mark, and lets a
+hand that is off the shaft carry on the way it was going when a move is cut off. Elbows come from `heroes/bali_elbows.gd`, which is computed:
+after a change to a row that has two hands on the shaft run `tests/motion/bali_elbows.sh write` twice. A hand that cannot reach a hold with a
+sound wrist gets another hold or another elbow, never a bent wrist. The throw has the one regrip. In the vault the view steps out behind his
+left shoulder, the shaft being on his right (`motion/shoulder.gd`) and is back in his eyes as he lands. The spear outside his hand is made by the same function as the
+one in it. He takes it out of a person or a wall with both hands where two hands can hold it; before his face or on the ground no wrist can,
+so there he jerks it out by the cord (`jerks()`). Bare hands: right fist closed, left open, as in dambe.
+A stun in the vault, or with the spear in the ground, knocks his upper hand off the shaft for a sixth of a second (`KNOCKED`) and it takes
+hold again; out of a throw the spear drops into the front hand. Hands that only turned back into the guard came out twisted. `_out_of()`
+comes after the hands are placed: it keeps the shaft out of his trunk and off the shin that crosses it. `_settle()`
+has the last word on an elbow: out of his ribs, the wrist within what a wrist can do, and no harder start or stop than an arm has. Turning
+away from the standing spear his hips give way before his wrists do.
+`tests/motion/bali_flow.sh [chain;chain]` plays his moves, every one after every other, killed in the middle and stunned at 32
+moments of each, with no exceptions by name; `touch.sh bali`
+lays the real skin on the bones against the spear; `bali_wrist.gd` proves that the wrist check fails on a folded hand; `bali_sheet.sh`
+draws strips without a window (`cut=0.5` stuns him there); `bali_play.tscn` films him in the real game.
+
 ## Their own hands
 
 Ines, Moda, Koshen, Merjensy, Morra and Sunday see arms of their own, as Korda does: `art/<key>_arms.glb`, with a joint for every
@@ -114,6 +134,28 @@ curves are stretched to the time that is left until the ground. The hand under P
 A pose that comes out bent or turned over: look first whether `fingersL/R` in the `_arms.glb` lies ahead of the wrist.
 Films: `tests/motion/mender_play.gd`, its part `seen` is from outside.
 
+## Bali's own hands
+
+`heroes/bali_own.gd`: both hands lie on a shaft, so a move says where the shaft goes (SPOT and AIM of the right hand, ON: how far up
+the left one is) and how much each hand is on it (HOLD, 0..1); only a free hand has a place of its own (FR, KR, TR / FL, KL, TL).
+`motion/shaft_arms.gd` lays the hands on it. The order of a frame: the curves, what is left of the pose a cut came from, one
+soft filter over everything (`FLESH`, and the curves are read as far ahead as it lags), which hand is on the shaft, the arms.
+A hand that is cut off on its way takes hold by itself (`_takes_hold`).
+**Elbows and shoulders are worked out, not written**: after any change of SPOT, AIM, HOLD or a free hand run
+`tests/motion/bali_own_elbows.sh <move>`, it writes `bali_own_elbows.gd`; how the fingers close for each slant of the shaft
+comes from `bali_own_grips.sh`. The elbow at rest and the one
+of the arm stretched out are chosen by eye (`STANDS_SO`, `REACHES`); in the thrust and the leaps the right arm goes to and fro between the two.
+Its elbow has to stay on one side of the line from shoulder to hand all the way, or it swings round late.
+A spear that is stuck he takes by hand from wherever it is (`_take_from_world`): the point stays, he turns to it with both arms at once and
+swings the shaft onto the line his wrists are used to. Where he does not look at it, or only its end is within reach, he jerks it (`jerks()`),
+as he does wherever his body would. While the shaft still passes through his eyes it is not drawn.
+The shaft is his own as long as its butt is beside him, also while it leaves him and comes home: what stands in the world
+fades that near to the eyes. In the vault his hands stay before the camera until the body is drawn.
+`own_flow.sh bali` plays him by his rules (`bali_own_flow.gd`): besides the jumps the hands on the shaft to the millimetre, the
+fingers round it, the thumbs, both wrists and forearms, the blade off the crosshair. With `folded` as an argument every wrist is
+folded by 150 degrees and all of it must fail. `bali_own_sheet.sh <folder> <moves> [from=own,zoom,...]` draws strips,
+`bali_own_play.tscn` films the real game, `bali_own_film.py` makes contact sheets of that.
+
 ## Where it is
 
 | | |
@@ -129,6 +171,8 @@ Films: `tests/motion/mender_play.gd`, its part `seen` is from outside.
 | `motion/actor.gd` | what bodies share: which move plays, blows, small gestures, dying, the end of a match |
 | `heroes/korda_own.gd`, `motion/arms.gd`, `korda_strand.gd` | Korda's own hands: what they do, the arms on springs, the tape between them |
 | `heroes/anka_own.gd`, `motion/hefts.gd`, `motion/haft.gd` | Anka's own hands: where the hammer goes, the hammer on springs, fists round a long haft |
+| `heroes/bali_own.gd`, `motion/shaft_arms.gd` | Bali's own hands: where the spear goes, two hands on a shaft that runs through one of them |
+| `heroes/bali_moves.gd`, `bali_body.gd`, `bali_elbows.gd` | Bali seen from outside: rows of poses, the body and the spear between two hands, his elbows (computed) |
 | `motion/acts.gd`, `heroes/reva_own.gd`, `sella_own.gd` | Reva's and Sella's own hands: holds, moves, and one laid over the other |
 | `heroes/<key>_own.gd`, `motion/acting.gd`, `motion/gun_arms.gd` | the same for Ines, Moda, Koshen, Merjensy, Morra, Sunday: tables for each hand, how they are read, hands on a weapon |
 | `heroes/<key>_body.gd` | their moves: tables of a few points in time, in metres and radians |

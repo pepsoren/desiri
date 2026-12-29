@@ -142,5 +142,17 @@ const MENDER := {
 	"hang": [0.06, 0.36, 0.22, 0.14], "knees": 0.12,
 	"thick": [["hips", 0.13], ["chest", 0.16], ["head", 0.14], ["handR", 0.04], ["handL", 0.04], ["forearmR", 0.05], ["forearmL", 0.05], ["shinR", 0.06], ["shinL", 0.06], ["footR", 0.06], ["footL", 0.06]],
 }
+# trained since he was a child: level, light, nothing wasted. How deep he stands and how his feet are set changes with
+# what he does, see heroes/bali_body.gd: these are his numbers at ease
+const BALI := {
+	"skirt": true, "nod": 0.92, "bow": 0.45,
+	"slow": 1.05, "fast": 2.15, "reach": 0.92, "wide": 0.115, "narrow": 0.060, "stagger": 0.05, "turned": -0.14, "toes": 0.14, "ball": 0.10,
+	"bob": 0.022, "sway": 0.014, "roll": 0.034, "twist": 0.15, "high": 0.23, "snap": 0.97, "kick": 0.55, "push": 0.80, "meet": 0.20,
+	"low": 0.0, "low_run": 0.0, "lean": 0.16, "shoulder": 0.15, "heave": 0.012, "breath": [0.21, 0.006], "sit": 2.8, "sit_damp": 0.55, "give": 0.026,
+	"tuck_r": Vector3(0.10, 0.36, 0.26), "tuck_l": Vector3(0.10, 0.12, -0.26), "drop": Vector3(0.11, 0.0, 0.10),
+	"arm": 0.50, "arm_out": 0.05, "elbow": 0.45, "look": 14.0, "stiff": 3.0,
+	"hang": [0.07, 0.36, 0.24, 0.14], "knees": 0.14,
+	"thick": [["hips", 0.12], ["chest", 0.15], ["head", 0.11], ["handR", 0.04], ["handL", 0.04], ["forearmR", 0.05], ["forearmL", 0.05], ["shinR", 0.06], ["shinL", 0.06], ["footR", 0.05], ["footL", 0.05]],
+}
 const ALL := {"sunday": SUNDAY, "ines": INES, "koshen": KOSHEN, "merjensy": MERJENSY, "morra": MORRA, "moda": MODA, "reva": REVA, "azza": AZZA, "sella": SELLA,
-		"korda": KORDA, "korda_far": KORDA_FAR, "anka": ANKA, "mender": MENDER}
+		"korda": KORDA, "korda_far": KORDA_FAR, "anka": ANKA, "mender": MENDER, "bali": BALI}

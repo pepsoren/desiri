@@ -11,9 +11,9 @@ const Rock := preload("res://desiri_look/rock.gd")
 ## Cells of tex/shapes.png.
 enum { SPLAT, SPLAT2, PUFF, PUFF2, STAR, BURST, SHARD, DROP, RING, CRESCENT, PLUS, SCRAP, SMEAR, NEEDLE, CURL, CHIP }
 enum { FACE, ALONG, FLAT } ## How a bit lies.
-enum { TORN, SOLID, DASHES, FLAME, OWN_FLAME, NEAR } ## Styles of a line. NEAR: solid, and whole before one's own eyes.
+enum { TORN, SOLID, DASHES, FLAME, OWN_FLAME, NEAR, BLADE, GUST, PRESS } ## Styles of a line. NEAR: solid, and whole before one's own eyes. The last three: see strips.gdshader.
 enum { PLATE, BOLT, BAR, SHAVING, QUILL } ## What scrap there is. A quill's point is up its y.
-enum { AREA, CRACKS, SPLASH, SOUND, GOOD, PIT } ## Forms of a mark.
+enum { AREA, CRACKS, SPLASH, SOUND, GOOD, PIT, POINTS, SPLIT } ## Forms of a mark.
 
 const BITS := 1024
 const STILLS := 256

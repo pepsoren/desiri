@@ -14,6 +14,9 @@ const COCKED := 0.16 # radians a gripping hand is bent back at the wrist
 var rig: Rig
 var seat := [Vector2(0.079, 0.055), Vector2(0.079, 0.059)] ## the middle of the haft in each hand: along the fingers, into the palm
 var bends := [0.0, 0.0] ## how far each wrist was bent last, radians
+var sides := [0.0, 0.0] ## how much of the bend goes to the side
+var elbows := [Vector3.ZERO, Vector3.ZERO] ## where the arm of each has its elbow by lay()
+var rolls := [0.0, 0.0] ## how far lay() rolled each forearm, radians
 var lies := [LIES, LIES] ## how far aslant it lay across each palm last, radians
 var _stands: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY] # each hand in the model: along the fingers, into the palm, to the little finger
 
@@ -87,6 +90,47 @@ func take(i: int, spot: Vector3, up: Vector3, arm: Array, root: Vector3, pole: V
 	bends[i] = (got[2] as Vector3).angle_to(hand.x)
 	lies[i] = s.x.y
 	return [got[0], (hand * _stands[i].inverse()).get_rotation_quaternion()]
+
+
+## The same for a thin shaft that is thrust along the forearm as often as it is held across it: no spring and no memory,
+## so the same arm always holds it the same way. The forearm rolls to it as far as one does, then the shaft lies aslant in
+## the palm as far as it may, and the wrist bends for what is left.
+func lay(i: int, spot: Vector3, up: Vector3, arm: Array, root: Vector3, pole: Vector3, slants := [-0.40, 0.66]) -> Array:
+	var hold: Vector2 = seat[i]
+	var fore := (spot - root).normalized()
+	var wrist := spot - fore * hold.x
+	var hand := Basis.IDENTITY
+	var flat := hand
+	var elbow := root
+	for n in 4:
+		var a: float = arm[3]
+		var b: float = arm[4]
+		var way := wrist - root
+		var far := clampf(way.length(), absf(a - b) + 0.03, (a + b) * 0.998)
+		way = way.normalized()
+		var out := pole - way * pole.dot(way)
+		out = out.normalized() if out.length_squared() > 0.0001 else Vector3.UP.cross(way).normalized()
+		var on := (a * a - b * b + far * far) / (2.0 * far)
+		elbow = root + way * on + out * sqrt(maxf(0.0, a * a - on * on))
+		fore = (root + way * far - elbow).normalized()
+		hand = Rig._frame(fore, out) * (arm[6] as Basis) * (_stands[i] as Basis)
+		flat = hand
+		var aside := up - fore * up.dot(fore)
+		var thumb := -hand.z - fore * (-hand.z).dot(fore)
+		var roll := thumb.signed_angle_to(aside, fore) * smoothstep(0.08, 0.45, aside.length())
+		hand = Basis(fore, clampf(roll, -1.5, 1.5)) * hand
+		var across := clampf(atan2(up.dot(hand.x), up.dot(-hand.z)), slants[0], slants[1])
+		var lies_so := -hand.z * cos(across) + hand.x * sin(across)
+		if lies_so.dot(up) > -0.999:
+			hand = Basis(Quaternion(lies_so.normalized(), up.normalized())) * hand
+		lies[i] = across
+		wrist = wrist.lerp(spot - hand.x * hold.x - hand.y * hold.y, 0.85 if n < 3 else 1.0)
+	bends[i] = fore.angle_to(hand.x)
+	sides[i] = asin(clampf(fore.dot(hand.z), -1.0, 1.0))
+	elbows[i] = elbow
+	var by := (hand * flat.inverse()).get_rotation_quaternion()
+	rolls[i] = wrapf(2.0 * atan2(Vector3(by.x, by.y, by.z).dot(fore), by.w), -PI, PI)
+	return [wrist, (hand * _stands[i].inverse()).get_rotation_quaternion()]
 
 
 ## [the wrist, the hand, the way of the forearm] of a hand whose knuckles go to `flat`, the haft `across` its palm.

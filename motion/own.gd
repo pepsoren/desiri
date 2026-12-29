@@ -37,6 +37,7 @@ const OWN := { # bob: side, up, turn;  lag: of turning, drift: of moving;  rate:
 	"korda": {"breath": 0.20, "bob": Vector3(0.018, 0.006, 0.034), "lag": 1.0, "drift": 1.0, "rate": 2.4, "thump": 0.10, "dip": 0.80, "back": 3.2, "carry": Vector3(0, -0.012, 0.010), "carry_turn": Vector3.ZERO},
 	"anka": {"breath": 0.20, "bob": Vector3(0.012, 0.004, 0.022), "lag": 1.15, "drift": 1.1, "rate": 1.8, "thump": 0.16, "dip": 0.8, "back": 2.6, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
 	"mender": {"breath": 0.22, "bob": Vector3(0.018, 0.006, 0.030), "lag": 1.0, "drift": 1.0, "rate": 2.2, "thump": 0.10, "dip": 0.80, "back": 3.0, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
+	"bali": {"breath": 0.21, "bob": Vector3(0.011, 0.005, 0.016), "lag": 0.70, "drift": 0.8, "rate": 2.9, "thump": 0.09, "dip": 0.70, "back": 3.4, "carry": Vector3.ZERO, "carry_turn": Vector3.ZERO},
 	"sella": {"breath": 0.34, "bob": Vector3(0.018, 0.006, 0.044), "lag": 0.92, "drift": 0.8, "rate": 2.6, "thump": 0.10, "dip": 0.62, "back": 3.2, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
 }
 

@@ -22,6 +22,8 @@ const Drain := preload("res://abilities/azza_drain.gd")
 const World := preload("res://ui/ears_world.gd")
 const Anka := preload("res://ui/ears_anka.gd")
 const Mender := preload("res://ui/ears_mender.gd")
+const Bali := preload("res://ui/ears_bali.gd")
+const Recall := preload("res://abilities/ines_recall.gd")
 const Gun := preload("res://player/gun.gd")
 const Shape := preload("res://abilities/shape.gd")
 const Phase := Ability.Phase
@@ -30,7 +32,8 @@ const USUAL := ["swing", "alt", "ring_windup", "bell_throw", "move", "toll_windu
 ## What is heard as a wind-up lands, by the sound of the wind-up.
 const LANDS := {"ride_windup": "ride_up", "every_light_buzz": "every_light_on", "ines_recall": "ines_volley",
 		"moda_shotgun_wind": "moda_shotgun", "moda_wall_slam": "moda_wall_up", "moda_rally_roar": "moda_rally_on",
-		"anka_swing": "anka_sweep", "anka_restart": "anka_rise", "mender_send": "mender_off"}
+		"anka_swing": "anka_sweep", "anka_restart": "anka_rise", "mender_send": "mender_off",
+		"bali_plant": "bali_rise", "bali_throw_wind": "bali_throw"}
 ## Heard in place of a sound that has no file yet: a warning that is missed is worse than a borrowed one.
 const STAND_IN := {}
 const ALSO := {"cave_start": "cave_rumble", "dig_scrape": "dig_under", "bell_throw": "bell_fall"} # stops with it
@@ -94,6 +97,9 @@ func _ready() -> void:
 	var mender := Mender.new()
 	mender.sound = sound
 	add_child(mender)
+	var bali := Bali.new()
+	bali.sound = sound
+	add_child(bali)
 	_heart = sound.looper(self, "low_health")
 	_burning = sound.looper(self, "hurt_burn")
 	for i in LAMPS:
@@ -190,9 +196,10 @@ static func _mouth(p: Player) -> Vector3:
 	return p.view.global_position + Vector3(0, 1.0, 0)
 
 
+## What its wind-up sounds like, or "" if somebody else says it (Bali's blows: ui/ears_bali.gd).
 static func _name(a: Ability) -> String:
 	if a.sound == "none":
-		return "ines_recall"
+		return "ines_recall" if a is Recall else ""
 	return a.sound if a.sound else USUAL[a.slot]
 
 
@@ -224,7 +231,8 @@ func _listen(p: Player) -> void:
 			s.ability = a
 			s.windup = a.windup
 			s.from = Time.get_ticks_msec()
-			_say(s.sound, p, a.sound_everywhere)
+			if s.sound:
+				_say(s.sound, p, a.sound_everywhere)
 			if s.sound == "ines_recall": # and from every shot that will come
 				for m: Dictionary in _hanging(p):
 					sound.heard("ines_line", m.at, 0.0, false, p.slot)
@@ -452,6 +460,8 @@ func _landed(p: Player, what: String, a: Ability) -> void:
 
 
 func _broken(p: Player, what: String) -> void:
+	if not what:
+		return
 	sound.cut(what, p.slot)
 	if ALSO.has(what):
 		sound.cut(ALSO[what], p.slot)

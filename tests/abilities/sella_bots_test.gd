@@ -3,12 +3,11 @@ extends "res://tests/main/bots_test.gd"
 ## Started by sella_bots.py.
 
 const Kit := preload("res://abilities/kit.gd")
-const Heroes := preload("res://heroes/list.gd")
 const HeroesLink := preload("res://main/heroes_link.gd")
 const Pod := preload("res://abilities/sella_pod.gd")
 
 var m := {uses = {}, seconds = 0.0, kills = 0, deaths = 0, damage = 0.0, direct = 0, popped = 0, standing = 0.0, triggered = 0,
-	harvest_hit = 0, bounced_friend = 0, bounced_foe = 0, torn = 0, rain_hit = 0, crews = [0, 0], still_hero = ""}
+	harvest_hit = 0, slung = 0, torn = 0, rain_hit = 0, crews = [0, 0], still_hero = ""}
 
 
 func _ready() -> void:
@@ -28,21 +27,14 @@ func _is_her(id: int) -> bool:
 
 
 func _on_acted(i: Dictionary) -> void:
-	if i.ability == "bounce":
-		# whose mushroom threw whom
-		for t: RefCounted in Session.things.all:
-			if t.id == i.thing and Session.players.has(i.player):
-				if Session.players[i.player].crew == t.crew:
-					m.bounced_friend += 1
-				else:
-					m.bounced_foe += 1
-		return
 	if not _is_her(i.get("player", 0)):
 		return
 	m.uses[i.ability] = m.uses.get(i.ability, 0) + 1
 	match i.ability:
 		"sella_hit":
 			m.direct += int(i.direct != 0)
+		"sella_sling_end":
+			m.slung += i.hit.size()
 		"sella_popped":
 			m.popped += i.hit.size()
 		"sella_trigger":

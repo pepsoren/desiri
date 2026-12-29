@@ -12,6 +12,7 @@ const BALL := 0.22 # metres it keeps from a wall
 const NEAREST := 3.5 # metres: the line is taken to end no nearer, or the view would squint
 
 var stands := PLACE ## Where, for whoever wants it elsewhere: set it once.
+var level := 0.0 ## How little of their looking up and down it goes along with: 0 all of it, 1 none. For whoever looks far up or down out there.
 var back := BACK ## Seconds it takes to go in again.
 var out := 0.0 ## 0 in their eyes, 1 all the way behind them.
 
@@ -32,7 +33,7 @@ func step(p: Node, want: bool, dt: float) -> bool:
 		leave(camera)
 		return false
 	var k := out * out * (3.0 - 2.0 * out)
-	var place := stands * k
+	var place := Basis(Vector3.RIGHT, -p.head.rotation.x * level) * stands * k
 	# room: at once when something is in the way, slowly when it is gone
 	var room := _room(p, place)
 	_reach = room if room < _reach else move_toward(_reach, room, dt * 2.5)

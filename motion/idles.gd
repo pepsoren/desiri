@@ -52,5 +52,6 @@ static func of(hero: String) -> Dictionary:
 			# and so have Sella's: heroes/sella_own.gd
 			"sella": {"long": 1.0, "move": {}},
 			"mender": {"long": 1.0, "move": {}}, # and Jubal's
+			"bali": {"long": 1.0, "move": {}}, # heroes/bali_own.gd
 		}
 	return _all[hero]

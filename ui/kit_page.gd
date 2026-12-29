@@ -22,6 +22,9 @@ const Marks := preload("res://abilities/korda_marks.gd")
 const Restart := preload("res://abilities/anka_state.gd")
 const Quill := preload("res://abilities/mender_quill.gd")
 const Fetch := preload("res://abilities/mender_fetch.gd")
+const Vault := preload("res://abilities/bali_vault.gd")
+const Throw := preload("res://abilities/bali_throw.gd")
+const Spear := preload("res://abilities/bali_state.gd")
 
 const TIMES := ["windup", "active", "wait", "cost", "stay", "hold", "stagger", "STAKED_TICKS", "HANG", "LIFE", "HEAT_FULL", "LASTS", "CUT", "STAND", "FLOAT", "PLAYS", "WINDOW"]
 const TEXTS := {
@@ -70,7 +73,7 @@ const TEXTS := {
 	"sella": {
 		Kit.WEAPON: "Lob a spore pod. {DIRECT} damage on a person. Elsewhere it sticks, {MOST} at most. Once ripe it pops for {SMALL} when an enemy comes close.",
 		Kit.ALT: "All your pods swell and burst for {BIG} each, ripe or not. At most {ALL_MOST} on one enemy.",
-		Kit.ONE: "A mushroom that throws whoever steps on it high up, friend or enemy. Your pods bounce off it too. Stands {STAND} s.",
+		Kit.ONE: "Sling a big pod. It bursts for {DIRECT} damage, {NEAR} close by, and breaks into {PIECES} of your pods.",
 		Kit.ULTIMATE: "Float under a seed head for {FLOAT} s while ripe pods rain where you look. {TEAR} damage tears it."},
 	"korda": {
 		Kit.WEAPON: "Thread: {DAMAGE} damage needles; four in a row tie an enemy, slowed and shown. Lash: {LASH_DAMAGE} up close, and it tears.",
@@ -88,10 +91,16 @@ const TEXTS := {
 		Kit.ALT: "A friend it sticks in heals {HEALS} a second for {QUILL_S} s, and you half that. Missed, the wait is half.",
 		Kit.ONE: "Hop, then Pinto throws you both far, the way you look.",
 		Kit.ULTIMATE: "Send Pinto to a spot. The quills hit for {DAMAGE} and enemies take {MORE_PC}% more for {FETCH_S} s. Until it is back you only walk."},
+	"bali": {
+		Kit.WEAPON: "One straight thrust, {THRUST_REACH} m. {DAMAGE} damage to the first it meets.",
+		Kit.ALT: "Fly the way you look, spear first. {DAMAGE} damage to the first you meet, and you stop there.",
+		Kit.ONE: "Throw the spear: {DAMAGE} damage, they are pinned and take {SPEAR_PC}% more from you. Fists and kicks for {SPEAR_S} s; press again beside it to pull it out for {OUT}.",
+		Kit.ULTIMATE: "Vault up on the spear, then dive where you look; the attack key dives sooner. {HARM} damage, {NEAR_HARM} within {NEAR} m. Miss and you are stuck for a moment."},
 }
 ## What a text needs from somewhere else than its own ability.
 static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG, "LASH_DAMAGE": Tape.LASH_DAMAGE, "GUARD": Marks.GUARD_HEALTH, "WINDOW": Restart.WINDOW,
-		"QUILL_S": Quill.LASTS, "FETCH_S": Fetch.LASTS, "MORE_PC": Fetch.MORE * 100.0}
+		"QUILL_S": Quill.LASTS, "FETCH_S": Fetch.LASTS, "MORE_PC": Fetch.MORE * 100.0,
+		"THRUST_REACH": Spear.THRUST_REACH, "SPEAR_PC": Throw.MORE * 100.0, "SPEAR_S": Spear.LASTS / 60.0}
 
 var up := false
 var index := -1 ## The hero shown.

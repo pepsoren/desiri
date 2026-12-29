@@ -339,7 +339,7 @@ func _build_interface() -> void:
 		_store("colours", value)
 		_store("enemy", SET_ENEMY[value])
 		_again.call_deferred())
-	_toggle("damage_numbers", "Damage numbers")
+	_toggle("damage_numbers", "Damage and healing numbers")
 	_toggle("health_bars", "Health bars")
 	_slider("shake", "Screen shake")
 	_toggle("reduce_flashes", "Reduce flashes")

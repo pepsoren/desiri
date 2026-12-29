@@ -10,7 +10,7 @@ const PresetList := preload("res://ui/preset_list.gd")
 
 const BOX := Rect2(100, 150, 460, 770)
 const SWITCHES := [["no_waits", "No waits"], ["dummies_shoot", "Dummies shoot"], ["cart_moves", "Cart moves"]]
-const HEAL := Color("7dffa6") ## Healing's green, as on the screen's edge when a lamp sees you.
+const HEAL := preload("res://ui/mending.gd").HEAL
 
 signal leave_pressed
 

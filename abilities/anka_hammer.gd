@@ -8,7 +8,7 @@ const State := preload("res://abilities/anka_state.gd")
 const DAMAGE := 65
 const REACH := 3.8 # metres from her eyes
 const SWEEP := 110.0 # degrees, all of it
-const BUILT := 2 # times that to bells, shields, lamps, machines, mushrooms and pegs
+const BUILT := 2 # times that to bells, shields, lamps, machines and pegs
 const WALKS := 0.85 # share of her speed while she winds up
 
 

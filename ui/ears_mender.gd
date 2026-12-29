@@ -241,6 +241,8 @@ func _hear_quills(now: float, dt: float) -> void:
 		var own: bool = t.owner == me.slot
 		if who == me: # what is in you, you know
 			sound.play("mender_quill_in" if heals else "mender_opened")
+			if heals:
+				sound.called.emit("mender_quill_in", t.owner, _chest(who)) # so that he says his word to the one it is for, see ui/hero_voices.gd
 		elif heals:
 			sound.heard("mender_quill_in", _chest(who), _mine(own, _chest(who)), false, t.owner)
 		else:

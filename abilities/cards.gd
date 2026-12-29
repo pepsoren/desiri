@@ -97,8 +97,8 @@ const ALL := {
 		{key = "far_lob", title = "Long Lob", icon = "sella-pod", text = "Pods fly %s faster", step = 4.0, unit = "%"},
 		{key = "long_life", title = "Deep Roots", icon = "sella-pod", text = "Pods last %s longer", step = 1.0, unit = " s"},
 		{key = "quick_harvest", title = "Quick Harvest", icon = "sella-harvest", text = "Harvest is back %s sooner", step = 0.4, unit = " s", wait = 1},
-		{key = "thick_cap", title = "Thick Cap", icon = "sella-mushroom", text = "The mushroom has %s more health", step = 12.0, unit = ""},
-		{key = "quick_cap", title = "Quick Cap", icon = "sella-mushroom", text = "The mushroom is back %s sooner", step = 0.6, unit = " s", wait = 2},
+		{key = "heavy_pod", title = "Heavy Pod", icon = "sella-sling", text = "The slung pod hurts %s more", step = 4.0, unit = ""},
+		{key = "quick_sling", title = "Quick Sling", icon = "sella-sling", text = "The sling is back %s sooner", step = 0.6, unit = " s", wait = 2},
 		{key = "long_float", title = "Long Float", icon = "sella-seed", text = "Float %s longer", step = 0.25, unit = " s"},
 	],
 	"korda": [
@@ -131,6 +131,16 @@ const ALL := {
 		{key = "strong_legs", title = "Strong Legs", icon = "mender-leap", text = "Pinto jumps %s further", step = 3.0, unit = "%"},
 		{key = "barbed", title = "Barbed", icon = "mender-fetch", text = "Fetch's quills stay in %s longer", step = 0.25, unit = " s"},
 	],
+	"bali": [
+		{key = "long_arm", title = "Long Arm", icon = "bali-thrust", text = "Thrust reaches %s further", step = 10.0, unit = " cm"},
+		{key = "hard_hands", title = "Hard Hands", icon = "bali-hands", text = "Fists and kick hurt %s more", step = 2.0, unit = ""},
+		{key = "quick_feet", title = "Quick Feet", icon = "bali-leap", text = "Leap thrust is back %s sooner", step = 0.25, unit = " s", wait = 1},
+		{key = "swift_feet", title = "On to the Next", icon = "bali-leap", text = "A takedown with it takes %s off Leap thrust", step = 0.75, unit = " s"},
+		{key = "quick_hands", title = "Quick Hands", icon = "bali-hands", text = "Empty hands is back %s sooner", step = 0.4, unit = " s", wait = 2},
+		{key = "long_dive", title = "Long Dive", icon = "bali-vault", text = "The dive reaches %s further", step = 0.5, unit = " m"},
+		{key = "loose_point", title = "Loose Point", icon = "bali-vault", text = "A missed dive holds you %s less", step = 0.05, unit = " s"},
+		{key = "deep_spear", title = "Deep Spear", icon = "bali-hands", text = "Your spear stays in them %s longer", step = 0.25, unit = " s"},
+	],
 }
 
 ## The set everyone starts with, in the order above.
@@ -147,6 +157,7 @@ const READY_MADE := {
 	"korda": [0, 3, 3, 2, 0, 0, 2, 2],
 	"anka": [3, 2, 0, 3, 2, 0, 2, 0],
 	"mender": [2, 0, 3, 3, 0, 2, 0, 2],
+	"bali": [3, 0, 3, 2, 2, 0, 0, 2],
 }
 
 

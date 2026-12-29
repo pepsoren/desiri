@@ -42,6 +42,7 @@ var elbows := [Vector3(1.0, -0.35, 0.45), Vector3(-1.0, -0.35, 0.45)]
 var grips := [null, null] ## how a hand is turned instead of by its curve, see turns.gd
 var hang: Callable ## func(mover): the hero's own way to set the arms before the hands are moved
 var carry: Callable ## func(mover, pitch): the hero's own way to move both arms, once the body stands and the shoulders are where they are
+var legs: Callable ## func(mover, poses): the hero's own say in where the feet are, before the legs are bent: poses[i] is [ankle, how the foot is turned], in the figure's axes
 var world := Transform3D()
 var tumble := Transform3D.IDENTITY ## the whole figure turned over by its hero: what hangs feels it
 
@@ -490,9 +491,13 @@ func _pose_legs(here: Transform3D) -> void:
 	var lower := 0.0
 	for f in gait.feet:
 		var pose := gait.pose(f)
-		var goal := back * pose.origin
-		poses.append([goal, turned * pose.basis.get_rotation_quaternion()])
+		poses.append([back * pose.origin, turned * pose.basis.get_rotation_quaternion()])
+	if legs.is_valid():
+		legs.call(self, poses)
+	for i in 2:
+		var f := gait.feet[i]
 		if f.down:
+			var goal: Vector3 = poses[i][0]
 			var hip := rig.at[f.joint[0]]
 			var out := Vector2(goal.x - hip.x, goal.z - hip.z).length()
 			var most: float = f.long * 0.997

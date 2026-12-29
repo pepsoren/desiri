@@ -1,8 +1,8 @@
 extends "res://abilities/ability.gd"
 ## Sella's left click, the spore pod: lobbed in an arc. On a person it pops at once; on floor, wall or cart
 ## it sticks and grows, and once ripe it waits for an enemy to come close. One that goes off by itself is
-## the small pop; Harvest (sella_harvest.gd) pops all of hers and is the big one. Off her own mushroom
-## one springs and flies on. The server alone decides what a pod meets and who it hurts; the throw, the
+## the small pop; Harvest (sella_harvest.gd) pops all of hers and is the big one. The pieces of the big pod
+## she slings (sella_sling.gd) are pods like these. The server alone decides what a pod meets and who it hurts; the throw, the
 ## bag and the filling of it are predicted.
 ##
 ## A pod is a Thing: `pos` is where it sits on its surface, `extra` which way that surface faces and whether
@@ -18,9 +18,6 @@ const Wire := preload("res://net/wire.gd")
 const Command := preload("res://net/command.gd")
 const Cart := preload("res://sim/cart.gd")
 const Gun := preload("res://player/gun.gd")
-const Shape := preload("res://abilities/shape.gd")
-const Mushroom := preload("res://abilities/sella_mushroom.gd")
-const Pod := preload("res://abilities/sella_pod.gd")
 
 const SPEED := 22.0
 const GRAVITY := 14.0
@@ -50,10 +47,6 @@ const BODY := 0.22 # what a shot at a standing one hits
 const TALL := 0.36
 const BLOOM := 0.1 # metres each step of Wide Bloom adds
 const MIDDLE := 0.17 # its middle, off the surface it sits on
-
-const HOP := 11.0 # metres a second up off her mushroom, about 4.3 m
-const HOP_KEEPS := 0.5 # of its way forwards
-const HOPS := 3 # one thrown straight up does not go on for ever
 
 # Thing.health: a shot takes either
 const GROWS := 1
@@ -149,59 +142,17 @@ func sounds(was: int, now: int) -> PackedStringArray:
 
 func other_sounds() -> PackedStringArray:
 	return ["sella_pod_fly", "sella_pod_stick", "sella_pod_hit", "sella_pod_ripe", "sella_pod_swell",
-			"sella_pod_pop", "sella_pod_pop_big", "sella_pod_pop_run", "sella_pod_wither", "sella_pod_break", "sella_bounce", "sella_fill", "sella_full"]
+			"sella_pod_pop", "sella_pod_pop_big", "sella_pod_pop_run", "sella_pod_wither", "sella_pod_break", "sella_fill", "sella_full"]
 
 
 # ---- the throw
 
 class Flying extends Lob.Shot:
 	var pod: RefCounted # the ability, this script
-	var hops := 0
-
-	func springs(session: Node, a: Vector3, b: Vector3, tick: int) -> Array:
-		return Pod.cap(session.things, crew, a, b, tick) if hops < HOPS else [INF, null]
-
-	## From where it met the mushroom it is a new throw of the same pod.
-	func spring(server: RefCounted, off: RefCounted, at: Vector3) -> void:
-		at.y = maxf(at.y, off.pos.y + Mushroom.TALL)
-		var on := Pod.hop(Lob.way_at(direction, speed, gravity, age))
-		hops += 1
-		var before := age
-		from = at
-		direction = on.normalized()
-		speed = on.length()
-		launched += age
-		picture += age
-		flown += age
-		age = 0
-		server.tell("sella_pod_hop", [owner, born, from, direction, speed, flown, hops])
-		server.acted.emit({ability = "sella_hop", player = by, tick = born, at = at, way = on, age = before, hops = hops})
+	var piece := false # of a big one, see sella_sling.gd
 
 	func ends(server: RefCounted, thrower: Node, stop: Vector3, met: String, who: Variant, a: Vector3, b: Vector3) -> void:
 		pod.land(server, self, thrower, stop, met, who, a, b)
-
-
-## Where a pod of `crew`'s on its way a->b comes down on one of its own mushrooms: [metres, mushroom], or
-## [INF, null]. The same on every machine.
-static func cap(things: RefCounted, crew: int, a: Vector3, b: Vector3, tick: int) -> Array:
-	var out := [INF, null]
-	for t: RefCounted in things.all:
-		if t.crew != crew or not t.ability is Mushroom or t.health <= 0 or not t.stands(tick):
-			continue
-		var wide: float = Mushroom.HALF + RADIUS
-		var foot: Vector3 = t.pos
-		var high := a.y - foot.y
-		if Vector2(a.x - foot.x, a.z - foot.z).length() < wide and high > 0.0 and high < Mushroom.TALL + (0.05 if b.y > a.y else 0.0):
-			continue # it is leaving it
-		var d := Shape.cylinder(a, b, foot + Vector3(0, Mushroom.TALL / 2.0, 0), wide, Mushroom.TALL)
-		if d >= 0.0 and d < out[0]:
-			out = [d, t]
-	return out
-
-
-## How one flies on that came at the mushroom with `way`.
-static func hop(way: Vector3) -> Vector3:
-	return Vector3(way.x * HOP_KEEPS, HOP, way.z * HOP_KEEPS)
 
 
 func on_server(server: RefCounted, p: Node, c: RefCounted, moment: Moment, eye: Vector3) -> void:
@@ -244,6 +195,8 @@ func land(server: RefCounted, s: RefCounted, by: Node, stop: Vector3, met: Strin
 	var normal := Vector3.UP
 	var burst_at := Vector3.INF
 	var direct: Object = null
+	if s.piece and met in ["bell", "screen"]: # it is no throw of its own: nothing comes of it there
+		met = ""
 	match met:
 		"player", "thing", "bell":
 			direct = who
@@ -256,8 +209,10 @@ func land(server: RefCounted, s: RefCounted, by: Node, stop: Vector3, met: Strin
 			burst_at = stop
 		"wall":
 			var space: PhysicsDirectSpaceState3D = by.get_world_3d().direct_space_state
-			var on := _surface(space, a, b)
-			if on.is_empty(): # a closed door: nothing sticks to one
+			var on := surface(space, a, b)
+			if on.is_empty() and s.piece:
+				met = ""
+			elif on.is_empty(): # a closed door: nothing sticks to one
 				met = "door"
 				burst_at = stop - (b - a).normalized() * 0.1
 			else:
@@ -296,7 +251,7 @@ func land(server: RefCounted, s: RefCounted, by: Node, stop: Vector3, met: Strin
 
 
 ## Where on the world, not on a door, the piece a->b stops: {position, normal}, empty if on a door.
-func _surface(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Dictionary:
+static func surface(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(a, b + (b - a).normalized() * 0.2, Gun.WORLD_LAYER | MapData.ALL_BARRIERS)
 	query.hit_from_inside = true
 	var hit := space.intersect_ray(query)

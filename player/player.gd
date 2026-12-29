@@ -221,13 +221,11 @@ func step(c: Command) -> bool:
 	var was_grounded := grounded
 	_meet_cart(last, c.tick)
 	var clear := global_position
-	var held_up := _step_move(c)
+	_step_move(c)
 	if _aside:
 		_leave_cart(cart.at(c.tick), clear)
 		if pulled() and (global_position - clear).dot((pull_to - clear).normalized()) < pull_speed * TICK * PULL_LEAST:
 			_end_pull() # the side of the cart holds them, like a wall
-	if things and not held_up:
-		_step_bounce(c)
 	if things and grounded and things.all and kit.holes_take():
 		_step_holes(c, was_grounded)
 	for slot: int in hero.used:
@@ -237,13 +235,6 @@ func step(c: Command) -> bool:
 		from_room = false
 		safe_until = c.tick + int(T.TUNNEL_PROTECTION * Gun.TICKS)
 	return fired
-
-
-## Something underfoot that throws them up, see Ability.bounces().
-func _step_bounce(c: Command) -> void:
-	for t in things.all:
-		if t.ability.bounces(t, self, c):
-			return
 
 
 ## Onto a hole: below ground at once.
