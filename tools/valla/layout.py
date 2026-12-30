@@ -159,7 +159,8 @@ def cover():
 cover()
 for k, c, d, g in [('rack', (-38.6, -29.6), -96, DEN_N), ('jars', (-36.6, -29.6), -52, DEN_N), ('crates', (-39.8, 27.8), 92, DEN_S), ('tank', (-74.5, -32), 180, ROOMS[0]), ('jars', (-73, -34), -90, ROOMS[0]), ('rack', (-73.4, -30), 90, ROOMS[0]), ('rack', (-73.2, 28), -90, ROOMS[1]), ('crates', (-74, 30.4), 180, ROOMS[1]), ('jars', (-72.6, 32.6), 90, ROOMS[1])]: against(k, c, d, None, g)
 SPAWNS = [(-78.6, .0), (-79.2, 1.5), (-79.4, 3.0), (-79.2, 4.5), (-78.6, 6.0)]
-GATES = [('over the bridge', over.pt(GO + .7)), ('under the bridge', under.pt(GU + .7)), ('the burrow', (-63.4, 2.5))]
+gate = lambda f, d, way: (lambda c, t: (c, t * way))(*f.side(d, 0))      # where the doors hang, near the inner edge of their frame, and which way is out
+GATES = [('over the bridge', *gate(over, GO + 1.15, -1)), ('under the bridge', *gate(under, GU + 1.15, -1)), ('the burrow', *gate(BURROW, 2.4, 1))]
 INFO = dict(key='valla', name='Valla', low=-9.0, box=[-93, -57.866, 186, 115.733], point=dict(y=MID, radius=7.0), names=['Bridge', 'Gorge'], ways=(over, under), home=HOME, base=BASE, stairs=STAIRS)
 if __name__ == '__main__':
     print('ways', over.cum[-1].round(1), under.cum[-1].round(1), 'slopes', [round(float(np.degrees(np.arctan(np.abs(np.gradient(f.h, f.cum)).max()))), 1) for f in (over, under)])

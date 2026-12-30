@@ -10,7 +10,7 @@ enum {NOTHING, WAY, SIDE, LOST, HEARD, WATCH, ABOUT, BACK}
 const EYE := 1.5
 const AHEAD := 7.5 # metres along its way
 
-var rng: RandomNumberGenerator
+var rng := RandomNumberGenerator.new() # the brain gives its own
 var _why := NOTHING
 var _at := Vector3.ZERO
 var _until := 0

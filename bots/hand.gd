@@ -14,7 +14,7 @@ enum {AIM, LOOK, FLICK}
 const TICKS := 60.0
 const SLOW := 0.2 # radians a second
 
-var rng: RandomNumberGenerator
+var rng := RandomNumberGenerator.new() # the brain gives its own
 var at := Vector2.ZERO # yaw and pitch, radians
 var pace := 1.0 # how long its movements take, times the usual
 var care := 1.0 # how far off they land, times the usual

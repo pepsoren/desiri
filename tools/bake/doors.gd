@@ -61,7 +61,38 @@ func measure_base() -> void:
 	base = {"at": middle, "radius": radius + 0.2}
 	print("  base at %v, %.1f m round" % [middle, radius])
 	for g: Dictionary in _plan.gates:
-		gates.append(_gate(g, middle, radius))
+		gates.append(_framed(g) if g.get("framed", false) else _gate(g, middle, radius))
+
+
+## A gate whose frame the plan knows: from post to post and up to the lintel if it has one, a little into all three.
+func _framed(g: Dictionary) -> Dictionary:
+	var at := Terrain.vec(g.at)
+	var way := Vector3(g.out[0], 0, g.out[1]).normalized()
+	var side := way.cross(Vector3.UP)
+	at.y = _floor(at).y
+	var reach := [0.0, 0.0]
+	for k in 2:
+		for h: float in [0.8, 1.6, 2.4]:
+			var from := at + Vector3(0, h, 0)
+			var far := from + side * (1.0 if k == 0 else -1.0) * 8.0
+			var post: Dictionary = _cells.hit(from, far)
+			assert(post, "gate %s has no post" % g.name)
+			reach[k] = maxf(reach[k], from.distance_to(post.position))
+	at += side * (reach[0] - reach[1]) / 2.0
+	var width: float = reach[0] + reach[1]
+	var low := INF
+	var top := -INF
+	for n in 9:
+		var p := at + side * width * (n / 8.0 - 0.5) * 0.96
+		low = minf(low, _floor(p).y)
+		var lintel: Dictionary = _cells.hit(p + Vector3(0, 1.5, 0), p + Vector3(0, 9.0, 0))
+		if lintel:
+			top = maxf(top, lintel.position.y)
+	at.y = low
+	if top == -INF: # nothing over it
+		top = low + GATE_H
+	print("  gate %s at %v, %.2f m wide, %.2f m high" % [g.name, at, width, top - low])
+	return {"name": g.name, "at": at, "out": way, "width": width + 0.1, "height": top - low + 0.05}
 
 
 func _reach(middle: Vector3, angle: float, height: float) -> float:

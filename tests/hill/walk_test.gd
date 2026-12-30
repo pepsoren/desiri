@@ -6,6 +6,7 @@ extends "res://tests/abilities/rules_test.gd"
 
 const TICKS_A_METRE := 60.0 / Tuning.RUN_SPEED
 const Cart := preload("res://sim/cart.gd")
+const Stage := preload("res://main/menu_stage.gd")
 const WHEEL := 0.35 # metres of ground the cart rolls over, or that show under it
 
 var ground: Terrain
@@ -142,6 +143,8 @@ func _round_yard_wall(from: Vector3, to: Vector3) -> PackedVector3Array:
 
 
 func _gates() -> void:
+	_framed()
+	_menu()
 	for crew in 2:
 		for shut: bool in [true, false]:
 			map.doors_open = not shut
@@ -153,11 +156,52 @@ func _gates() -> void:
 					var p := someone(crew, spot)
 					run(5)
 					tried += 1
-					walk(p, _round_yard_wall(spot, d.pose * Vector3(0, 0, 1.5)) + PackedVector3Array([d.pose * Vector3(0, 0, 1.5), d.pose * Vector3(0, 0, -2.5)]))
+					var way := _round_yard_wall(spot, d.pose * Vector3(0, 0, 1.5))
+					if MapData.key == "ring" and d.size.x < 6.0: # round the tree before it
+						way.append(d.pose * Vector3(2.6, 0, 3.2))
+					walk(p, way + PackedVector3Array([d.pose * Vector3(0, 0, 1.5), d.pose * Vector3(0, 0, -2.5)]))
 					out += int(MapData.base_of(p.global_position) != crew)
 					Session._drop(p.id)
 			check(out == (0 if shut else tried), "crew %d with its base doors %s: %d of %d get out" % [crew, "shut" if shut else "open", out, tried])
 	map.doors_open = true
+
+
+## Shut doors reach from post to post.
+func _framed() -> void:
+	map.doors_open = true
+	run(2)
+	for d: Dictionary in MapData.doors():
+		var pose: Transform3D = d.pose
+		var gap := 0.0
+		for h: float in [0.8, 1.6, 2.4]:
+			for side: float in [-1.0, 1.0]:
+				var hit := _ray(pose * Vector3(0, h, 0), pose * Vector3(side * 8.0, h, 0))
+				gap = maxf(gap, hit - d.size.x / 2.0)
+		check(gap < 0.03 and d.size.x > 3.0, "a base door of crew %d is %.1f m wide, %.2f m short of its frame" % [d.crew, d.size.x, maxf(gap, 0.0)])
+
+
+## Behind the menu nothing stands before the camera, and all who wait there are seen.
+func _menu() -> void:
+	var shot: Dictionary = Stage.SHOTS.get(where, Stage.SHOTS.hill)
+	var up := Vector3(0, MapData.point_y(), 0)
+	var eye: Vector3 = shot.camera
+	var view := Transform3D(Basis.looking_at(shot.at - shot.camera), eye)
+	var tall := tan(deg_to_rad(shot.fov / 2.0))
+	var near := INF
+	for x: float in [-2.2, -1.6, -1.0, -0.5, 0.0, 0.5, 1.0]: # the picture sits to the right: the left shows more
+		for y: float in [-0.3, 0.2, 0.8]:
+			near = minf(near, _ray(eye, view * (Vector3(x * tall * 16.0 / 9.0 * 0.58, y * tall, -1.0) * 40.0)))
+	var hidden := 0
+	for at: Vector2 in shot.stand:
+		var to := up + Vector3(at.x, 1.3, at.y)
+		hidden += int(_ray(eye, to) < eye.distance_to(to))
+	check(near > 3.5 and hidden == 0, "the menu's camera: the nearest wall is %.1f m off, %d of %d people hidden" % [near, hidden, shot.stand.size()])
+
+
+## Metres to the first wall on the way, or INF.
+func _ray(from: Vector3, to: Vector3) -> float:
+	var hit := map.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+	return from.distance_to(hit.position) if hit else INF
 
 
 ## Runs and jumps at the edge of the world from all sides.

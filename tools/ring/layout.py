@@ -114,7 +114,8 @@ def cover():
     set_('tram', -79.6, -2, 90, 8.4); set_('planter', -67.6, -2.2, 90, 2.6)
 cover()
 SPAWNS = [(-82.2, -5.2), (-82.6, -3.7), (-82.7, -2.2), (-82.6, -.7), (-82.3, .8)]
-GATES = [('to the terrace', RN.pt(N3 + .8)), ('to the metro', RS.pt(S3 + .8)), ('to the lane', (-64.1, -2.3))]
+gate = lambda f, d, way: (lambda c, t: (c, t * way))(*f.side(d, 0))      # where the doors hang, near the inner edge of their frame, and which way is out
+GATES = [('to the terrace', *gate(RN, N3 + 1.15, -1)), ('to the metro', *gate(RS, S3 + 1.15, -1)), ('to the lane', (-64.35, -2.3), (1, 0))]
 # ---- the ruin: corners broken out of the houses, down to a floor that is still there, and the balconies. All of it is as solid as it looks -----------------
 BITES, HOLES, BALCONIES = [], [], []
 SECRET = [((-15.2, -29.25), 10.2)]      # (on the front, its floor): something will be found up there

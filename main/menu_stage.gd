@@ -16,9 +16,9 @@ const SHOTS := {
 		"camera": Vector3(-7.2, 1.75, 6.4), "at": Vector3(0.0, 1.55, 0.0), "fov": 34.0,
 		"stand": [Vector2(-3.4, 2.7), Vector2(-1.3, 2.5), Vector2(-3.0, -0.6), Vector2(1.55, 2.35), Vector2(-2.7, 1.0)],
 	},
-	"ring": {
-		"camera": Vector3(-7.4, 1.95, 6.6), "at": Vector3(0.0, 1.75, 0.0), "fov": 34.0,
-		"stand": [Vector2(-3.4, 2.7), Vector2(-1.3, 2.5), Vector2(-3.0, -0.6), Vector2(1.55, 2.35), Vector2(-2.7, 1.0)],
+	"ring": { # through the open side: a wall stands to the left and right of the middle
+		"camera": Vector3(-3.6, 1.9, -8.4), "at": Vector3(0.0, 1.75, 0.0), "fov": 37.0,
+		"stand": [Vector2(-1.86, -3.48), Vector2(0.25, -2.86), Vector2(-2.72, -0.95), Vector2(1.79, -2.44), Vector2(-2.16, -2.2)],
 	},
 	"valla": {
 		"camera": Vector3(-7.4, 1.95, 6.6), "at": Vector3(0.0, 1.75, 0.0), "fov": 34.0,
