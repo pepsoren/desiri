@@ -131,7 +131,7 @@ func hand() -> Vector3:
 func show_act(slot: int, phase: int, t: float, dt: float) -> void:
 	_clock += dt
 	for part: Array in [[Kit.WEAPON, "_spat"], [Kit.ALT, "_threw"], [Kit.ULTIMATE, "_sent"]]:
-		set(part[1], minf(9.0, float(get(part[1])) + dt * (player.kit.pace_shown(slot) if part[0] == Kit.WEAPON and _spat > 0.5 and player.get("kit") else 1.0)))
+		set(part[1], minf(9.0, float(get(part[1])) + dt * (player.kit.pace_shown(Kit.WEAPON) if part[0] == Kit.WEAPON and _spat > 0.5 and player.get("kit") else 1.0)))
 		if slot == part[0] and phase == W and (_was_slot != slot or _was_phase != W):
 			set(part[1], t)
 			_begins(slot)

@@ -11,6 +11,7 @@ const MenuStage := preload("res://main/menu_stage.gd")
 
 const MAP_RED := Color("e83a30")
 const Vfx := preload("res://vfx/vfx.gd")
+const Watch := preload("res://main/watch.gd")
 
 var game: Node
 var ui: CanvasLayer
@@ -37,6 +38,13 @@ func _ready() -> void:
 	game.happened.connect(func(e: Dictionary) -> void:
 		if e.type in ["captured", "stolen"]:
 			Vfx.play(e.type, cart.position - Vector3(0, 0.05, 0), {"side": Look.side(Session.local != null and e.crew == Session.local.crew)}))
+	if ui:
+		var watch := Watch.new()
+		watch.name = "Watch"
+		watch.game = game
+		watch.ui = ui
+		watch.cart = cart
+		add_child(watch)
 	_camera.fov = 70
 	add_child(_camera)
 	_camera.current = true
@@ -46,6 +54,7 @@ func _ready() -> void:
 			_enemy = MAP_RED if enemy == Look.RED else enemy # the usual red keeps its own shades
 			game.map.set_enemy_color(_enemy))
 	game.map_changed.connect(func() -> void:
+		cart.dress()
 		_mark = {}
 		_viewer = []
 		count.clear()
@@ -91,7 +100,7 @@ func _close_stage() -> void:
 
 
 func _park() -> void:
-	cart.transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(0, MapData.POINT_H, 0))
+	cart.transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(0, MapData.point_y(), 0))
 
 
 ## In the tunnel room you came back in, lights the door you were turned toward. The server picked it;

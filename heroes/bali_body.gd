@@ -1496,7 +1496,7 @@ func _legs(m: Mover, poses: Array) -> void:
 		if flies > 0.0: # the gait would run after him at the speed he flies: he comes down as he stands in the guard
 			var spot_ := home + Vector3(0, f.ankle.y, 0)
 			if m.grounded: # a slope is a slope
-				spot_.y += m._floor_at(m._was + Basis(Vector3.UP, m._yaw_was) * home) - m._was.y
+				spot_.y += m._floor_at(m._was + Basis(Vector3.UP, m._yaw_was) * home, m._was.y) - m._was.y
 			poses[i][0] = (poses[i][0] as Vector3).lerp(spot_, flies)
 			poses[i][1] = (poses[i][1] as Quaternion).slerp(Quaternion(Vector3.UP, float(m.style.turned) - f.right * float(m.style.toes)), flies)
 		var ground := off * lerpf(walks, 1.0, flies)
@@ -1553,7 +1553,7 @@ func _finds(m: Mover, f: Gait.Foot, home: Vector3) -> void:
 	var yaw: float = m._yaw_was
 	f.yaw = yaw + float(m.style.turned) - f.right * float(m.style.toes)
 	f.spot = m._was + Basis(Vector3.UP, yaw) * home - Basis(Vector3.UP, f.yaw) * Vector3(0, 0, f.ankle.z)
-	f.spot.y = m._floor_at(f.spot) if m.grounded else m._was.y
+	f.spot.y = m._floor_at(f.spot, m._was.y) if m.grounded else m._was.y
 	f.up = 0.0
 	f.heel = 0.0
 	f.s = 1.0

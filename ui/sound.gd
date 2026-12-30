@@ -542,6 +542,14 @@ func looper(owner_node: Node, sound: String, kind := "") -> Node:
 
 ## How loud a loop is now: `on` 0 to 1 and dB on top of its level. Starts it, and stops it at 0.
 ## `from`: seconds into it where it starts, for what tells something in order; else anywhere.
+## A loop that goes on as another sound from its next start.
+func reloop(v: Node, sound: String) -> void:
+	v.stop()
+	v.set_meta("name", sound)
+	if enabled and not _streams[sound].is_empty():
+		v.stream = _streams[sound][0]
+
+
 func run(v: Node, on: float, db := 0.0, pitch := 1.0, from := -1.0) -> void:
 	if not enabled:
 		return

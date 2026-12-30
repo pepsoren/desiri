@@ -76,6 +76,8 @@ var _servo := Vector3.ZERO
 var _servo_wait := 0.0
 var _servo_spring := Springs.Spring.new(4.5, 0.4)
 var _cart_was: Variant = null
+const STEP_UP := 0.3 # metres above their way that a foot still steps up to
+
 var _ray := PhysicsRayQueryParameters3D.new()
 var _waking := 0.0 # seconds left of getting up, see wake()
 var _wake_time := 0.4
@@ -308,6 +310,8 @@ func _rebase(by: Transform3D) -> void:
 	for f in gait.feet:
 		f.spot = by * f.spot
 		f.from = by * f.from
+		f.off = by.basis * f.off
+		f.ground = INF
 		f.yaw += turn
 		f.from_yaw += turn
 	gait.hips += turn
@@ -334,14 +338,17 @@ func _to_world(p: Vector3) -> Vector3:
 	return (_cart_was as Transform3D) * p if _cart_was != null else p
 
 
-## The height of the floor at a place, in the space the feet are kept in.
-func _floor_at(p: Vector3) -> float:
+## The height of the floor at a place, in the space the feet are kept in; `level` where there is none to be found: theirs.
+## What stands higher than a step beside where they walk is a wall or a box: no foot goes up on that.
+func _floor_at(p: Vector3, level: float) -> float:
 	if _cart_was != null:
-		return p.y
+		return level
 	_ray.from = p + Vector3(0, 0.55, 0)
 	_ray.to = p - Vector3(0, 0.45, 0)
 	var hit := figure.get_world_3d().direct_space_state.intersect_ray(_ray)
-	return hit.position.y if hit else p.y
+	if not hit:
+		return level
+	return hit.position.y if hit.position.y < p.y + STEP_UP else p.y
 
 
 func _stand_or_fly(body: Vector3, yaw: float, raw: Vector3, dt: float) -> void:
@@ -353,7 +360,8 @@ func _stand_or_fly(body: Vector3, yaw: float, raw: Vector3, dt: float) -> void:
 		_ray.to = body - Vector3(0, 0.4, 0)
 		var hit := figure.get_world_3d().direct_space_state.intersect_ray(_ray)
 		var gap: float = body.y - hit.position.y if hit else 9.0
-		on = raw.y < 5.0 and (gap < 0.07 or grounded and gap < 0.36 and raw.y < 0.5) or told and absf(raw.y) < 0.6
+		# on something steep the middle of a round body is well off the floor, and going up it rises fast: the player knows
+		on = raw.y < 5.0 and (gap < 0.07 or grounded and gap < 0.36 and (raw.y < 0.5 or told) or told and gap < 0.2) or told and absf(raw.y) < 0.6
 	hit_floor = 0.0
 	if on:
 		if not grounded:

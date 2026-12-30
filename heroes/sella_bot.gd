@@ -26,7 +26,6 @@ var suits := Vector3(8, 14, 22) # metres to who they throw at: at least, best, a
 
 var _plant := Vector3.INF # where the next pod shall go
 var _until := 0
-var _turning := Vector2.INF
 var _at: Player = null # who the sling is meant for, while it is whirled
 var _round := false # it is being whirled
 var _seen_at := -10000 # tick an enemy was last near
@@ -46,12 +45,10 @@ func step(p: Player, c: Command, brain: RefCounted, move: Vector3) -> Vector3:
 		return move
 	if _round:
 		_round = false
-		_turning = Vector2.INF
 	if p.kit.phase[Kit.ULTIMATE] == Phase.WINDUP:
 		return move
 	if near and brain.trigger:
 		_plant = Vector3.INF
-		_turning = Vector2.INF
 		c.buttons |= Command.FIRE
 		c.pitch = _lob(p.eye().distance_to(target.center()), c.pitch)
 	elif _plant != Vector3.INF:
@@ -99,7 +96,6 @@ func _think(p: Player, c: Command, brain: RefCounted) -> void:
 		if _at:
 			c.buttons |= Command.ABILITY_1
 			_plant = Vector3.INF
-			_turning = Vector2.INF
 
 
 ## Who the big pod shall go to: somebody it sees, neither too near nor too far, best with a friend beside them.
@@ -184,7 +180,6 @@ func _pick(p: Player, c: Command, brain: RefCounted) -> void:
 	if best != Vector3.INF:
 		_plant = best
 		_until = c.tick + AIMING
-		_turning = Vector2.INF
 
 
 ## Turns to the throw that lands on the spot and lets one go once it is lined up.
@@ -195,7 +190,6 @@ func _throw(p: Player, c: Command, brain: RefCounted) -> void:
 		_plant = Vector3.INF
 	elif c.tick > _until or off > 4.0:
 		_plant = Vector3.INF
-		_turning = Vector2.INF
 
 
 ## A point to look at so that a pod thrown from `from` comes down at `to`, the lower of the two arcs.
@@ -210,20 +204,9 @@ static func _aim_at(from: Vector3, to: Vector3, speed := Pod.SPEED) -> Vector3:
 	return Vector3(to.x, from.y + rise * flat, to.z)
 
 
-## Turns toward `at` at the pace a bot can, whatever else it has its eye on. Returns how far off it still is.
+## Turns toward `at`, whatever else it has its eye on. Returns how far off it still is.
 func _line_up(p: Player, c: Command, brain: RefCounted, at: Vector3) -> float:
-	if _turning == Vector2.INF:
-		_turning = Vector2(c.yaw, c.pitch)
-	var way := (at - p.eye()).normalized()
-	var want := Vector2(atan2(-way.x, -way.z), asin(clampf(way.y, -1, 1)))
-	var step: float = brain.turn_step()
-	_turning.x = wrapf(_turning.x + clampf(wrapf(want.x - _turning.x, -PI, PI), -step, step), -PI, PI)
-	_turning.y = clampf(_turning.y + clampf(want.y - _turning.y, -step, step), -1.5, 1.5)
-	brain._yaw = _turning.x
-	brain._pitch = _turning.y
-	c.yaw = _turning.x
-	c.pitch = _turning.y
-	return absf(wrapf(want.x - _turning.x, -PI, PI)) + absf(want.y - _turning.y)
+	return brain.turn(p, c, at - p.eye())
 
 
 ## Under the seed head: looks at whoever is below, keeps over them but not on top of them.

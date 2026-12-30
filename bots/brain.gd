@@ -16,6 +16,9 @@ const Lamp := preload("res://abilities/merjensy_lamp.gd")
 const Kite := preload("res://abilities/morra_kite.gd")
 const Phase := preload("res://abilities/ability.gd").Phase
 
+const Hand := preload("res://bots/hand.gd")
+const Gaze := preload("res://bots/gaze.gd")
+
 const TICKS := 60
 const LOOK_EVERY := 6 # ticks between looking for enemies
 const BESIDE_CART := 0.75 # metres its middle keeps from the side of the cart when walking round it
@@ -25,6 +28,11 @@ const HAULERS := ["escort", "ahead", "behind"]
 const HEAR_STEPS := 13.0 # metres
 const HEAR_FIGHT := 30.0
 const PLACES := 14 # places looked at when choosing where to fight from
+const UP := 1.12 # radians: nobody looks straight up after somebody who jumps over them, they turn round under them
+const OUT_OF_SIGHT := 32 # ticks it goes on aiming where they were
+const FINE := 0.026 # radians: about as near as an ability has to be lined up
+const AHEAD := 0.43 # share of `judge` that goes into how far ahead of somebody it aims a slow shot
+const MIDST := 0.35 # share of the way ahead of somebody at which it aims a slow shot when they keep turning: near the middle of it
 const STILL_HAND := 0.3 # share of its aiming error left on something that stands still
 const WELL := 0.75 # share of health with which it comes back
 
@@ -58,7 +66,7 @@ var trigger := false # it would shoot now, with whatever it holds
 var shot_speed := 0.0 # metres a second of what it shoots, 0 for at once
 var shot_gravity := 0.0 # and how fast that falls: it then aims over them
 var hand_aim := Vector3.INF # its hero is aiming something else at this spot: the eyes go there, the trigger rests
-var hand_still := false # and that spot does not move: the hand comes to rest on it
+var hand_still := false # and that spot does not move, or is a friend it knows the ways of: the hand comes to rest on it
 
 var post := Vector3.INF # where its hero would rather stand than at the goal, set by the hero
 
@@ -80,8 +88,12 @@ var _leaps := false # it has to jump to get to the next stop
 var _dest := Vector3.ZERO # where _walk is heading
 var _path_at := -1000
 var _life := -1
-var _yaw := 0.0
+var _yaw := 0.0 # where the hand has the view: only _turn_to changes them
 var _pitch := 0.0
+var _hand := Hand.new()
+var _eye_was := Vector3.INF
+var _glances := Gaze.new()
+var hurt_from := Vector3.INF # where whoever hurt it last stood
 
 var _target: Player
 var _seen_since := -1
@@ -92,7 +104,11 @@ var _react := 0
 var _error := Vector2.ZERO
 var _error_goal := Vector2.ZERO
 var _error_until := 0
+var _off := 0.0 # share by which it misreads how far they will get just now: below 0 it aims behind them
+var _off_goal := 0.0
+var _off_until := 0
 var _follows := 0.0 # 0 to 1: how well it has got used to how they move
+var _dodges := 0.0 # 0 to 1: how much they turn this way and that
 var _their_way := Vector3.ZERO
 var _burst_until := 0
 var _pause_until := 0
@@ -143,6 +159,8 @@ func think(p: Player, c: Command) -> void:
 		_take_hero(p)
 	if p.health < _health:
 		_hurt_at = now
+		var by: Node = Session.players.get(Session.server.hurt_by(p)) if Session.server else null
+		hurt_from = by.global_position if by else Vector3.INF
 		_lost += _health - p.health
 	_lost = maxf(0.0, _lost - p.hero.health * 0.3 / TICKS)
 	_health = p.health
@@ -208,6 +226,8 @@ func _make() -> void:
 	_bold = rng.randf_range(-1.0, 1.0)
 	_slow = rng.randf_range(0.88, 1.15)
 	_shaky = rng.randf_range(0.88, 1.15)
+	_hand.rng = rng
+	_glances.rng = rng
 
 
 func _take_hero(p: Player) -> void:
@@ -228,6 +248,10 @@ func _fresh(p: Player, now: int) -> void:
 	_health = p.health
 	_yaw = p.yaw
 	_pitch = 0.0
+	_hand.reset(_yaw)
+	_eye_was = Vector3.INF
+	_glances.fresh()
+	hurt_from = Vector3.INF
 	_path = PackedVector3Array()
 	_path_to = Vector3.INF
 	_target = null
@@ -300,8 +324,16 @@ func call_big(at: Vector3) -> void:
 	ken.big_at = at
 
 
-func turn_step() -> float:
-	return deg_to_rad(level.turn) / TICKS
+## One tick of the hand toward that yaw and pitch. Whoever asks last in a tick is the one it goes by.
+## `width`: how big what it is after looks, radians.
+func _turn_to(now: int, yaw: float, pitch: float, width: float, how := Hand.AIM) -> void:
+	_hand.pace = level.pace * _slow
+	_hand.care = level.care * _shaky
+	if pitch > UP + 0.15: # nearly over its head: where to turn is anybody's guess yet
+		yaw = _yaw
+	_hand.move(now, Vector2(yaw, clampf(pitch, -1.5, UP)), width, how)
+	_yaw = _hand.at.x
+	_pitch = _hand.at.y
 
 
 ## Whether there is room and floor for a step that way.
@@ -406,6 +438,7 @@ func _look(p: Player, now: int) -> void:
 			_react = _react * 3 / 4
 		_error = Vector2.RIGHT.rotated(rng.randf() * TAU) * level.wander * _shaky * rng.randf_range(0.8, 1.5)
 		_follows = 0.0
+		_dodges = 0.0
 		_their_way = best.velocity
 		if best != _target:
 			_spot = Vector3.INF
@@ -479,13 +512,18 @@ func _aim(p: Player, now: int, move: Vector3) -> bool:
 	var off_now: float = level.wander * _shaky * lerpf(1.0, level.steady, _follows)
 	if hand_aim != Vector3.INF and hand_still:
 		off_now *= STILL_HAND
-	_error = _error.lerp(_error_goal * off_now, 0.1)
+	_error = _error_goal * off_now
 
 	var want_yaw := _yaw
 	var want_pitch := 0.0
 	var fresh := _target != null and now - _last_seen <= LOOK_EVERY
 	var width := 0.0
-	if _target:
+	var how := Hand.LOOK
+	if _target and now - _last_seen > OUT_OF_SIGHT and hand_aim == Vector3.INF: # gone behind something: eyes, not aim, on where they may show
+		var look := _glances.want(self, p, now, move)
+		want_yaw = look.x
+		want_pitch = look.y
+	elif _target:
 		var at := _last_at + Vector3(0, 1.1, 0)
 		if fresh:
 			at = _guess(p, now)
@@ -493,25 +531,28 @@ func _aim(p: Player, now: int, move: Vector3) -> bool:
 		want_yaw = atan2(-d.x, -d.z) + deg_to_rad(_error.x)
 		want_pitch = asin(clampf(d.normalized().y, -1, 1)) + deg_to_rad(_error.y)
 		width = rad_to_deg(atan2(0.6, d.length()))
+		how = Hand.AIM
+		if p.is_reloading(): # nothing to hit with: near them is good enough
+			want_yaw += deg_to_rad(_error_goal.x * 3.5)
+			want_pitch += deg_to_rad(_error_goal.y * 2.5)
+			width *= 2.2
 	elif now <= _watch_until:
 		var w := _watch - p.eye()
 		want_yaw = atan2(-w.x, -w.z)
 		want_pitch = asin(clampf(w.normalized().y, -1, 1))
 	else:
-		var look := _gaze(p, now, move)
+		var look := _glances.want(self, p, now, move)
 		want_yaw = look.x
 		want_pitch = look.y
 	if hand_aim != Vector3.INF:
 		var h := hand_aim - p.eye()
 		want_yaw = atan2(-h.x, -h.z) + deg_to_rad(_error.x)
 		want_pitch = asin(clampf(h.normalized().y, -1, 1)) + deg_to_rad(_error.y)
-
-	var step := turn_step()
-	var ease: float = level.ease if _target else level.ease * 0.6
-	var dy := wrapf(want_yaw - _yaw, -PI, PI)
-	var dp := want_pitch - _pitch
-	_yaw = wrapf(_yaw + clampf(dy * ease, -step, step), -PI, PI)
-	_pitch = clampf(_pitch + clampf(dp * ease, -step, step), -PI / 2, PI / 2)
+		how = Hand.AIM
+	if how == Hand.AIM:
+		_hand.along(now, _by_own_steps(p, hand_aim if hand_aim != Vector3.INF else _last_at + Vector3(0, 1.1, 0)))
+	_eye_was = p.eye()
+	_turn_to(now, want_yaw, want_pitch, deg_to_rad(4.0) if how == Hand.LOOK else deg_to_rad(width) if hand_aim == Vector3.INF else FINE, how)
 
 	if not fresh or now - _seen_since < _react or hand_aim != Vector3.INF:
 		return false
@@ -530,8 +571,13 @@ func _aim(p: Player, now: int, move: Vector3) -> bool:
 	return true
 
 
-## Where it believes the middle of its target to be, and where its shot has to go for that.
+## Where it believes the middle of its target to be, and where its shot has to go for that. It misjudges how far
+## they get in that time, so the slower the shot and the further off they are, the more it misses.
 func _guess(p: Player, now: int) -> Vector3:
+	if now >= _off_until: # nobody reads a runner twice the same
+		_off_until = now + rng.randi_range(25, 60)
+		_off_goal = clampf(rng.randfn(0.0, level.judge * _shaky), -0.9, 0.9)
+	_off = lerpf(_off, _off_goal, 0.12)
 	var behind: float = level.lag * _slow * TICKS
 	var was := _target.global_position
 	var way := _target.velocity
@@ -541,53 +587,29 @@ func _guess(p: Player, now: int) -> Vector3:
 			way = (then - _target.track.pos) * TICKS / 4.0
 			if way.length() > 25.0:
 				way = Vector3.ZERO
-			was = then + way * behind / TICKS
+			was = then + way * behind / TICKS * (1.0 + _off)
 	var turned := Vector2(way.x - _their_way.x, way.z - _their_way.z).length()
 	if turned > 3.0: # they do something else now
 		_follows = maxf(0.0, _follows - turned * 0.045)
+		_dodges = minf(1.0, _dodges + turned * 0.035)
 		_their_way = way
 	_follows = minf(1.0, _follows + 1.0 / (level.settle * TICKS))
+	_dodges = maxf(0.0, _dodges - 0.4 / TICKS)
 	var at := was + Vector3(0, 1.45 if _high else 1.05, 0)
 	if shot_speed > 0.0:
-		at += Vector3(way.x, 0, way.z) * (p.eye().distance_to(at) / shot_speed + 0.06)
+		at += Vector3(way.x, 0, way.z) * (p.eye().distance_to(at) / shot_speed) * (1.0 + _off * AHEAD) * lerpf(1.0, MIDST, _dodges)
 		var flight := Vector2(at.x - p.eye().x, at.z - p.eye().z).length() / shot_speed
 		at.y += 0.5 * shot_gravity * flight * flight
 	return at
 
 
-## Where it looks with nobody to aim at, yaw and pitch: where somebody just was, where somebody is said to be, its way,
-## or in turn at what it is to watch.
-func _gaze(p: Player, now: int, move: Vector3) -> Vector2:
-	var eye := p.eye()
-	var at := Vector3.INF
-	if now - _last_seen < TICKS * 5 / 2 and _flat(_last_at, eye) < 30.0:
-		at = _last_at + Vector3(0, 1.2, 0)
-	else:
-		var near := 22.0 if move == Vector3.ZERO else 14.0
-		for s in ken.foes(now, 120):
-			var d: float = s.at.distance_to(p.global_position)
-			if d < near:
-				near = d
-				at = s.at + Vector3(0, 1.2, 0)
-	if at == Vector3.INF and move.length_squared() > 0.01:
-		var yaw := atan2(-move.x, -move.z)
-		if _flat(p.global_position, _dest) > 6.0 or eyes.is_empty():
-			return Vector2(yaw + sin(now * 0.035 + p.slot * 1.7) * 0.22, 0.0)
-	if at == Vector3.INF and eyes.is_empty() and now / 95 % 2 == 0 and Session.cart.is_here() and _flat(Session.cart.at(now).origin, eye) < 9.0:
-		at = Session.cart.at(now).origin + Vector3(0, 1.8, 0)
-	if at == Vector3.INF and eyes:
-		at = eyes[(now / 95 + p.slot) % eyes.size()] + Vector3(0, 1.3, 0)
-	if at != Vector3.INF:
-		var d := at - eye
-		return Vector2(atan2(-d.x, -d.z) + sin(now * 0.03 + p.slot) * 0.06, asin(clampf(d.normalized().y, -1, 1)))
-	if MapData.terrain:
-		var to := -p.global_position if _flat(p.global_position, Vector3.ZERO) > 9.0 else -MapData.homeward(p.crew, p.global_position)
-		return Vector2(atan2(-to.x, -to.z) + sin(now * 0.02 + p.slot * 1.7) * 1.1, 0.0)
-	if is_zero_approx(p.global_position.x):
-		return Vector2(_yaw, 0.0)
-	# standing: watch toward the middle and beyond, sweeping
-	var ahead := -signf(p.global_position.x) if absf(p.global_position.x) > 3.0 else (1.0 if p.crew == 0 else -1.0)
-	return Vector2(atan2(-ahead, 0) + sin(now * 0.02 + p.slot * 1.7) * 1.1, 0.0)
+## How far `at` went across its view since the last tick because it moved itself: yaw and pitch.
+func _by_own_steps(p: Player, at: Vector3) -> Vector2:
+	var was := at - _eye_was
+	var is_ := at - p.eye()
+	if _eye_was == Vector3.INF or was.length() < 1.5 or is_.length() < 1.5:
+		return Vector2.ZERO
+	return Vector2(wrapf(atan2(-is_.x, -is_.z) - atan2(-was.x, -was.z), -PI, PI), asin(clampf(is_.normalized().y, -1, 1)) - asin(clampf(was.normalized().y, -1, 1)))
 
 
 ## Whether the view has come to `hand_aim`, errors and all, within `within` radians.
@@ -606,16 +628,14 @@ func face(p: Player, c: Command, at: Vector3) -> void:
 	_watch_until = c.tick + 2
 	if _target:
 		return
-	turn(p, c, at - p.eye())
+	turn(p, c, at - p.eye(), deg_to_rad(4.0), Hand.LOOK)
 
 
-## Turns toward a direction at the pace a bot can; returns how far off it still is, radians.
-func turn(_p: Player, c: Command, way: Vector3) -> float:
+## Turns toward a direction, whatever else it has its eye on; returns how far off it still is, radians.
+func turn(_p: Player, c: Command, way: Vector3, width := FINE, how := Hand.AIM) -> float:
 	var want_yaw := atan2(-way.x, -way.z)
-	var want_pitch := asin(clampf(way.normalized().y, -1, 1))
-	var step := turn_step()
-	_yaw = wrapf(_yaw + clampf(wrapf(want_yaw - _yaw, -PI, PI), -step, step), -PI, PI)
-	_pitch = clampf(_pitch + clampf(want_pitch - _pitch, -step, step), -1.5, 1.5)
+	var want_pitch := minf(asin(clampf(way.normalized().y, -1, 1)), UP)
+	_turn_to(c.tick, want_yaw, want_pitch, width, how)
 	c.yaw = _yaw
 	c.pitch = _pitch
 	return absf(wrapf(want_yaw - _yaw, -PI, PI)) + absf(want_pitch - _pitch)

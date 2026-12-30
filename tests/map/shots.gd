@@ -51,7 +51,7 @@ func _run() -> void:
 	view.add_child(map)
 	var cart: Node3D = load("res://map/cart.tscn").instantiate()
 	view.add_child(cart)
-	cart.transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(0, MapData.POINT_H, 0))
+	cart.transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(0, MapData.point_y(), 0))
 	var camera := Camera3D.new()
 	camera.fov = 80
 	camera.far = 300

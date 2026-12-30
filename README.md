@@ -18,7 +18,7 @@ A five against five first-person hero shooter that takes its time. Two crews of 
 3. Whoever takes it hauls the cart home. It only moves while someone is with it.
 4. The other crew can steal it and haul it to their side instead.
 
-Taking the middle is one point at once, bringing the cart home makes it two. Stealing it and bringing it home is two for the thieves. First crew to five wins, on the spot. Bots fill the empty places.
+Taking the middle is one point at once, bringing the cart home makes it two. Stealing it and bringing it home is two for the thieves. First crew to five wins, on the spot. Bots fill the empty places. While you are down you watch one of your crew.
 
 Scrap from fighting and hauling buys items between rounds: four slots, twenty items, any mix, and you can sell again.
 
@@ -42,6 +42,15 @@ New here? The menu has a short tutorial, and a practice area with every hero.
 | **Morra** | support | flies a kite that heals whoever is under it |
 | **Jubal** | support | throws healing quills from the back of Pinto, the creature on his shoulder, and sends him running into the enemy |
 
+## Maps
+
+| | |
+|---|---|
+| **Danton** | a ruined, overgrown city with a metro under it. The cart is a metro truck |
+| **Valla** | a canyon full of rooms cut into the rock. The cart is a village wagon |
+| **The hill** | two ways up and over |
+| **The city** | the first one, streets and tunnels |
+
 ## The world
 
 ![Theria](ui/places/theria.webp)
@@ -55,7 +64,7 @@ You need [Godot 4.7.2](https://godotengine.org).
     git clone https://github.com/pepsoren/desiri && cd desiri
     godot --headless --import            # once, takes a minute
     godot                                # the menu
-    godot -- --host --map=hill           # straight into a match with bots (or --map=city)
+    godot -- --host --map=hill           # straight into a match with bots (or ring for Danton, valla, city)
     godot -- --practice --hero=sella     # the practice area
     godot -- --join=ADDRESS              # into a match on the same network, UDP 8810
 
@@ -68,7 +77,7 @@ Left click attacks; right click, Q and E are the abilities, F1 explains them, B 
 | `net/` `sim/` `player/` | netcode, rules, movement. The server decides everything |
 | `heroes/` `abilities/` `bots/` | what each hero can do, and how bots play them |
 | `motion/` `vfx/` `ui/` `sounds/` | how it moves, looks and sounds |
-| `map/` | the two maps |
+| `map/` | the four maps |
 | `tests/` | headless checks, e.g. `godot --headless --fixed-fps 60 res://tests/abilities/rules_test.tscn` |
 | `docs/` | the idea, the heroes, the art rules, concept pictures |
 | `source/` | what the models, the map, the sounds and the logo are made from (Blender and Python scripts). Some paths in there are those of the machine they were made on |

@@ -13,7 +13,7 @@ var jumps: Array[Vector3] = [] # where one was needed
 
 
 func _init() -> void:
-	where = "hill"
+	where = OS.get_environment("MAP") if OS.get_environment("MAP") else "hill"
 	parts = ["routes", "tunnels", "gates", "edge", "ways", "cart"]
 
 
@@ -82,7 +82,7 @@ func _tunnels() -> void:
 		var crew := 1 - home
 		for room in 2:
 			var spots := MapData.tunnel_spots(home, room)
-			for d in 3:
+			for d in MapData.room_doors(home, room).size():
 				var door: Dictionary = MapData.room_doors(home, room)[d]
 				var pose: Transform3D = door.pose
 				var out := pose * Vector3(0, 0, -1.6)
@@ -125,15 +125,16 @@ func _from(at: Vector3, line: PackedVector3Array, out: Vector3) -> PackedVector3
 	return way
 
 
-## The wall in the crew's yard stands between where one comes back and the doors: one goes round the end that is nearer.
+## The wall in the crew's yard (a tram in the Ring's) stands between where one comes back and the doors: one goes round the end that is nearer.
 func _round_yard_wall(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var turned := from.x > 0.0
 	var a := Vector2(-from.x, -from.z) if turned else Vector2(from.x, from.z)
 	var b := Vector2(-to.x, -to.z) if turned else Vector2(to.x, to.z)
 	var out := PackedVector3Array()
-	if Geometry2D.segment_intersects_segment(a, b, Vector2(-71.3, 21.4), Vector2(-71.3, 32.1)) == null:
+	var ring := MapData.key == "ring" # there it is a tram
+	if Geometry2D.segment_intersects_segment(a, b, Vector2(-79.6, -6.3) if ring else Vector2(-71.3, 21.4), Vector2(-79.6, 2.3) if ring else Vector2(-71.3, 32.1)) == null:
 		return out
-	var ends := [[Vector2(-72.4, 21.6), Vector2(-71.3, 21.2), Vector2(-70.2, 21.6)], [Vector2(-72.2, 32.1), Vector2(-71.3, 32.5), Vector2(-70.4, 32.1)]]
+	var ends := [[Vector2(-81.6, -6.4), Vector2(-79.6, -7.0), Vector2(-77.6, -6.4)], [Vector2(-81.6, 2.4), Vector2(-79.6, 3.0), Vector2(-77.6, 2.4)]] if ring else [[Vector2(-72.4, 21.6), Vector2(-71.3, 21.2), Vector2(-70.2, 21.6)], [Vector2(-72.2, 32.1), Vector2(-71.3, 32.5), Vector2(-70.4, 32.1)]]
 	var length := func(e: Array) -> float: return a.distance_to(e[0]) + b.distance_to(e[2])
 	for q: Vector2 in ends[0] if length.call(ends[0]) < length.call(ends[1]) else ends[1]:
 		out.append(Vector3(-q.x, from.y, -q.y) if turned else Vector3(q.x, from.y, q.y))

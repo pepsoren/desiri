@@ -117,15 +117,8 @@ func _bell_for(p: Player, brain: RefCounted, place: bool) -> Vector3:
 ## Turns to the spot, holds the key and lets go once it is lined up.
 func _throw(p: Player, c: Command, brain: RefCounted) -> void:
 	var d := _spot + Vector3(0, 0.1, 0) - p.eye()
-	var yaw := atan2(-d.x, -d.z)
-	var pitch := asin(clampf(d.normalized().y, -1, 1))
-	var step: float = brain.turn_step()
-	brain._yaw = wrapf(brain._yaw + clampf(wrapf(yaw - brain._yaw, -PI, PI), -step, step), -PI, PI)
-	brain._pitch += clampf(pitch - brain._pitch, -step, step)
-	c.yaw = brain._yaw
-	c.pitch = brain._pitch
+	var off: float = brain.turn(p, c, d)
 	c.buttons &= ~Command.FIRE
-	var off := absf(wrapf(yaw - brain._yaw, -PI, PI)) + absf(pitch - brain._pitch)
 	if off < 0.03 and _pressed or c.tick > _until or not p.kit.can_use(Kit.TWO):
 		_spot = Vector3.INF # let go: thrown if it was held and there is room
 		return

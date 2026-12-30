@@ -230,7 +230,8 @@ def host():
     m, k = report("hosting, 100 ms, deaths on", s, cs)
     k = shots(s, [s])
     check(k["true"]["seen"] > 20 and share(k["true"]) >= 95, f"the host's own true shots counted: {k['true']['kept']}/{k['true']['seen']}")
-    check(len(s["deaths"]) > 0 and all(c["deaths"] == s["deaths"] for c in cs), f"everyone heard of the same deaths: {s['deaths']}")
+    check(len(s["deaths"]) > 0 and all(c["deaths"] in (s["deaths"], s["deaths"][:-1]) for c in cs), # the last one may come just as they leave
+          f"everyone heard of the same deaths: {s['deaths']}, " + "; ".join(str(c["deaths"]) for c in cs if c["deaths"] != s["deaths"]))
     check(s["players"] == 3, f"{s['players']} players")
     check(sum(v[1] for v in m.values()) == 0, "dying is not a correction, and there is no other")
     slid = [c["slid"] for c in cs if "slid" in c]

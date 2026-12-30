@@ -4,12 +4,22 @@ extends RefCounted
 ## bus_count does the same under the lock.
 
 
-static func add(name: String, send: String) -> int:
+static func add(name: String, to: String) -> int:
 	AudioServer.bus_count += 1
 	var i := AudioServer.bus_count - 1
 	AudioServer.set_bus_name(i, name)
-	AudioServer.set_bus_send(i, send)
+	send(i, to)
 	return i
+
+
+## Where bus `i` sends. Never AudioServer.set_bus_send() by itself: it swaps the name while the sound thread may be
+## looking it up, which then finds nothing and brings the game down (29 December).
+static func send(i: int, to: String) -> void:
+	if AudioServer.get_bus_send(i) == StringName(to):
+		return
+	AudioServer.lock()
+	AudioServer.set_bus_send(i, to)
+	AudioServer.unlock()
 
 
 ## `loud`: 0 to 1, as in the settings.

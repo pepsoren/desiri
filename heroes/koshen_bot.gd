@@ -114,14 +114,14 @@ func _lob(p: Player, c: Command, brain: RefCounted, target: Player) -> void:
 	var at := target.global_position + Vector3(0, 1.0, 0)
 	var waiting: int = p.kit.left[Kit.ALT] if p.kit.phase[Kit.ALT] == Phase.WINDUP else rubble.windup
 	var flight: float = p.eye().distance_to(at) / rubble.speed + waiting / 60.0
-	at += Vector3(target.velocity.x, 0, target.velocity.z) * flight * 0.6
+	at += Vector3(target.velocity.x, 0, target.velocity.z) * flight * 0.6 * (1.0 + brain._off * brain.AHEAD)
 	var pitch := lob_pitch(p.eye(), at, rubble.speed, rubble.gravity)
 	if is_nan(pitch):
 		return
 	var d := at - p.eye()
 	# nobody's aim is perfect: the same error as with a gun
-	var off: float = brain.turn(p, c, _way(atan2(-d.x, -d.z) + deg_to_rad(brain._error.x), pitch + deg_to_rad(brain._error.y)))
-	if off < 0.06 and p.kit.can_use(Kit.ALT):
+	var off: float = brain.turn(p, c, _way(atan2(-d.x, -d.z) + deg_to_rad(brain._error.x * 0.6), pitch + deg_to_rad(brain._error.y * 0.6)))
+	if off < 0.1 and p.kit.can_use(Kit.ALT):
 		c.buttons |= Command.ALT
 
 

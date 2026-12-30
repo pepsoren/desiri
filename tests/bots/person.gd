@@ -16,9 +16,9 @@ func setup(brain: Brain, _seed: int) -> void:
 	_level = Level.new()
 	_level.name = "person"
 	_level.reaction = 0.25
-	_level.turn = 420.0
-	_level.ease = 0.24
-	_level.lag = 0.12
+	_level.pace = 0.92
+	_level.care = 1.0
+	_level.lag = 0.05
 	_level.wander = 3.6
 	_level.steady = 0.42
 	_level.settle = 1.0

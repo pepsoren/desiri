@@ -27,6 +27,7 @@ const SHARED := {
 	"round_won": [1, 0.0], "round_lost": [1, 0.0], "round_none": [1, 0.0], "match_won": [1, 0.0], "match_lost": [1, 0.0],
 	"click": [1, 0.0], "vote": [1, 0.0], "capture_step": [1, 3.0],
 	"cart_creak": [5, 0.0], "cart_go": [1, 6.0], "cart_stop": [1, 3.0],
+	"truck_creak": [4, 0.0], "truck_go": [1, 6.0], "truck_stop": [1, 3.0],
 	"count_tick": [1, 0.0], "count_near": [1, 0.0], "count_3": [1, 0.0], "count_2": [1, 0.0], "count_1": [1, 0.0], "count_go": [1, 0.0],
 	"count_end": [1, 0.0], "count_back": [1, -4.0],
 	"shot": [4, 0.0],
@@ -166,7 +167,7 @@ const VERSIONS := {
 const GUNS := {"shot": true, "ines_shot": true, "ines_bore": true, "bolt_fire": true, "moda_fire_end": true, "mender_spit": true, "bali_thrust": true}
 ## Loops: name -> dB. ui/sound.gd looper() makes them, run() starts them.
 const LOOPS := {
-	"ambient": 8.0, "cart_loop": 0.0, "capture_loop": 0.0, "low_health": 5.0,
+	"ambient": 8.0, "cart_loop": 0.0, "truck_loop": 0.0, "capture_loop": 0.0, "low_health": 5.0,
 	"beam_loop": 4.0, "beam_burn": 4.0, "beam_heal": 2.0, "hurt_burn": 8.0, "lamp_hum": 0.0, "sail_hum": 6.0,
 	"reva_blade_loop": 4.0,
 	"azza_frost_loop": 3.0, "azza_drain_hum": 2.0, "azza_drain_light": 4.0, "azza_black_hum": 5.0, "azza_flames": 4.0,
@@ -186,7 +187,7 @@ const MODA_GUN := ["moda_fire", "moda_fire_near", "moda_fire_far"]
 ## everything else is ui/ears.gd and ui/ears_world.gd. And what kind the cart's sounds are.
 const DRAWN := {"ring_hit": "hit", "bell_hit": "hit", "rubble_hit": "hit", "hole_knock": "warn", "ripple": "hit", "listen_ping": "warn", "seen_through": "act",
 		"moda_wall_hit": "hit", "moda_wall_break": "big", "moda_wall_gone": "act",
-		"jump": "step", "cart_creak": "act", "cart_go": "act", "cart_stop": "act", "capture_step": "big"}
+		"jump": "step", "cart_creak": "act", "cart_go": "act", "cart_stop": "act", "truck_creak": "act", "truck_go": "act", "truck_stop": "act", "capture_step": "big"}
 
 ## How each hero walks; everyone else wears boots.
 const FEET := {"sunday": "heavy", "koshen": "paws", "merjensy": "thin", "ines": "wire", "moda": "heavy", "reva": "boots", "azza": "robe", "sella": "child", "korda": "boots", "anka": "plate", "mender": "rags", "bali": "linen"}

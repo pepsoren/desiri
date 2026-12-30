@@ -2,6 +2,7 @@ extends "res://tests/main/bots_test.gd"
 ## Whole matches with ten bots, ticked by hand, measured for how they play: how many come to a fight, who dies
 ## alone, what is used and what it does, who stands about, what it costs. Started by watch.py, which reads RESULT.
 ##   --level=normal or --level=easy:hard (blue:red)   --track=FILE  where everybody was, for path pictures
+##   --views=FILE  where everybody looks, every tick
 ##   --cart=1  13 s into every round one crew, in turn, gets the cart
 ##   --map=hill  the other map
 ##   --people=N  N of blue are the scripted average person of person.gd: other heroes every minute, each as often
@@ -58,6 +59,7 @@ var _slow := {}
 var _caught := {}
 var _acts := {}
 var _track := []
+var _views: FileAccess
 var _track_events := []
 var _rounds_seen := 0
 var people := {} # id -> its brain
@@ -256,7 +258,7 @@ func _on_acted(i: Dictionary) -> void:
 	var hit: Variant = i.get("hit")
 	if hit is Array and not hit.is_empty() or hit is int and hit != 0:
 		w.met[i.ability] = w.met.get(i.ability, 0) + 1
-	w.ring_stops += int(i.get("met", "") == "ring" or i.get("what", "") == "ring")
+	w.ring_stops += int(str(i.get("met", "")) == "ring" or str(i.get("what", "")) == "ring")
 	if i.ability in ["toll", "cavein", "light", "cloth", "bore", "drop", "dig"]:
 		var p: Player = Session.players.get(i.player)
 		if p:
@@ -308,6 +310,12 @@ func _watch() -> void:
 		w.bot_usec = float(_brain_usec + game.bots.usec) / maxi(1, tick)
 		w.bot_worst = _worst
 		w.ticks = tick
+	if args.has("views"): # where everybody looks, every tick: slot, yaw, pitch, sees somebody
+		if not _views:
+			_views = FileAccess.open(args.views, FileAccess.WRITE)
+		for p: Player in Session.players.values():
+			if p.alive and game.bots.brains.has(p.id):
+				_views.store_line("%d %d %.5f %.5f %d %.2f %.2f" % [tick, p.slot, game.bots.brains[p.id]._yaw, game.bots.brains[p.id]._pitch, int(game.bots.brains[p.id]._target != null), p.global_position.x, p.global_position.z])
 	if args.has("track") and tick % 15 == 0:
 		var line := [tick, snappedf(game.rules.cart_pos.x, 0.1), snappedf(game.rules.cart_pos.z, 0.1), game.rules.holder]
 		for p: Player in Session.players.values():

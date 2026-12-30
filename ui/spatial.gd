@@ -105,7 +105,7 @@ func start(v: AudioStreamPlayer3D, ear: Transform3D, at: Vector3, kind: String, 
 	if occ > 0.6 or corner:
 		air = mini(2, air + 1)
 	var bus := AudioServer.get_bus_index(v.get_meta("bus_name"))
-	AudioServer.set_bus_send(bus, "AirHeavy" if heavy else AIR[air])
+	Buses.send(bus, "AirHeavy" if heavy else AIR[air])
 	_apply(v, ear, true)
 
 

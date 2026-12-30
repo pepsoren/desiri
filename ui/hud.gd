@@ -53,6 +53,7 @@ var _pain := 0.0
 var _from := Vector3.ZERO # who is shooting at me
 var _from_for := 0.0
 var _down_for := 0.0
+var watch: Node ## Whose shoulder you look over while you are down (main/watch.gd), null for nobody's.
 var _killer := {}
 var _pains := [] # [hero, health they took] of those who brought me down, the most first
 var _note := ""
@@ -257,7 +258,7 @@ func _process(dt: float) -> void:
 	mending.big = settings.hud_size
 	heads.camera = numbers.camera
 	heads.game = game
-	heads.visible = numbers.visible and settings.health_bars and me != null and me.alive
+	heads.visible = numbers.visible and settings.health_bars and me != null and (me.alive or watch != null)
 	_frames.append(dt)
 	var sum := 0.0
 	for i in range(_frames.size() - 1, -1, -1):
@@ -265,7 +266,7 @@ func _process(dt: float) -> void:
 		if sum > 1.0:
 			_frames = _frames.slice(i)
 			break
-	_grey.visible = me != null and not me.alive and not board and _playing()
+	_grey.visible = me != null and not me.alive and not watch and not board and _playing()
 	if map:
 		map.visible = not _board_up() and not game.practice
 	queue_redraw()
@@ -387,8 +388,11 @@ func _draw() -> void:
 				if own and own.has_method("hud"): # what only this hero needs to keep an eye on
 					own.hud(self)
 	elif aiming and playing:
-		_scaled(mid)
-		_down(mid)
+		if watch:
+			_watching(me, mid)
+		else:
+			_scaled(mid)
+			_down(mid)
 		_scaled(bottom_right)
 		_kit(me)
 		_scaled(bottom_left)
@@ -707,11 +711,28 @@ func _down(mid: Vector2) -> void:
 		left += EACH
 
 
+## Down, and looking over somebody's shoulder: who it is, how to change that, and the seconds left.
+func _watching(me: Player, mid: Vector2) -> void:
+	if watch.fresh > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, watch.fresh * watch.fresh * 0.9))
+	var who: Player = watch.at
+	_scaled(Vector2(mid.x, size.y))
+	var y := size.y - 148.0 # clear of the coins and items, however long the name
+	var color := Look.pale(Look.side(true))
+	var called: String = game.roster.get(who.id, {}).get("name", who.hero.title) if who and is_instance_valid(who) else "The cart"
+	var wide := Look.width(called, 34)
+	Look.text(self, Vector2(mid.x, y), called, 34, color if who else Look.BONE, 0)
+	Look.text(self, Vector2(mid.x - wide / 2.0 - 26, y - 2), "%s  <" % Binds.label(Binds.PLACES[1]), 22, Color(Look.BONE, 0.75), 1)
+	Look.text(self, Vector2(mid.x + wide / 2.0 + 26, y - 2), ">  %s" % Binds.label("fire"), 22, Color(Look.BONE, 0.75), -1)
+	Look.num(self, Vector2(mid.x, y - 52), str(ceili(maxf(_down_for, 0.0))), 84, Look.BONE, 0)
+	_plain()
+
+
 func _cart_marker(me: Player, state: Dictionary) -> void:
 	if not camera or not camera.is_inside_tree():
 		return
 	var world := cart_at + Vector3(0, 2.7, 0)
-	var metres := me.global_position.distance_to(cart_at)
+	var metres := (watch.camera if watch else me as Node3D).global_position.distance_to(cart_at)
 	var local := camera.global_transform.affine_inverse() * world
 	var at: Vector2
 	var margin := Vector2(66, 90)

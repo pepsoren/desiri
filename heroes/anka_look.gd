@@ -180,7 +180,12 @@ func hud(on: Control) -> void:
 	on.draw_set_transform(Vector2.ZERO)
 
 
-## Down, and she can get up again: the key and one word. See ui/hud.gd.
+## Whether he can still get up by himself, or is at it: then the view stays with him.
+func gets_up() -> bool:
+	return seen.down in [State.Down.CAN, State.Down.RISING]
+
+
+## Down, and he can get up again: the key and one word. See ui/hud.gd.
 func hud_down(on: Control, mid: Vector2) -> bool:
 	if seen.down == State.Down.CAN:
 		var left: float = player.kit.memory[State.LEFT] / float(State.WINDOW)

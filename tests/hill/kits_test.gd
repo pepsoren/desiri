@@ -20,7 +20,7 @@ var space: PhysicsDirectSpaceState3D
 
 
 func _init() -> void:
-	where = "hill"
+	where = OS.get_environment("MAP") if OS.get_environment("MAP") else "hill"
 	parts = ["throws", "holes", "cave", "kite", "peg", "fall"]
 
 

@@ -158,7 +158,7 @@ func _room(r: Dictionary) -> Dictionary:
 		d.at.y = _floor(d.at + d.out * 0.3).y if not out.dug else d.at.y
 		d.lamp = d.at + Vector3(0, d.height + 0.15, 0) - d.out * 0.5
 	_furnish(out, inside, middle)
-	print("  %s: %s, %d cells" % [r.name, "dug" if out.dug else "NOT DUG, as planned", out.cells.size()])
+	print("  %s: %s, %d cells%s" % [r.name, "dug" if out.dug else "NOT DUG, as planned", out.cells.size(), "" if out.dug else ", flood %d, doors reached %s" % [inside.size(), out.doors.map(func(d: Dictionary) -> bool: return _touches(inside, d))]])
 	return out
 
 

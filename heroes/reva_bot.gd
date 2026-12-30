@@ -97,11 +97,7 @@ func _out(p: Player, c: Command, brain: RefCounted, move: Vector3) -> Vector3:
 ## Turns round as fast as a hand can flick and dashes.
 func _dash_off(p: Player, c: Command, brain: RefCounted) -> void:
 	var yaw := atan2(-_flee.x, -_flee.z)
-	var step: float = brain.turn_step() * 2.5
-	brain._yaw = wrapf(brain._yaw + clampf(wrapf(yaw - brain._yaw, -PI, PI), -step, step), -PI, PI)
-	brain._pitch = 0.0
-	c.yaw = brain._yaw
-	c.pitch = 0.0
+	brain.turn(p, c, Vector3(_flee.x, 0, _flee.z), 0.2, brain.Hand.FLICK)
 	c.buttons &= ~Command.FIRE
 	if absf(wrapf(yaw - brain._yaw, -PI, PI)) < 0.25 and p.kit.can_use(Kit.ALT):
 		c.buttons |= Command.ALT

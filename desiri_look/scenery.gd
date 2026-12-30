@@ -9,7 +9,15 @@ const PIECES := {
 	"cart": preload("res://art/cart.glb"), "door": preload("res://art/door.glb"), "lantern": preload("res://art/lantern.glb"),
 	"tower_a": preload("res://art/tower_a.glb"), "tower_b": preload("res://art/tower_b.glb"),
 	"arch": preload("res://art/arch.glb"), "cliff": preload("res://art/cliff.glb"),
+	"cart_ring": preload("res://art/cart_ring.glb"), "cart_valla": preload("res://art/cart_valla.glb"),
 }
+## The carts that belong to one map (the wagon stuck out there); every other map has the wagon. All are as big
+## as sim/cart.gd says. Made by work/env/build/carts.py. shade: the colour of their dark side; lamps: where their light hangs in a glow.
+const CARTS := {
+	"ring": {"piece": "cart_ring", "shade": Color("8b9496"), "light": Vector3(0.2, 3.5, 0.4), "lamps": [Vector3(0.44, 1.92, 0.42)]},
+	"valla": {"piece": "cart_valla", "shade": Color("94857a"), "light": Vector3(0, 3.6, 0), "lamps": [Vector3(0.90, 1.78, -1.90), Vector3(-0.90, 1.78, 1.96)]},
+}
+const CART_HALO := 1.5
 const HIDDEN := ["floor", "raised", "ramp", "point", "wall", "block", "pillar", "cover", "roof", "inner", "parapet",
 	"screen", "prop", "tiles", "coping", "tower", "rib"]
 const NO_OWN_SHADOW := 2 # render layer of what must not shade its own light
@@ -64,7 +72,7 @@ static func piece(name: String, air := 0.0) -> Node3D:
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():
 			mi.set_surface_override_material(s, _paint(name, mi.mesh.surface_get_material(s).resource_name, air))
-		if name in ["cart", "lantern"]:
+		if name.begins_with("cart") or name == "lantern":
 			mi.layers = NO_OWN_SHADOW
 		if air > 0.0:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -80,8 +88,8 @@ static func _paint(name: String, kind: String, air: float) -> ShaderMaterial:
 		m = Look.make("glow", {"glow": Color.WHITE, "energy": 3.0})
 	else:
 		var p := {"base": Color.WHITE, "paint": 1.6, "joints": 0.0, "patch_scale": 0.35, "edge_jitter": 0.06}
-		if name == "cart":
-			p.merge({"shade": Color("a08070"), "shade_energy": 0.8, "patch_amount": 0.10, "blot": 0.08, "fog_scale": 0.55, "glint": 1.0 if kind == "metal" else 0.0})
+		if name.begins_with("cart"):
+			p.merge({"shade": CARTS[name.trim_prefix("cart_")].shade if name != "cart" else Color("a08070"), "shade_energy": 0.8, "patch_amount": 0.10, "blot": 0.08, "fog_scale": 0.55, "glint": 1.0 if kind == "metal" else 0.0})
 		elif name == "door":
 			p.merge({"shade": Look.MAP_SHADE, "shade_energy": Look.MAP_SHADE_ENERGY, "patch_amount": 0.18, "blot": 0.14, "fog_scale": 1.0})
 		else:
@@ -176,13 +184,18 @@ static func _room_lamps(map: Node3D) -> void:
 
 ## The model and its own light: high above it, and the cart throws no shadow in it, so the pool on the ground stays whole.
 static func cart() -> Node3D:
-	var root := piece("cart")
+	var own: Dictionary = CARTS.get(MapData.key, {})
+	var root := piece(own.get("piece", "cart"))
 	var l := Look.cart_light()
-	l.position = Vector3(0, 3.7, 0.3)
+	l.position = own.get("light", Vector3(0, 3.7, 0.3))
 	l.omni_range = 11.0
 	l.light_energy = 7.5
 	l.shadow_caster_mask = 0xFFFFFFFF ^ NO_OWN_SHADOW
 	root.add_child(l)
+	for at: Vector3 in own.get("lamps", []):
+		var h := Look.halo(CART_HALO, Look.CART_COLOUR)
+		h.position = at
+		root.add_child(h)
 	return root
 
 

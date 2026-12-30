@@ -9,7 +9,7 @@ extends Node3D
 ##   --server            dedicated server, nobody plays here (use with --headless)
 ##       --front=8821    behind deploy/front, which is told who is on through that port
 ##       --room          (with --front) a private room: a lobby of friends instead of the match everybody shares
-##   --map=hill|city     that map, and no other. Without it the one of the settings; a server takes turns
+##   --map=hill|ring|valla|city     that map, and no other. Without it the one of the settings; a server takes turns
 ##   --port=8810 --name=NAME --hero=sunday
 ##   --scripted          a run by a test: the owner's mouse and settings are left alone. With --link it still listens to grapple
 ##       --house=127.0.0.1:8811   (with --test) that is the shared server

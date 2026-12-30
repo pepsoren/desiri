@@ -16,6 +16,14 @@ const SHOTS := {
 		"camera": Vector3(-7.2, 1.75, 6.4), "at": Vector3(0.0, 1.55, 0.0), "fov": 34.0,
 		"stand": [Vector2(-3.4, 2.7), Vector2(-1.3, 2.5), Vector2(-3.0, -0.6), Vector2(1.55, 2.35), Vector2(-2.7, 1.0)],
 	},
+	"ring": {
+		"camera": Vector3(-7.4, 1.95, 6.6), "at": Vector3(0.0, 1.75, 0.0), "fov": 34.0,
+		"stand": [Vector2(-3.4, 2.7), Vector2(-1.3, 2.5), Vector2(-3.0, -0.6), Vector2(1.55, 2.35), Vector2(-2.7, 1.0)],
+	},
+	"valla": {
+		"camera": Vector3(-7.4, 1.95, 6.6), "at": Vector3(0.0, 1.75, 0.0), "fov": 34.0,
+		"stand": [Vector2(-3.4, 2.7), Vector2(-1.3, 2.5), Vector2(-3.0, -0.6), Vector2(1.55, 2.35), Vector2(-2.7, 1.0)],
+	},
 	"city": {
 		"camera": Vector3(-1.6, 1.6, 9.0), "at": Vector3(0.0, 1.55, 0.0), "fov": 36.0,
 		"stand": [Vector2(-0.75, 3.3), Vector2(0.85, 2.5), Vector2(-2.35, 1.5), Vector2(2.15, 1.7), Vector2(-1.5, 1.9)],
@@ -227,7 +235,7 @@ func _fade(one: Dictionary) -> void:
 func _ground(place: Vector2) -> float:
 	var ask := PhysicsRayQueryParameters3D.create(Vector3(place.x, 2.6, place.y), Vector3(place.x, -3.0, place.y), 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ask)
-	return hit.position.y if hit else MapData.POINT_H
+	return hit.position.y if hit else MapData.point_y()
 
 
 func step(dt: float) -> void:

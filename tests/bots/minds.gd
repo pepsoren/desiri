@@ -43,6 +43,7 @@ func _sight() -> void:
 	far.place(YARD + Vector3(-9, 0, 0), 0) # behind its back
 	far.safe_until = 0
 	mind._yaw = -PI / 2 # looks toward +x
+	mind._hand.reset(-PI / 2)
 	mind._target = null
 	mind.eyes = [YARD + Vector3(30, 0, 0)] as Array[Vector3]
 	run(30)

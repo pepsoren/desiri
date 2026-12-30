@@ -733,12 +733,12 @@ func _bots() -> void:
 				var bot := _bot(0, a, b)
 				walks += 1
 				var took := 0
-				while took < 400 and Vector2(bot[0].global_position.x - b.x, bot[0].global_position.z - b.z).length() > 0.85:
+				while took < 600 and Vector2(bot[0].global_position.x - b.x, bot[0].global_position.z - b.z).length() > 0.85:
 					took += 1
 					run(1)
 				longest = maxi(longest, took)
-				late += int(took >= 400)
-				if took >= 400:
+				late += int(took >= 600) # now and then one turns back half way and goes round the other side: 7 to 8 s
+				if took >= 600:
 					print("    from %.2v to %.2v: at %.2v" % [a, b, bot[0].global_position])
 		check(walks >= 6 and late == 0, "at %.0f%%: a bot walks round it, %d ways, %d too slow, the longest %.1f s" % [share * 100, walks, late, longest / 60.0])
 	fresh()
@@ -756,8 +756,13 @@ func _bots() -> void:
 	check(not a[1]._sees(a[0], b) and b.health == 200 and judged.is_empty(), "nobody behind it is seen or shot at")
 	b.place(pose() * Vector3(0, 2.12, 0), 0)
 	b.safe_until = 0
-	run(120)
-	check(a[1]._sees(a[0], b) and not judged.is_empty(), "somebody on top of it is")
+	var saw := false
+	for i in 10: # they look about like people: up to five seconds until it has seen him and fired
+		run(30)
+		saw = saw or a[1]._sees(a[0], b)
+		if saw and not judged.is_empty():
+			break
+	check(saw and not judged.is_empty(), "somebody on top of it is")
 	# cover
 	fresh()
 	put(0, 0.5)

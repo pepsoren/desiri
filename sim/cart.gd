@@ -134,7 +134,7 @@ func at(tick: int) -> Transform3D:
 	for next in _legs:
 		if next.from <= tick:
 			leg = next
-	var pose := Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(0, MapData.POINT_H, 0))
+	var pose := Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(0, MapData.point_y(), 0))
 	if leg.path != ON_POINT:
 		pose = MapData.cart_pose(_path(leg.path)[0], _metres(leg, tick))
 	if _poses.size() > 400:

@@ -1067,7 +1067,7 @@ func _screens(me: Player) -> void:
 	shop.mind(free)
 	kit_page.mind(_vote.looking if _vote.visible else Heroes.find(me.hero.key), free and not _finish.visible and not shop.visible, _vote.visible or _routes.visible)
 	hud.quiet = kit_page.visible or paused or _vote.visible or _routes.visible or shop.visible
-	hud.camera = me.camera
+	hud.camera = hud.watch.camera if hud.watch else me.camera
 	_countdown.covered = _screen_up()
 
 

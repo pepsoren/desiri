@@ -21,7 +21,7 @@ var capture := 0.0 # 0..1
 var steal := 0.0 # 0..1
 var path_crew := -1 # whose route the cart is on
 var cart_s := 0.0 # metres along that route from the point
-var cart_pos := Vector3(0, MapData.POINT_H, 0) # floor point under the cart
+var cart_pos := Vector3(0, MapData.point_y(), 0) # floor point under the cart
 var cart_body := Vector3.INF # where people see and touch it, a moment behind; INF: at cart_pos
 var cart_moving := false
 var gained: Array[int] = [0, 0] # this round, already in scores
@@ -240,7 +240,7 @@ func _start_vote() -> void:
 	steal = 0.0
 	path_crew = -1
 	cart_s = 0.0
-	cart_pos = Vector3(0, MapData.POINT_H, 0)
+	cart_pos = Vector3(0, MapData.point_y(), 0)
 	result = {}
 	events.append({"type": "vote_start"})
 

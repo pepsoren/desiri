@@ -26,7 +26,6 @@ var suits := Vector3(16, 20, 30) # metres to who it shoots: at least, best, at m
 
 var _cap := 0 # tick the Loop's key has been held since, 0 for not
 var _spot := Vector3.INF
-var _turning := Vector2.INF
 var _seen_at := -10000
 
 
@@ -82,7 +81,6 @@ func _think(p: Player, c: Command, brain: RefCounted, far: bool, target: Player,
 		if at != Vector3.INF:
 			_spot = at
 			_cap = c.tick
-			_turning = Vector2.INF
 
 
 func _enemies(p: Player, brain: RefCounted) -> Array:
@@ -119,22 +117,10 @@ func _throw(p: Player, c: Command, brain: RefCounted) -> void:
 	var off := _line_up(p, c, brain, _spot + Vector3(0, 0.05, 0))
 	if off < 0.06 and c.tick - _cap > 3 or c.tick - _cap > AIMING or not p.kit.can_use(Kit.ONE):
 		_cap = 0
-		_turning = Vector2.INF
 		return
 	c.buttons |= Command.ABILITY_1
 
 
-## Turns toward `at` at the pace a bot can. Returns how far off it still is.
+## Turns toward `at`. Returns how far off it still is.
 func _line_up(p: Player, c: Command, brain: RefCounted, at: Vector3) -> float:
-	if _turning == Vector2.INF:
-		_turning = Vector2(c.yaw, c.pitch)
-	var way := (at - p.eye()).normalized()
-	var want := Vector2(atan2(-way.x, -way.z), asin(clampf(way.y, -1, 1)))
-	var step: float = brain.turn_step()
-	_turning.x = wrapf(_turning.x + clampf(wrapf(want.x - _turning.x, -PI, PI), -step, step), -PI, PI)
-	_turning.y = clampf(_turning.y + clampf(want.y - _turning.y, -step, step), -1.5, 1.5)
-	brain._yaw = _turning.x
-	brain._pitch = _turning.y
-	c.yaw = _turning.x
-	c.pitch = _turning.y
-	return absf(wrapf(want.x - _turning.x, -PI, PI)) + absf(want.y - _turning.y)
+	return brain.turn(p, c, at - p.eye())

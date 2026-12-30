@@ -7,13 +7,13 @@ const Doors := preload("res://tools/bake/doors.gd")
 const Ways := preload("res://tools/bake/ways.gd")
 const FENCE := 32
 
+var key := "hill"
 var plan := {}
 var space: PhysicsDirectSpaceState3D
 var _from := Time.get_ticks_msec()
 
 
 func _ready() -> void:
-	var key := "hill"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--map="):
 			key = a.trim_prefix("--map=")

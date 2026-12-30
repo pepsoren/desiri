@@ -645,6 +645,18 @@ Anka's (`audio2/anka.py`), also all CC0 1.0:
 - https://freesound.org/people/Vrymaa/sounds/802697/ by Vrymaa (grapple)
 - https://freesound.org/people/wormletter/sounds/568799/ by wormletter (grapple)
 
+- https://freesound.org/people/AcousticEel/sounds/877756/ by AcousticEel (truck)
+- https://freesound.org/people/Amanda1004/sounds/449931/ by Amanda1004 (truck)
+- https://freesound.org/people/KnapfordMaster98/sounds/192170/ by KnapfordMaster98 (truck)
+- https://freesound.org/people/LePainMaudit/sounds/791907/ by LePainMaudit (truck)
+- https://freesound.org/people/craigsmith/sounds/481112/ by craigsmith (truck)
+- https://freesound.org/people/craigsmith/sounds/481113/ by craigsmith (truck)
+- https://freesound.org/people/greatsoundstube/sounds/629323/ by greatsoundstube (truck)
+- https://freesound.org/people/hannahbelle144/sounds/625616/ by hannahbelle144 (truck)
+- https://freesound.org/people/hinchinbrook/sounds/496836/ by hinchinbrook (truck)
+- https://freesound.org/people/kyles/sounds/637987/ by kyles (truck)
+- https://freesound.org/people/newagesoup/sounds/348243/ by newagesoup (truck)
+
 ## Interface
 
 - **Inter** 4.1 (`ui/fonts/inter.ttf`), by The Inter Project Authors, SIL Open Font License 1.1 (`ui/fonts/OFL.txt`). https://github.com/rsms/inter

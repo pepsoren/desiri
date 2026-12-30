@@ -1612,13 +1612,13 @@ func _bali_vault(p: Player, t: Player, role: String) -> void:
 	for met: bool in [true, false]:
 		await _set_up("bali", role)
 		if met:
-			_put(t, "", YARD + Vector3(0, 0, -8), YARD + Vector3(0, 1, 30))
+			_put(t, "", YARD + Vector3(0, 0, -11), YARD + Vector3(0, 1, 30))
 		else:
 			await _bali_alone(p, t)
-		aims[p.id] = YARD + Vector3(0, 0.3, -8 if met else -14)
+		aims[p.id] = YARD + Vector3(0, 0.3, -11 if met else -18)
 		await _ticks(10)
 		_start("the vault, down on %s" % ("somebody" if met else "the ground"))
-		await _hold(p, Command.ABILITY_1)
+		await _hold(p, Command.ULTIMATE)
 		await _ticks(150)
 		print("       ", heard.filter(func(h: Dictionary) -> bool: return h.sound.contains("bali")).map(func(h: Dictionary) -> String: return "%s@%d" % [h.sound, h.at]))
 		_expect("bali_plant", p, 20)
@@ -1642,9 +1642,9 @@ func _bali_spear(p: Player, t: Player, role: String) -> void:
 	aims[p.id] = t.center()
 	await _ticks(10)
 	_start("thrown into somebody, three blows with bare hands, torn back after 6 s")
-	keys[p.id] |= Command.ULTIMATE
+	keys[p.id] |= Command.ABILITY_1
 	await _ticks(2)
-	keys[p.id] &= ~Command.ULTIMATE
+	keys[p.id] &= ~Command.ABILITY_1
 	var rushed := false
 	for i in 50:
 		await _ticks(1)
@@ -1689,7 +1689,7 @@ func _bali_spear(p: Player, t: Player, role: String) -> void:
 	aims[p.id] = YARD + Vector3(0, 0, -4.5)
 	await _ticks(10)
 	_start("thrown into the ground, a flying kick, pulled out by hand")
-	await _hold(p, Command.ULTIMATE)
+	await _hold(p, Command.ABILITY_1)
 	await _ticks(45)
 	_expect("bali_spear_wall", p, 560, 1, 200)
 	_never("bali_spear_in")
@@ -1706,7 +1706,7 @@ func _bali_spear(p: Player, t: Player, role: String) -> void:
 	aims[p.id] = YARD + Vector3(0, 0.2, -4.5)
 	await _ticks(20)
 	_start("pulled out by hand")
-	await _hold(p, Command.ULTIMATE, 3)
+	await _hold(p, Command.ABILITY_1, 3)
 	await _ticks(50)
 	_expect("bali_grip", p, 20)
 	_expect("bali_spear_out", p, 290)
@@ -1720,7 +1720,7 @@ func _bali_spear(p: Player, t: Player, role: String) -> void:
 	aims[p.id] = YARD + Vector3(0, 1.7, -14)
 	await _ticks(10)
 	_start("thrown past your head")
-	await _hold(p, Command.ULTIMATE)
+	await _hold(p, Command.ABILITY_1)
 	await _ticks(70)
 	_expect("bali_spear_fly", p, 600, 1, 200)
 	await _set_up("bali", role)
@@ -1729,7 +1729,7 @@ func _bali_spear(p: Player, t: Player, role: String) -> void:
 	aims[p.id] = me.center()
 	await _ticks(10)
 	_start("thrown into you")
-	await _hold(p, Command.ULTIMATE)
+	await _hold(p, Command.ABILITY_1)
 	await _ticks(60)
 	_expect("bali_spear_in", me, 640, 1, 200) # at your own ear
 	check(_loops("bali_cord_hold"), "you hear the cord you hang on")
@@ -1751,7 +1751,7 @@ func _bali_ends(p: Player, t: Player, role: String) -> void:
 		_expect("bali_coat", p)
 		_expect("land_linen", p)
 	var his := ["bali_throw_wind", "bali_throw", "bali_rise", "bali_plant", "bali_dive", "bali_dive_short", "bali_leap", "bali_sink", "bali_cord", "bali_grip"]
-	for how: Array in [["throw", Command.ULTIMATE, 14], ["the vault", Command.ABILITY_1, 30], ["the dive", Command.ABILITY_1, 78], ["the leap", Command.ALT, 20], ["the spear in the ground", Command.ULTIMATE, 60]]:
+	for how: Array in [["throw", Command.ABILITY_1, 14], ["the vault", Command.ULTIMATE, 30], ["the dive", Command.ULTIMATE, 78], ["the leap", Command.ALT, 20], ["the spear in the ground", Command.ABILITY_1, 60]]:
 		await _set_up("bali", role)
 		await _bali_alone(p, t)
 		aims[p.id] = YARD + Vector3(0, 0.3, -8)
@@ -1774,7 +1774,7 @@ func _bali_ends(p: Player, t: Player, role: String) -> void:
 	p.kit.charge = p.hero.charge
 	await _ticks(10)
 	_start("staggered in the throw")
-	await _hold(p, Command.ULTIMATE)
+	await _hold(p, Command.ABILITY_1)
 	await _ticks(12)
 	p.kit.affect(Kit.SILENCE, 30)
 	await _ticks(60)

@@ -8,7 +8,7 @@ const MERJENSY := 3
 
 
 func _init() -> void:
-	where = "hill"
+	where = OS.get_environment("MAP") if OS.get_environment("MAP") else "hill"
 
 
 func _run() -> void:

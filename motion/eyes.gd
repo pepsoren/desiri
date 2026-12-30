@@ -22,8 +22,12 @@ func step(camera: Camera3D, goal: float, rate: float, dt: float) -> void:
 	_wide = lerpf(_wide, goal, 1.0 - exp(-rate * dt))
 	if goal == 0.0 and absf(_wide) < 0.02:
 		_wide = 0.0
-	_roll_v += (-_roll * 420.0 - _roll_v * 17.0) * dt
-	_roll += _roll_v * dt
+	var left := dt
+	while left > 0.0: # in small steps: one long step, on a slow machine, throws it further out every time
+		var part := minf(left, 1.0 / 60.0)
+		_roll_v += (-_roll * 420.0 - _roll_v * 17.0) * part
+		_roll += _roll_v * part
+		left -= part
 	if _wide == 0.0 and absf(_roll) < 0.0005 and lean == 0.0 and _set < 0.0:
 		return
 	if camera.fov != _set: # somebody else has set it since: the settings

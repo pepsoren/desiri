@@ -219,7 +219,7 @@ func _line_up(p: Player, c: Command, brain: RefCounted) -> void:
 		var to := _at.center() - p.eye()
 		var rate := {Kit.ALT: Leap.SPEED, State.SPEAR: State.THROW_SPEED}.get(_plan, 14.0) as float
 		var gap := maxf(0.0, to.length() - (Leap.POINT if _plan == Kit.ALT else 0.0))
-		brain.hand_aim = _at.center() + Vector3(_at.velocity.x, 0, _at.velocity.z) * (soon + gap / rate)
+		brain.hand_aim = _at.center() + Vector3(_at.velocity.x, 0, _at.velocity.z) * (soon + gap / rate) * (1.0 + brain._off * brain.AHEAD)
 	if not winding and brain.hand_on(0.2 if _plan == State.VAULT or _flee != Vector3.ZERO else 0.07):
 		c.buttons |= Kit.BUTTONS[_plan]
 

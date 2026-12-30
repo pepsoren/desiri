@@ -51,6 +51,22 @@ func _initialize() -> void:
 	cart.position += Vector3.LEFT * 20.0
 	await process_frame
 	_near(axles[0].rotation.x, was, "put somewhere else")
+	# another map, another cart: the same wheels, the old one gone
+	for key: String in ["ring", "valla", "hill", "city"]:
+		load("res://map/map_data.gd").use(key)
+		cart.dress()
+		await process_frame
+		await process_frame
+		var own: String = {"ring": "cart_ring", "valla": "cart_valla"}.get(key, "cart")
+		var one: bool = cart.get_child_count() == 1 and cart.get_child(0).scene_file_path == "res://art/%s.glb" % own
+		_near(1.0 if one else 0.0, 1.0, "on %s: only %s" % [key, own])
+		axles = cart._axles
+		var before := [axles[0].rotation.x, axles[1].rotation.x]
+		cart.position += Vector3.LEFT * 0.3
+		await process_frame
+		var gone := (Vector3.LEFT * 0.3).dot(-cart.global_basis.z)
+		_near(absf(axles[0].rotation.x - before[0]) * axles[0].position.y, absf(gone), "on %s: front wheels do not slip" % key)
+		_near(absf(axles[1].rotation.x - before[1]) * axles[1].position.y, absf(gone), "on %s: back wheels do not slip" % key)
 	print("%d wrong" % bad)
 	quit(bad)
 

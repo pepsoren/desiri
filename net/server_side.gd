@@ -405,6 +405,11 @@ func _say_hit(to: int, victim: int, amount: int) -> void:
 		_session.hit(victim, amount)
 
 
+## Who of the other crew hurt them last, 0 nobody: their screen points that way.
+func hurt_by(p: Node) -> int:
+	return _seats[p.id].hurt_by if _seats.has(p.id) else 0
+
+
 ## `area`: reaches several at once. `weapon`: the weapon did it (its shot, swing, blade or orb), not an
 ## ability. `at_most`: whatever items add, no more than this. Returns how much health it took, 0 if none.
 func damage(p: Node, amount: int, by := 0, area := false, weapon := false, at_most := INF) -> float:

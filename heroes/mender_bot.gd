@@ -69,6 +69,7 @@ func _done(brain: RefCounted) -> void:
 	_friend = null
 	_sent = false
 	brain.hand_aim = Vector3.INF
+	brain.hand_still = false
 
 
 ## The nearest of the other crew he can see, or null.
@@ -174,6 +175,7 @@ func _throw(p: Player, c: Command, brain: RefCounted) -> void:
 	at += Vector3(_friend.velocity.x, 0, _friend.velocity.z) * flight * 0.8
 	at.y += 0.5 * quill.gravity * flight * flight
 	brain.hand_aim = at
+	brain.hand_still = true
 	if not _sent and p.kit.phase[Kit.WEAPON] != Phase.WINDUP and brain.hand_on(deg_to_rad(1.2)):
 		c.buttons |= Command.ALT
 		_sent = true

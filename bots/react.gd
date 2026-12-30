@@ -252,11 +252,7 @@ static func _holds_friend(p: Player, t: Things.Thing, tick: int) -> bool:
 
 static func _shoot(p: Player, c: Command, brain: RefCounted, at: Vector3, close := 0.15) -> void:
 	var d: Vector3 = at - p.eye()
-	var step: float = brain.turn_step()
-	brain._yaw = wrapf(brain._yaw + clampf(wrapf(atan2(-d.x, -d.z) - brain._yaw, -PI, PI), -step, step), -PI, PI)
-	brain._pitch = clampf(brain._pitch + clampf(asin(clampf(d.normalized().y, -1, 1)) - brain._pitch, -step, step), -1.5, 1.5)
-	c.yaw = brain._yaw
-	c.pitch = brain._pitch
+	brain.turn(p, c, d, clampf(close, 0.02, 0.15))
 	var off := Vector2(wrapf(atan2(-d.x, -d.z) - brain._yaw, -PI, PI), asin(clampf(d.normalized().y, -1, 1)) - brain._pitch)
 	if off.length() < close if close < 0.15 else absf(off.x) < close:
 		c.buttons |= Command.FIRE

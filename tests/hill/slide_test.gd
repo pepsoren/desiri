@@ -17,7 +17,7 @@ var finds: Array[Dictionary] = []
 
 
 func _init() -> void:
-	where = "hill"
+	where = OS.get_environment("MAP") if OS.get_environment("MAP") else "hill"
 	parts = ["walls", "open"]
 
 

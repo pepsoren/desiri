@@ -12,7 +12,7 @@ const RAYS := 36 # --rays=24 for a try
 const FEW := 20 # where nothing is near
 const THREADS := 6
 const FAR := 90.0
-const HEIGHTS := {"city": Vector2(-0.8, 15.0), "hill": Vector2(-13.0, 17.0)}
+const HEIGHTS := {"city": Vector2(-0.8, 15.0), "hill": Vector2(-13.0, 17.0), "ring": Vector2(-3.0, 18.0), "valla": Vector2(-3.0, 17.0)}
 const SKY_TOP := Vector3(0.175, 0.300, 0.540)
 const SKY_LOW := Vector3(0.200, 0.390, 0.560)
 const SKY_SUN := Vector3(0.70, 0.52, 0.30) # added round the sun, through the lit cloud

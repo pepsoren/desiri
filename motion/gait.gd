@@ -26,7 +26,9 @@ class Foot:
 	var heel := 0.0 # how far it is raised, radians
 	var from_heel := 0.0
 	var up := 0.0 # metres off the floor
-	var ground := 0.0 # height of the floor under it
+	var ground := INF # height of the floor where it is going to land, INF: not looked yet
+	var turned := false # they set off or stopped in the middle of this step
+	var off := Vector3.ZERO # what is left of where it was going before that
 
 
 var style: Dictionary
@@ -77,7 +79,7 @@ func plant(body: Vector3, yaw: float) -> void:
 		f.s = 1.0
 		f.heel = 0.0
 		f.up = 0.0
-		f.ground = 0.0
+		f.ground = INF
 		f.spot = body + _own(f, hips, 1.0)
 		f.yaw = hips - f.right * style.toes
 
@@ -122,12 +124,30 @@ func step(body: Vector3, v: Vector3, yaw: float, dt: float, floor_at: Callable, 
 			clock = floorf(clock) + 1.0 + (0.0 if first == 0 else 0.5) - (1.0 - duty) * 0.75
 			feet[first].lift = clock
 			feet[1 - first].lift = clock + 0.5
+		elif not (feet[0].down and feet[1].down): # one is still on its way down: the clock follows it, it lands as it was going to
+			var i := 0 if not feet[0].down and (feet[1].down or feet[0].s >= feet[1].s) else 1
+			var f := feet[i]
+			var other := feet[1 - i]
+			f.land = floorf(clock) + 1.0 + 0.5 * i
+			f.lift = f.land + duty
+			f.began = f.land - (1.0 - duty)
+			clock = f.land - (1.0 - f.s) * (1.0 - duty)
+			if other.down:
+				other.lift = maxf(clock, f.land + duty - 0.5)
+			else:
+				other.land = f.land + 0.5
+				other.lift = other.land + duty
+				other.began = clock - other.s / maxf(0.01, 1.0 - other.s) * (other.land - clock)
+	if walking != was:
+		for f in feet:
+			f.turned = not f.down
 	if walking:
 		clock += stride * dt
 	elif was:
 		clock = fmod(clock, 64.0)
 		for f in feet:
 			f.lift = 0.0
+			f.land = 0.0 # was told on the clock before: kept, a foot still in the air would aim 64 strides away
 
 	for f in feet:
 		var other := feet[1] if f == feet[0] else feet[0]
@@ -171,6 +191,8 @@ func _stand(f: Foot, other: Foot, body: Vector3, v: Vector3, speed: float, yaw: 
 	var worst := wrong + turned * 0.28
 	if (other.down and worst > 0.17 or worst > 0.75) and speed < 0.8:
 		f.down = false
+		f.ground = INF
+		f.off = Vector3.ZERO
 		f.s = 0.0
 		f.from = f.spot
 		f.from_yaw = f.yaw
@@ -180,6 +202,8 @@ func _stand(f: Foot, other: Foot, body: Vector3, v: Vector3, speed: float, yaw: 
 
 func _lift(f: Foot, half: float) -> void:
 	f.down = false
+	f.ground = INF
+	f.off = Vector3.ZERO
 	f.s = 0.0
 	f.from = f.spot
 	f.from_yaw = f.yaw
@@ -197,7 +221,7 @@ func _swing(f: Foot, body: Vector3, v: Vector3, speed: float, way: Vector3, dt: 
 			f.began = clock - f.s / maxf(0.01, 1.0 - f.s) * (f.land - clock)
 			f.lift = f.land + duty
 		f.s = clampf((clock - f.began) / maxf(f.land - f.began, 0.01), f.s, 1.0)
-		left = maxf(0.0, f.land - clock) / stride
+		left = clampf(f.land - clock, 0.0, 1.0) / stride
 	else:
 		f.s = minf(1.0, f.s + dt / STEP)
 		left = (1.0 - f.s) * STEP
@@ -205,15 +229,21 @@ func _swing(f: Foot, body: Vector3, v: Vector3, speed: float, way: Vector3, dt: 
 	var facing: float = hips if walking else hips_goal(f)
 	var goal := body + v * left + _own(f, facing, still)
 	if walking:
-		goal += way * (speed * duty / stride * 0.46)
+		goal += Vector3(v.x, clampf(v.y, -speed, speed), v.z) * (duty / stride * 0.46) # on a slope along it
 	var s := f.s
 	var smooth := s * s * (3.0 - 2.0 * s)
 	var e := lerpf(s, smooth, style.snap if walking else 1.0)
 	var here := f.from.lerp(goal, e)
 	f.yaw = lerp_angle(f.from_yaw, facing - f.right * style.toes, smooth)
-	if s > 0.55 and f.ground == 0.0 or s >= 1.0:
-		f.ground = clampf(floor_at.call(goal) - body.y, -0.4, 0.4)
-	here.y = body.y + lerpf(f.from.y - body.y, f.ground, smooth)
+	# down to where it lands from the first moment, on stairs too: a height found on the way would throw the leg up
+	var floor_: float = floor_at.call(goal, body.y)
+	f.ground = floor_ if f.ground == INF or s >= 1.0 else lerpf(f.ground, floor_, 1.0 - exp(-30.0 * dt))
+	here.y = lerpf(f.from.y, f.ground, smooth)
+	if f.turned: # another place to go to: over there bit by bit, not at once
+		f.turned = false
+		f.off = Vector3(f.spot.x - here.x, 0, f.spot.z - here.z).limit_length(1.0)
+	f.off *= exp(-18.0 * dt)
+	here += f.off
 	var high: float = lerpf(0.07, style.high, going) if walking else 0.075
 	if hips_back:
 		high *= 0.6
@@ -225,7 +255,7 @@ func _swing(f: Foot, body: Vector3, v: Vector3, speed: float, way: Vector3, dt: 
 	if f.s >= 1.0:
 		f.down = true
 		f.up = 0.0
-		f.ground = 0.0
+		f.ground = INF
 		steps += 1
 		landed = maxf(landed, 0.35 + 0.65 * going)
 
@@ -277,7 +307,7 @@ func touch(body: Vector3) -> void:
 		f.s = 1.0
 		f.spot.y = body.y
 		f.up = 0.0
-		f.ground = 0.0
+		f.ground = INF
 		f.lift = clock + (0.12 if f.right > 0.0 else 0.4)
 	steps += 1
 	landed = 1.0

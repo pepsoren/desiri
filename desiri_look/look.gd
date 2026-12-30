@@ -314,10 +314,10 @@ static func foam_map(rect: Rect2, boxes: Array[Rect2], discs: Array[Vector3], te
 
 
 ## Where light falls through the dust, as sheets along the sun: the middle of each one's foot, and how wide it is.
-static func shafts(sun: Basis, feet: Array[Vector4]) -> Node3D:
+static func shafts(sun: Basis, feet: Array[Vector4], strong := 0.16, streaks := 0.9) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Shafts"
-	var paint := make("shaft", {})
+	var paint := make("shaft", {"strength": strong, "streaks": streaks})
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1, 1)
 	quad.custom_aabb = AABB(Vector3(-1, -0.6, -1), Vector3(2, 1.2, 2))
@@ -397,13 +397,14 @@ static func under(wide := 0.75) -> MultiMeshInstance3D:
 
 
 ## The glow in the damp air round a lamp: hang it where the light is.
-static func halo(size := 3.4) -> MeshInstance3D:
-	if not _cache.has("halo"):
-		_cache["halo"] = make("halo", {"tint": LAMP})
+static func halo(size := 3.4, tint := LAMP) -> MeshInstance3D:
+	var key := "halo" + tint.to_html()
+	if not _cache.has(key):
+		_cache[key] = make("halo", {"tint": tint})
 	var mi := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(size, size)
-	quad.material = _cache["halo"]
+	quad.material = _cache[key]
 	mi.mesh = quad
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 90.0

@@ -1,6 +1,6 @@
 extends Node
-## Takes the hill from straight above, for the vote and the Map list (map/hill/map.jpg: x -90..90, z -56..56).
-##   tests/motion/window.sh 60 <log> res://tests/hill/top.tscn -- <file.jpg>
+## Takes a terrain map from straight above, for the vote and the Map list: map/<key>/map.jpg, just what its plan calls the box. <key> comes after the file, else the hill.
+##   tests/motion/window.sh 60 <log> res://tests/hill/top.tscn -- <file.jpg> [key]
 
 const Look := preload("res://desiri_look/look.gd")
 const TerrainMap := preload("res://map/terrain_map.gd")
@@ -17,18 +17,22 @@ func _run() -> void:
 	view.msaa_3d = Viewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(view)
-	MapData.use("hill")
+	var key: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else "hill"
+	MapData.use(key)
 	var map: Node3D = TerrainMap.new()
-	map.terrain = MapData.ground("hill")
+	map.terrain = MapData.ground(key)
 	map.doors_open = true
 	view.add_child(map)
 	Look.set_air("fog_shape", Vector4(22.0, 0.0, 190.0, 0.0)) # no haze from up there
 	Look.set_air("mist_shape", Vector4(0.0, 0.0, 14.0, 0.0))
+	for node: Node in map.get_children():
+		if node.get_script() == preload("res://map/blimps.gd"):
+			(node as Node3D).hide() # they would lie over half of it
 	for node: Node in map.find_children("*", "DirectionalLight3D", true, false):
 		(node as DirectionalLight3D).directional_shadow_max_distance = 220.0
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 112.0 # high; as wide as the picture makes it: 180
+	camera.size = map.terrain.box.size.y # high; as wide as the picture makes it
 	camera.far = 200.0
 	view.add_child(camera)
 	camera.position = Vector3(0, 80, 0)

@@ -30,7 +30,6 @@ var _until := 0
 var _pressed := false
 var _call := Vector3.INF # where Blackfire is meant to go
 var _whom: Player # and who it was called at, if anybody
-var _turning := Vector2.INF # her own yaw and pitch while she lines up a spot: the brain would pull it to its target
 var _from := Vector3.ZERO # where her orb left from, and which way it went
 var _way := Vector3.ZERO
 var _worth := 0.0 # the most the orb would have done, so far
@@ -48,8 +47,6 @@ func step(p: Player, c: Command, brain: RefCounted, move: Vector3) -> Vector3:
 			c.buttons |= Command.ABILITY_1
 	if (c.tick + p.slot) % THINK == 0:
 		_post(p, brain)
-	if p.kit.phase[Kit.ULTIMATE] != Phase.WINDUP and _spot == Vector3.INF:
-		_turning = Vector2.INF
 	match p.kit.phase[Kit.ULTIMATE]:
 		Phase.WINDUP:
 			if _call != Vector3.INF:
@@ -193,27 +190,15 @@ func _throw(p: Player, c: Command, brain: RefCounted) -> void:
 	var off := _line_up(p, c, brain, _spot + Vector3(0, 0.05, 0))
 	if off < 0.03 and _pressed or c.tick > _until or not p.kit.can_use(Kit.ALT):
 		_spot = Vector3.INF # let go: thrown if it was held and there is room
-		_turning = Vector2.INF
 		return
 	c.buttons |= Command.ALT
 	_pressed = true
 
 
-## Turns toward `at` at the pace a bot can, whatever else it has its eye on. Returns how far off it still is.
+## Turns toward `at`, whatever else it has its eye on. Returns how far off it still is.
 func _line_up(p: Player, c: Command, brain: RefCounted, at: Vector3) -> float:
 	c.buttons &= ~Command.FIRE
-	if _turning == Vector2.INF:
-		_turning = Vector2(c.yaw, c.pitch)
-	var way := (at - p.eye()).normalized()
-	var want := Vector2(atan2(-way.x, -way.z), asin(clampf(way.y, -1, 1)))
-	var step: float = brain.turn_step()
-	_turning.x = wrapf(_turning.x + clampf(wrapf(want.x - _turning.x, -PI, PI), -step, step), -PI, PI)
-	_turning.y = clampf(_turning.y + clampf(want.y - _turning.y, -step, step), -1.5, 1.5)
-	brain._yaw = _turning.x
-	brain._pitch = _turning.y
-	c.yaw = _turning.x
-	c.pitch = _turning.y
-	return absf(wrapf(want.x - _turning.x, -PI, PI)) + absf(want.y - _turning.y)
+	return brain.turn(p, c, at - p.eye())
 
 
 ## E again once the orb is past the best it will do.

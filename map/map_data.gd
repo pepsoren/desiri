@@ -74,9 +74,9 @@ const _PATHS := [
 
 const STALLS := [[-25.5, 4.1], [-30.0, -4.1], [-52.6, -4.1], [-54.6, 4.1]] # counters in the arcade: x, z
 
-const MAPS: Array[String] = ["hill", "city"] ## In the order of a list. The first is the usual one.
+const MAPS: Array[String] = ["hill", "ring", "valla", "city"] ## In the order of a list. The first is the usual one.
 const YARD := "yard" ## The practice yard, map/yard/: not one of MAPS, so no list, turn or server offers it.
-const TITLES := {"hill": "The hill", "city": "The city"}
+const TITLES := {"hill": "The hill", "ring": "Danton", "valla": "Valla", "city": "The city"}
 const CITY_ROUTES: Array[String] = ["Canal", "Arcade", "Roofs"]
 
 static var key := "city" ## The map that is up.
@@ -118,9 +118,14 @@ static func route_count() -> int:
 	return route_names().size()
 
 
+## How high the floor of the point lies, and so the cart while it stands there.
+static func point_y() -> float:
+	return terrain.plan.point.y if terrain and terrain.plan.has("point") else POINT_H # the practice yard has no point
+
+
 ## On the point, feet at `p`.
 static func on_point(p: Vector3) -> bool:
-	if p.y <= -0.5 or p.y >= POINT_H + 2.5:
+	if p.y <= -0.5 or p.y >= point_y() + 2.5:
 		return false
 	if terrain:
 		return Vector2(p.x, p.z).length() <= Terrain.POINT_REACH

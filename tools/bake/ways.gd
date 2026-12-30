@@ -38,7 +38,7 @@ func _init(bake: Node3D, cells: RefCounted, doors: RefCounted, plan: Dictionary)
 	_cells = cells
 	_doors = doors
 	_plan = plan
-	_ground = Terrain.new("hill", false)
+	_ground = Terrain.new(bake.get("key"), false)
 	var g: Dictionary = cells.packed()
 	for k: String in g:
 		_ground.set("_" + k, g[k])

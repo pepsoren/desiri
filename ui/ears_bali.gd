@@ -58,6 +58,9 @@ class One:
 	var alive := true
 
 
+var _fell := {} # id -> when they died: the blow that killed them met a body too
+
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_PAUSABLE
 	Session.told.connect(_on_told)
@@ -68,6 +71,7 @@ func _ready() -> void:
 
 
 func _on_player(p: Player) -> void:
+	p.died.connect(func(_killer: int) -> void: _fell[p.id] = Time.get_ticks_msec())
 	if p.is_local:
 		p.did.connect(_on_did.bind(p))
 
@@ -202,7 +206,8 @@ static func _built(p: Player, from: Vector3, to: Vector3) -> float:
 ## Whether one of the others is on that line, or so near to it.
 func _somebody(p: Player, from: Vector3, to: Vector3, wide: float) -> bool:
 	for q: Player in Session.players.values():
-		if q.crew != p.crew and q.alive and not q.protected and (q.is_local or q.view.visible) \
+		var killed: bool = not q.alive and Time.get_ticks_msec() - _fell.get(q.id, -1000) < 400
+		if q.crew != p.crew and (killed or q.alive and not q.protected and (q.is_local or q.view.visible)) \
 				and Gun.body_hit(from, to, q.view.global_position, q.hero.body_radius + wide, q.hero.body_height) >= 0.0:
 			return true
 	return false

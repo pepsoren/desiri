@@ -21,6 +21,8 @@ const OWN_DB := -22.0 # felt more than heard
 const THROWN := 11.0 # metres a second upwards: no legs do that
 const FRIENDS_WITHIN := 7.0 # metres: your own crew's feet tell you nothing further off
 
+const CARTS := {"ring": "truck"} # map -> the first word of its cart's sounds; every other is a "cart" of wood
+
 var _foot := {} # player id -> which one is next
 var _leapt := {} # player id -> when they were last seen in Jubal's leap
 var game: Node
@@ -30,6 +32,7 @@ var hud: Control
 var _feet := {} # id -> {at, walked, air, grounded, crew}
 var _clock := 0.0
 var _cart: AudioStreamPlayer3D
+var _cart_kind := "cart" # whose sounds: the wooden wagon's, or on Danton those of the steel truck
 var _point: AudioStreamPlayer3D
 var _wind: AudioStreamPlayer
 var _cart_was := Vector3.INF
@@ -50,9 +53,10 @@ func _ready() -> void:
 	if not sound.enabled:
 		set_process(false)
 		return
-	_cart = sound.looper(self, "cart_loop", "cart")
+	_cart_kind = CARTS.get(MapData.key, "cart")
+	_cart = sound.looper(self, _cart_kind + "_loop", "cart")
 	_point = sound.looper(self, "capture_loop", "point")
-	_point.position = Vector3(0, MapData.POINT_H + 0.5, 0)
+	_point.position = Vector3(0, MapData.point_y() + 0.5, 0)
 	_wind = sound.looper(self, "ambient")
 	sound.run(_wind, 1.0)
 
@@ -191,6 +195,10 @@ func _reload(dt: float) -> void:
 # ---- the cart and the point
 
 func _cart_wheels(dt: float) -> void:
+	var kind: String = CARTS.get(MapData.key, "cart")
+	if kind != _cart_kind: # another map
+		_cart_kind = kind
+		sound.reloop(_cart, kind + "_loop")
 	var at: Vector3 = hud.cart_at
 	var speed := at.distance_to(_cart_was) / dt if _cart_was != Vector3.INF else 0.0
 	_cart_was = at
@@ -203,14 +211,14 @@ func _cart_wheels(dt: float) -> void:
 		if _still > 0.3: # not for every bump and tug
 			_rolled = rolls
 			_creak = randf_range(1.5, 4.0)
-			sound.play_at("cart_go" if rolls else "cart_stop", _cart.position)
+			sound.play_at(_cart_kind + ("_go" if rolls else "_stop"), _cart.position)
 	else:
 		_still = 0.0
 	if _rolled:
 		_creak -= dt
 		if _creak <= 0.0: # when it likes, never in a beat
 			_creak = randf_range(2.5, 8.0)
-			sound.play_at("cart_creak", _cart.position, randf_range(-5.0, 0.0))
+			sound.play_at(_cart_kind + "_creak", _cart.position, randf_range(-5.0, 0.0))
 
 
 func _capture(dt: float) -> void:

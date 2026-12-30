@@ -15,6 +15,26 @@ const VIEWS := { # eye, looking at, field of view, then who stands where: [hero,
 		"shade": [Vector3(70, 1.75, -20.5), Vector3(69.0, 1.6, -8.0), 75, [["koshen", 69.0, -14.5, 170, false], ["reva", 70.6, -13.0, 170, false]]],
 		"room": [Vector3(-52, 1.7, -7.2), Vector3(-44, 1.3, -10.5), 75, [["morra", -47.6, -9.2, 110, false]]],
 	},
+	"ring": {
+		"gate": [Vector3(-74.0, 2.05, -2.0), Vector3(-52.0, 2.4, -7.0), 72, [["sunday", -66.0, -3.0, 0, false]]],
+		"terrace": [Vector3(-41.0, 4.9, -22.0), Vector3(-10.0, 2.6, -30.0), 72, []],
+		"middle": [Vector3(-9.0, 2.05, -5.0), Vector3(6.0, 2.4, 3.0), 72, [["sella", -5.6, -5.4, 45, true]]],
+		"basin": [Vector3(-14.0, -0.6, -11.0), Vector3(2.0, 1.0, 12.0), 72, []],
+		"road": [Vector3(-27.0, 2.05, -3.0), Vector3(-17.0, 2.4, -24.0), 72, []],
+		"station": [Vector3(-43.0, 0.8, 26.4), Vector3(-55.0, -0.6, 12.0), 72, []],
+		"tracks": [Vector3(-40.0, -0.3, 18.0), Vector3(-60.0, 0.4, 16.0), 72, []],
+		"alley": [Vector3(-34.0, 2.05, 6.0), Vector3(-52.0, 2.6, 1.0), 72, []],
+	},
+	"valla": {
+		"gate": [Vector3(-77.0, 3.15, 3.0), Vector3(-60.0, 3.6, 12.0), 74, [["sunday", -68.0, 6.4, 0, false]]],
+		"bridge": [Vector3(-51.0, 4.25, 15.0), Vector3(-34.0, 3.2, -10.0), 74, []],
+		"gorge": [Vector3(-39.0, -0.65, 11.0), Vector3(-50.0, 1.2, -14.0), 74, []],
+		"cones": [Vector3(-49.0, -0.65, -14.5), Vector3(-57.0, 1.4, -28.0), 74, []],
+		"trees": [Vector3(-27.0, 1.65, -12.5), Vector3(-22.0, 2.2, -28.0), 74, []],
+		"middle": [Vector3(-13.0, 1.65, -8.5), Vector3(6.0, 3.6, 4.0), 74, [["sella", -6.0, -6.0, 45, true]]],
+		"village": [Vector3(-21.0, -0.65, 18.0), Vector3(-29.0, 1.6, 31.0), 74, []],
+		"garden": [Vector3(-47.5, 4.25, 18.0), Vector3(-57.0, 4.4, 27.0), 74, []],
+	},
 	"hill": {
 		"gate": [Vector3(-69.6, -6.4, 11.5), Vector3(-63.5, 0.5, -14.0), 58, [["sunday", -66.6, 5.4, 20, false]]],
 		"street": [Vector3(-57.5, -4.1, -20.5), Vector3(-34.0, 0.0, -30.0), 58, [["reva", -52.0, -23.6, 100, false], ["azza", -50.5, -21.4, 80, true]]],
@@ -50,7 +70,7 @@ func _ready() -> void:
 	map.doors_open = true
 	var cart: Node3D = load("res://map/cart.tscn").instantiate()
 	view.add_child(cart)
-	cart.transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(0, MapData.POINT_H, 0))
+	cart.transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(0, MapData.point_y(), 0))
 	if args.has("empty"):
 		cart.hide()
 		for b in view.find_children("Blimps", "", true, false):
@@ -71,10 +91,17 @@ func _ready() -> void:
 	var space := view.world_3d.direct_space_state if view.world_3d else map.get_world_3d().direct_space_state
 	RenderingServer.viewport_set_measure_render_time(view.get_viewport_rid(), true)
 	var only: PackedStringArray = args.get("only", "").split(",", false)
-	for n: String in VIEWS[args.map]:
+	var views: Dictionary = VIEWS[args.map]
+	if args.has("free"): # --free=x,y,z,yaw,pitch;... : on foot, anywhere; 72 degrees wide, eyes at y
+		views = {}
+		for one: String in args.free.split(";"):
+			var f := one.split_floats(",")
+			var eye := Vector3(f[0], f[1], f[2])
+			views["free%02d" % views.size()] = [eye, eye + Vector3(0, 0, -1).rotated(Vector3.RIGHT, deg_to_rad(f[4])).rotated(Vector3.UP, deg_to_rad(f[3])), 72, []]
+	for n: String in views:
 		if only.size() and not n in only:
 			continue
-		var v: Array = VIEWS[args.map][n]
+		var v: Array = views[n]
 		cam.fov = v[2]
 		cam.look_at_from_position(v[0], v[1])
 		for who: Array in ([] if args.has("empty") else v[3]):

@@ -27,7 +27,6 @@ var _side := 0 # which way to step to line a shot up, -1, 0 or 1
 var _reel_at := Vector3.INF
 var _reel_until := 0
 var _pressed := false
-var _view := Vector2.ZERO # yaw and pitch while lining up a Reel
 
 
 ## After the brain has filled in its own idea of the command. Returns the move.
@@ -91,7 +90,6 @@ func _think(p: Player, c: Command, brain: RefCounted) -> void:
 			_reel_at = at
 			_reel_until = c.tick + AIMING
 			_pressed = false
-			_view = Vector2(brain._yaw, brain._pitch)
 			return
 	elif p.kit.can_use(Kit.TWO) and _chases(p, c, brain):
 		return
@@ -162,7 +160,6 @@ func _chases(p: Player, c: Command, brain: RefCounted) -> bool:
 			_reel_at = s.at
 			_reel_until = c.tick + AIMING
 			_pressed = false
-			_view = Vector2(brain._yaw, brain._pitch)
 			return true
 	return false
 
@@ -185,16 +182,7 @@ func _reel_spot(p: Player, tick: int, from: Player) -> Vector3:
 ## Turns to the shot and presses the key once it is under the crosshair.
 func _reel(p: Player, c: Command, brain: RefCounted, move: Vector3) -> Vector3:
 	var d := _reel_at - p.eye()
-	var yaw := atan2(-d.x, -d.z)
-	var pitch := asin(clampf(d.normalized().y, -1, 1))
-	var step: float = brain.turn_step()
-	# from where it had turned to itself: the brain pulls back toward the enemy every tick
-	_view.x = wrapf(_view.x + clampf(wrapf(yaw - _view.x, -PI, PI), -step, step), -PI, PI)
-	_view.y = clampf(_view.y + clampf(pitch - _view.y, -step, step), -1.5, 1.5)
-	brain._yaw = _view.x
-	brain._pitch = _view.y
-	c.yaw = brain._yaw
-	c.pitch = brain._pitch
+	brain.turn(p, c, d)
 	c.buttons &= ~Command.FIRE
 	if _pressed or c.tick > _reel_until or not p.kit.can_use(Kit.TWO):
 		_reel_at = Vector3.INF

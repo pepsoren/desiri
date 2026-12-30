@@ -310,7 +310,7 @@ func _capture(state: Dictionary, mine: Array[Player]) -> void:
 	if age < 300: # from the base by another street than the rest
 		wing_way.push_front(_street(_wing))
 	var toward := Vector3(1.0 if crew == 0 else -1.0, 0, 0) if threat == Vector3.INF else Vector3(threat.x, 0, threat.z).normalized()
-	var point := Vector3(0, MapData.POINT_H, 0)
+	var point := Vector3(0, MapData.point_y(), 0)
 
 	# somebody is always meant to stand on the point: the front line and those who heal
 	var standing := 0
