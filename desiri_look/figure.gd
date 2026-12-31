@@ -13,6 +13,7 @@ const BODY := {
 	"reva": "res://art/reva_rigged.glb", "azza": "res://art/azza_rigged.glb", "sella": "res://art/sella_rigged.glb",
 	"korda": "res://art/korda_rigged.glb", "korda_far": "res://art/korda_torn_rigged.glb", # two sides of one tape
 	"anka": "res://art/anka_rigged.glb", "mender": "res://art/mender_rigged.glb", "bali": "res://art/bali_rigged.glb",
+	"lejen": "res://art/lejen_rigged.glb", "lejen_third": "res://art/lejen_third_rigged.glb", # the second only as an arm, for his own eyes
 }
 const LIGHT := {"glow_wick": Color("8dffb0"), "glow_charge": Color("c8ebfc")} # Merjensy's lanterns burn green: amber is the cart's
 const OWN_SHADE := Color("7d79a4")
@@ -58,8 +59,10 @@ func _ready() -> void:
 			mi.set_instance_shader_parameter("figure", 1.0)
 	if key == "sella" and not own:
 		_grow_coral()
+	if key.begins_with("lejen"):
+		skeleton.set_meta("little", (load("res://heroes/lejen_grips.gd") as GDScript).little(key != "lejen"))
 	if own:
-		hands = Hands.new(self, key)
+		hands = Hands.new(self, key.trim_suffix("_third"))
 		hands.learn(clip("ready"))
 	else:
 		add_child(Look.under(1.05 if key in ["sunday", "moda", "koshen", "anka"] else 0.75))

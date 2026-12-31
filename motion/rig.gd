@@ -223,7 +223,8 @@ func show_bone(bone: String, there: float) -> void:
 func palm(i: int) -> Basis:
 	var s: String = "RL"[i]
 	var d := (home[id["fingers" + s]] - home[id["hand" + s]]).normalized()
-	var k := (Vector3.BACK - d * d.z).normalized()
+	var to: Vector3 = skeleton.get_meta("little")[i] if skeleton.has_meta("little") else Vector3.BACK # where the little finger is, if somebody has measured it
+	var k := (to - d * d.dot(to)).normalized()
 	return Basis(d, d.cross(k) * (1.0 if i == 0 else -1.0), k)
 
 

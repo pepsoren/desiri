@@ -297,19 +297,20 @@ func cart_seen(c: Command) -> float:
 
 func _judge(p: Node, c: Command, muzzle: Vector3) -> void:
 	var direction := Gun.spread(c.look_direction(), p.slot, c.tick, p.hero.gun_spread(p))
-	var shot := trace(p, c, muzzle, direction, p.hero.gun.max_range)
+	var gun: Gun.Spec = p.hero.gun_now(p)
+	var shot := trace(p, c, muzzle, direction, gun.max_range)
 	var victim: Node = shot.victim
 	show_shot(p, muzzle, shot.to)
 	judged.emit({shooter = p.id, tick = c.tick, asked = c.view, used = shot.seen, victim = victim.id if victim else 0, from = muzzle, to = shot.to,
 			stopped = shot.met, thing = shot.thing.id if shot.met == "thing" else -1})
 	if victim:
-		damage(victim, Gun.damage_at(shot.d, p.hero.gun), p.id, false, true)
+		damage(victim, Gun.damage_at(shot.d, gun), p.id, false, true)
 	elif shot.met in ["bell", "thing", "screen"]:
-		hurt_thing(shot.thing, Gun.damage_at(shot.d, p.hero.gun), p)
+		hurt_thing(shot.thing, Gun.damage_at(shot.d, gun), p)
 	elif shot.met == "ring":
-		shot.thing.kit.earn(Gun.damage_at(shot.d, p.hero.gun) * shot.thing.hero.charge_per_stopped)
+		shot.thing.kit.earn(Gun.damage_at(shot.d, gun) * shot.thing.hero.charge_per_stopped)
 	elif shot.met == "magnet":
-		caught(shot.thing, Gun.damage_at(shot.d, p.hero.gun), p, muzzle)
+		caught(shot.thing, Gun.damage_at(shot.d, gun), p, muzzle)
 	p.hero.on_shot(self, p, c, muzzle, direction, shot.to, victim, shot.met, shot.thing if shot.met not in ["ring", "magnet"] else null)
 
 
@@ -433,7 +434,7 @@ func damage(p: Node, amount: int, by := 0, area := false, weapon := false, at_mo
 			opened = maxf(opened, t.ability.opens(t, p, _now))
 			if foe:
 				opened = maxf(opened, t.ability.opens_for(t, p, foe, _now))
-	var dealt := amount * share * sheltered * (1.0 + opened)
+	var dealt: float = amount * share * sheltered * (1.0 + opened) * p.kit.tough()
 	if foe:
 		dealt *= foe.kit.mods.hurts(weapon, _now)
 		if amount < most and dealt >= most:
@@ -514,6 +515,9 @@ func _kill(p: Node, by: int) -> void:
 		p.hero.abilities[slot].on_owner_died(self, p)
 	s.respawn_at = _now + respawn_ticks
 	deeds.fell(self, p, by)
+	var killer: Node = _session.players.get(by)
+	if killer and killer.crew != p.crew:
+		killer.hero.on_kill(self, killer, p)
 	_session.died.rpc(p.id, by)
 	if auto_respawn:
 		tell("down", [s.respawn_at] + _pains(s), [p.id]) # their countdown, on the second

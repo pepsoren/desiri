@@ -6,6 +6,7 @@ const MAIN := preload("res://main/main.tscn")
 const StandIn := preload("res://tests/main/stand_in/install.gd")
 const PadMenu := preload("res://ui/pad_menu.gd")
 const Go := preload("res://ui/go.gd")
+const UnderMouse := preload("res://tests/main/under_mouse.gd")
 const OTHERS := [["Mika", 0, "bali"], ["Rune", 0, "sella"], ["Tobi", 1, "korda"]]
 
 var main: Node3D
@@ -86,6 +87,7 @@ func _ready() -> void:
 		print("  FAIL  it did not get to the end")
 		get_tree().quit(1))
 	Engine.max_fps = 60
+	UnderMouse.wide(get_tree())
 	main = MAIN.instantiate()
 	main.options = {"map": "city", "name": "Tester"}
 	await get_tree().process_frame # the root takes no children while this one is coming in
@@ -104,8 +106,10 @@ func _ready() -> void:
 	social.fill()
 	await wait(1.2)
 
+	check(get_viewport().get_visible_rect().size == Vector2(1920, 1080), "a screen of 16:9 (%s)" % get_viewport().get_visible_rect().size)
 	await _pill()
 	await _pages()
+	await _arrows()
 	await _code()
 	await _list()
 	await _sidebar()
@@ -154,6 +158,41 @@ func _pages() -> void:
 	check(not pressable(games.host_button), "a page on its way out cannot be pressed")
 	await wait(1.0)
 	check(not games.visible and menu.is_home() and pressable(menu.play_button) and meet.looking, "and the main page is back, which says how many play")
+
+
+## The back arrow of every page, clicked with the mouse where it is drawn.
+func _arrows() -> void:
+	menu.games_button.pressed.emit()
+	await wait(0.9)
+	await UnderMouse.click(get_tree(), games.back)
+	check(not games.up, "a click on the arrow leaves Games")
+	await wait(0.9)
+	menu.heroes_button.pressed.emit()
+	await wait(0.9)
+	await UnderMouse.click(get_tree(), ui.heroes_page.back)
+	check(not ui.heroes_page.up, "and Heroes")
+	ui.heroes_page.close()
+	await wait(0.9)
+	for section: String in ["controls", "crosshair", "video", "sound", "credits", "interface", "match"]:
+		ui.options.open(section)
+		await wait(0.8)
+		await UnderMouse.click(get_tree(), ui.options.back)
+		check(not ui.options.up, "and Settings, from %s" % section)
+		ui.options.close()
+		await wait(0.8)
+	check(menu.is_home(), "back on the main page")
+	menu.open_name(true)
+	await frames(4)
+	var covered: Array = await UnderMouse.hidden(get_tree(), ui.pad_menu.targets(menu.name_box))
+	check(covered.is_empty(), "nothing lies over the name box %s" % [covered if covered else ""])
+	menu.open_name(false)
+	friends.tab.pressed.emit()
+	await wait(0.9)
+	covered = await UnderMouse.hidden(get_tree(), ui.pad_menu.targets(friends.bar()))
+	check(covered.is_empty(), "nor over the friends' list %s" % [covered if covered else ""])
+	await UnderMouse.click(get_tree(), friends.shut)
+	check(not friends.open_now, "and a click shuts that")
+	await wait(0.9)
 
 
 func _code() -> void:

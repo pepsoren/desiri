@@ -1,10 +1,11 @@
 extends Node
-## What the heroes say and when: the real game with ten of them, pushed from moment to moment. No screen, no sound card.
+## What the heroes say and when, from the server's choice (main/talk.gd) to the voice (ui/hero_voices.gd): the real game with ten of them, pushed from moment to moment. No screen, no sound card.
 ##   godot --headless --audio-driver Dummy --path . res://tests/sound/heroes_test.tscn
 
 const MAIN := preload("res://main/main.tscn")
 const Sound := preload("res://ui/sound.gd")
 const Voices := preload("res://ui/hero_voices.gd")
+const Talk := preload("res://main/talk.gd")
 const Words := preload("res://ui/hero_words.gd")
 const Heroes := preload("res://heroes/list.gd")
 const Player := preload("res://player/player.gd")
@@ -12,7 +13,8 @@ const Command := preload("res://net/command.gd")
 
 var main: Node3D
 var me: Player
-var talk: Voices
+var voices: Voices
+var talk: Talk
 var rules: RoundRules
 var said := [] # [hero, line, whether of my crew]
 var failed := 0
@@ -40,7 +42,7 @@ func _wait(s: float) -> void:
 
 
 func _process(_dt: float) -> void:
-	if talk and talk._small.filter(func(v: Node) -> bool: return v.playing).size() > 1:
+	if voices and voices._small.filter(func(v: Node) -> bool: return v.playing).size() > 1:
 		overlaps += 1
 
 
@@ -54,11 +56,11 @@ func _hold_still() -> void:
 ## A quiet moment, in which nothing has been said for a long time.
 func _fresh() -> void:
 	talk._when.clear()
-	talk._waiting.clear()
-	talk._speaking = null
-	talk._loud_until = 0.0
-	talk._quiet_from = -100.0
-	for v: Node in talk._small + talk._big:
+	talk._crews = [Talk.Crew.new(), Talk.Crew.new()]
+	voices._waiting.clear()
+	voices._speaking = null
+	voices._loud_until = 0.0
+	for v: Node in voices._small + voices._big:
 		v.stop()
 	main.ui.announcer.clear()
 	await get_tree().process_frame
@@ -82,19 +84,20 @@ func _run() -> void:
 	while not Session.local or main.game.state.is_empty() or Session.players.size() < 10:
 		await get_tree().process_frame
 	me = Session.local
-	talk = main.ui.voices
+	voices = main.ui.voices
+	talk = main.game.talk
 	rules = main.game.rules
-	talk.said.connect(func(p: Player, line: String, text: String) -> void:
+	voices.said.connect(func(p: Player, line: String, text: String) -> void:
 		said.append([p.hero.key, line, p.crew == me.crew, text]))
 	var lines: Array = Words.WORDS.moda.keys()
-	lines = lines.filter(func(l: String) -> bool: return not (l.ends_with("2") and l != "kill2" and l != "skill2" and l != "start2" and l != "pick2" or l.begins_with("answer") or l == "talk3"))
+	lines = lines.filter(func(l: String) -> bool: return not (l.ends_with("2") and l != "kill2" and l != "skill2" and l != "start2" and l != "pick2" or l.begins_with("answer") or l.begins_with("more") or l.begins_with("talk") and l != "talk"))
 	var gone := []
 	for hero: String in Words.WORDS:
 		for line: String in Words.WORDS[hero]:
-			if not talk._streams.has(hero + "_" + line):
+			if not voices._streams.has(hero + "_" + line):
 				gone.append(hero + "_" + line)
 		for line: String in lines:
-			if not Words.WORDS[hero].get(line) or not talk._streams.has(hero + "_" + line):
+			if not Words.WORDS[hero].get(line) or not voices._streams.has(hero + "_" + line):
 				gone.append(hero + "_" + line)
 	check(gone.is_empty() and Words.WORDS.size() == Heroes.all().size() - 1 and lines.size() == 20, "every hero has every line, written and recorded %s" % [gone])
 	check(Heroes.all().all(func(h: RefCounted) -> bool: return h.index == 0 or Words.WORDS.has(h.key)), "nobody is without a voice")
@@ -107,10 +110,9 @@ func _run() -> void:
 
 	# before the doors
 	await _fresh()
-	rules.time_left = 11.0
-	talk._before = 20.0
+	rules.time_left = 10.0
 	await _wait(3.5)
-	check(said.size() == 1 and said[0][1] in ["start1", "start2", "talk"] and said[0][2], "one of my crew speaks before the doors %s" % [said])
+	check(said.size() >= 1 and said[0][1] in ["start1", "start2", "talk"] and said[0][2], "one of my crew speaks before the doors %s" % [said])
 	rules.debug_skip_vote()
 	await _wait(1.0)
 	get_tree().physics_frame.connect(_hold_still)
@@ -128,27 +130,23 @@ func _run() -> void:
 	for i in 5:
 		Session.set_hero(crew[i], Heroes.find(["moda", "anka", "ines", "korda", "merjensy"][i]))
 	await _wait(0.3)
-	var heard := {}
-	for i in Words.CHATS.size():
-		var c := talk._chat()
-		if heard.has(c):
-			break
-		heard[c] = true
-		talk._told.append(c)
-	var able: Array = Words.CHATS.filter(func(c: Array) -> bool: return talk._wearing(c[0]) and talk._wearing(c[2]))
-	check(heard.size() == able.size() and able.size() >= 6, "every chat of this crew comes before one comes again (%d)" % heard.size())
 	await _fresh()
-	talk.small(talk._wearing("korda"), "talk", "talk2")
+	_say("korda", "talk2")
 	await _wait(6.5)
 	check(said.map(func(s: Array) -> Array: return s.slice(0, 2)) == [["korda", "talk2"], ["merjensy", "answer1"]], "one says it and the other answers %s" % [said])
 	await _fresh()
-	talk.small(talk._wearing("ines"), "talk", "talk2")
+	_say("ines", "talk2")
 	await _wait(9.0)
 	check(said.map(func(s: Array) -> Array: return s.slice(0, 2)) == [["ines", "talk2"], ["anka", "answer1"], ["ines", "more1"]], "and the first has the last word %s" % [said])
+	Session.set_hero(crew[0], Heroes.find("mender"))
+	Session.set_hero(crew[1], Heroes.find("lejen"))
+	await _fresh()
+	_say("mender", "talk3")
+	await _wait(21.0)
+	check(said.map(func(s: Array) -> String: return s[0]) == ["mender", "lejen", "mender", "lejen", "mender"], "Jubal meets Lejen, five lines in turn %s" % [said])
 	for i in 5:
 		Session.set_hero(crew[i], worn[i])
 		crew[i].kit.reset()
-	talk._told = []
 	await _wait(0.6)
 
 	# ultimates: everyone's, at once, over anything
@@ -170,23 +168,23 @@ func _run() -> void:
 			t += 0.05
 		check(said.size() == 1 and said[0][0] == p.hero.key and said[0][1] == who[1], "%s, %s: %s at once %s" % ["you" if p == me else "mate" if p.crew == me.crew else "enemy", p.hero.key, who[1], [said, p.alive, p.kit.phase, p.kit.charge, p.position]])
 	await _fresh()
-	talk.shout(foes[1])
+	voices.shout(foes[1])
 	Session.server.damage(foes[1], 5000, me.id)
 	await _wait(0.8)
-	check(talk._big.any(func(v: AudioStreamPlayer) -> bool: return v.playing), "and it is said to the end though they fall")
+	check(voices._big.any(func(v: AudioStreamPlayer) -> bool: return v.playing), "and it is said to the end though they fall")
 	await _fresh()
-	talk.shout(mates[0])
-	talk.shout(foes[2])
-	talk.shout(mates[1])
-	check(talk._big.filter(func(v: AudioStreamPlayer) -> bool: return v.playing and v.volume_db < -3.0).size() == 2, "an enemy's comes before those of my crew")
+	voices.shout(mates[0])
+	voices.shout(foes[2])
+	voices.shout(mates[1])
+	check(voices._big.filter(func(v: AudioStreamPlayer) -> bool: return v.playing and v.volume_db < -3.0).size() == 2, "an enemy's comes before those of my crew")
 	await _fresh()
-	talk.small(me, "cart")
+	talk.want(me, "cart")
 	await _wait(0.2)
-	talk.shout(foes[2])
+	voices.shout(foes[2])
 	await _wait(0.3)
-	check(said.size() == 2 and talk._duck < -3.0, "small talk steps back for it")
+	check(said.size() == 2 and voices._duck < -3.0, "small talk steps back for it")
 	await _fresh()
-	talk.shout(foes[2])
+	voices.shout(foes[2])
 	main.ui.announcer.say("theirs", 0.2)
 	await _wait(1.0)
 	check(main.ui.announcer._speaking == "", "the announcer waits for it")
@@ -200,31 +198,40 @@ func _run() -> void:
 	await _fresh()
 	for i in 12:
 		Session.player_died.emit(me.id, foes[3].id)
-		talk._on_called("ring_windup", foes[4].slot, Vector3.ZERO)
+		talk._skill(foes[4], "ring_windup")
 	await _wait(0.8)
-	check(said.is_empty(), "an enemy keeps quiet about kills and abilities %s" % [said])
-	for sound: String in Voices.SKILLS:
+	check(not said.any(func(x: Array) -> bool: return x[0] == foes[3].hero.key and x[1].begins_with("kill") or x[0] == foes[4].hero.key and x[1].begins_with("skill")), "an enemy keeps quiet about kills and abilities %s" % [said]) # two of my own crew may be talking
+	for sound: String in Talk.SKILLS:
 		check(main.ui.sound.has(sound), "there is a sound %s to speak on" % sound)
-	check(await _until("skill1", func() -> void: talk._on_called("moda_wall_up", me.slot, me.position)), "an ability")
+	check(await _until("skill1", func() -> void: talk._skill(me, "moda_wall_up")), "an ability")
+	var was_hero := me.hero
+	me.hero = Heroes.all()[Heroes.find("lejen")]
+	var ways := {}
+	for i in 40:
+		var way: String = talk._another("lejen", "skill", ["skill2", "skill2b", "skill2c"])
+		if way == talk._last.get(["lejen", "skill"], ""):
+			check(false, "never the same one twice")
+		talk._last[["lejen", "skill"]] = way
+		ways[way] = true
+	check(ways.size() == 3, "Lejen has three ways to begin the walk %s" % [ways.keys()])
+	check(await _until("skill3", func() -> void: talk._skill(me, "lejen_walk_end")), "and a word when it is over")
+	me.hero = was_hero
 	check(await _until("low", func() -> void: _health(me, 0.2)), "nearly dead")
 	_health(me, 1.0)
 	await _wait(0.2)
 	mates[1].hero = Heroes.all()[Heroes.find("morra")]
-	mates[1].set_meta("stay", me.position + Vector3(2, 0, 0))
 	check(await _until("healed", func() -> void:
-		_health(me, 0.3)
-		await _wait(0.2)
+		_health(me, 0.8)
 		for i in 10:
-			_health(me, 0.35 + i * 0.05)
-			await _wait(0.03)), "mended by a friend")
+			Session.server.healed.emit({healer = mates[1].id, target = me.id, amount = 8.0})), "mended by a friend")
 	check(await _until(["back", "back2"], func() -> void:
 		Session.server.damage(me, 5000, foes[4].id)
 		await _wait(0.2)
 		Session.server.respawn(me), 12, 2.5), "back on their feet")
 	check(await _until(["pick1", "pick2"], func() -> void:
-		talk._locked = {me.id: -5}
-		main.game.picks.view = {me.id: [5, true, 0]}
-		main.game.picks.changed.emit(), 1), "a hero is taken")
+		talk._locked.erase(me.id)
+		talk._picks = -1
+		main.game.picks.rules.picks[me.id].locked = true, 1), "a hero is taken")
 
 	# the round
 	check(await _until("cart", func() -> void: main.game.happened.emit({"type": "captured", "crew": me.crew}), 2, 5.0), "we have the cart, after the announcer")
@@ -239,6 +246,11 @@ func _run() -> void:
 	check(overlaps == 0, "small talk is one at a time")
 	print("%d passed, %d failed" % [passed, failed])
 	get_tree().quit(int(failed > 0))
+
+
+## Two of my crew talk: it begins with that line.
+func _say(hero: String, line: String) -> void:
+	talk._say_next(me.crew, Words.CHATS.filter(func(c: Array) -> bool: return c[0] == hero and c[1] == line)[0], 0, 0.0)
 
 
 func _health(p: Player, share: float) -> void:

@@ -181,7 +181,7 @@ func _page(page: String) -> void:
 			if page != "settings":
 				ui.options.show_section(page)
 			await _wait(1.2)
-		"heroes", "korda", "morra", "anka", "bali":
+		"heroes", "korda", "morra", "anka", "bali", "lejen":
 			ui.heroes_page.open()
 			await _wait(0.2) # the page takes the focus a moment after it opens
 			if page != "heroes":

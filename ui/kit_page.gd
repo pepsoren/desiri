@@ -26,7 +26,10 @@ const Vault := preload("res://abilities/bali_vault.gd")
 const Throw := preload("res://abilities/bali_throw.gd")
 const Spear := preload("res://abilities/bali_state.gd")
 
+const Walk := preload("res://abilities/lejen_walk.gd")
+
 const TIMES := ["windup", "active", "wait", "cost", "stay", "hold", "stagger", "STAKED_TICKS", "HANG", "LIFE", "HEAT_FULL", "LASTS", "CUT", "STAND", "FLOAT", "PLAYS", "WINDOW"]
+const GUNS := {"a_wild_one": "_emptied", "all_three": "_three"} # a hero's other ways to fire
 const TEXTS := {
 	"sunday": {
 		Kit.WEAPON: "Swing the clapper on its chain. {damage} damage to everyone in front of you.",
@@ -96,11 +99,17 @@ const TEXTS := {
 		Kit.ALT: "Fly the way you look, spear first. {DAMAGE} damage to the first you meet, and you stop there.",
 		Kit.ONE: "Throw the spear: {DAMAGE} damage, they are pinned and take {SPEAR_PC}% more from you. Fists and kicks for {SPEAR_S} s; press again beside it to pull it out for {OUT}.",
 		Kit.ULTIMATE: "Vault up, then dive where you look; attack to dive sooner. {HARM} damage, {NEAR_HARM} within {NEAR} m. Miss and you are stuck a moment."},
+	"lejen": {
+		Kit.WEAPON: "{mag} slow, heavy shots, {damage} damage each. It loads while the gun stays up, and a kill fills it at once.",
+		Kit.ALT: "Fire everything left in the pistol in a second. {a_wild_one} damage a shot, wild, best up close.",
+		Kit.ONE: "Walk for {active} s. Nothing slows, holds or pushes you, you take {TAKES_PC}% damage and the pistol never runs dry.",
+		Kit.ULTIMATE: "A gun in every hand. {CLICKS} clicks, each fires all three for {all_three} damage. {active} s at most."},
 }
 ## What a text needs from somewhere else than its own ability.
 static var _more := {"STAKED_TICKS": Kite.STAKED_TICKS, "COUNT": Lamp.COUNT, "LIFE": 480, "ALL_MOST": Pod.ALL_MOST, "BIG": Pod.BIG, "LASH_DAMAGE": Tape.LASH_DAMAGE, "GUARD": Marks.GUARD_HEALTH, "WINDOW": Restart.WINDOW,
 		"QUILL_S": Quill.LASTS, "FETCH_S": Fetch.LASTS, "MORE_PC": Fetch.MORE * 100.0,
-		"THRUST_REACH": Spear.THRUST_REACH, "SPEAR_PC": Throw.MORE * 100.0, "SPEAR_S": Spear.LASTS / 60.0}
+		"THRUST_REACH": Spear.THRUST_REACH, "SPEAR_PC": Throw.MORE * 100.0, "SPEAR_S": Spear.LASTS / 60.0,
+		"TAKES_PC": Walk.TAKES * 100.0}
 
 var up := false
 var index := -1 ## The hero shown.
@@ -184,6 +193,8 @@ static func _fill(text: String, hero: Hero, a: Ability) -> String:
 		var value: Variant = from.get(name) if from else null
 		if name == "a_second":
 			value = a.get("damage") * 60.0 / (a.active + a.recover)
+		elif name in GUNS:
+			value = hero.get(GUNS[name]).damage
 		elif value == null and a and a.get_script().get_script_constant_map().has(name):
 			value = a.get_script().get_script_constant_map()[name]
 		elif value == null:

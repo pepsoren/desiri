@@ -24,7 +24,7 @@ var moved := Transform3D() ## all of the liveliness, from the eyes
 var steps := 0
 
 const FAST := 11.0 # metres a second: more than this the hands do not feel
-const OWN := { # bob: side, up, turn;  lag: of turning, drift: of moving;  rate: swings a second it settles with;  thump of a step
+const OWN := { # bob: side, up, turn;  lag: of turning (damp: 1 = never swings past; most: radians), drift: of moving;  rate: swings a second it settles with;  thump of a step
 	# back: how fast a kick swings home;  carry, carry_turn: how it is held at a run
 	"sunday": {"breath": 0.20, "bob": Vector3(0.045, 0.045, 0.06), "lag": 1.35, "drift": 1.5, "rate": 1.9, "thump": 0.60, "dip": 1.15, "back": 3.0, "carry": Vector3(0, -0.02, 0.02), "carry_turn": Vector3.ZERO},
 	"ines": {"breath": 0.26, "bob": Vector3(0.026, 0.022, 0.05), "lag": 0.95, "drift": 1.1, "rate": 2.7, "thump": 0.20, "dip": 0.95, "back": 3.4, "carry": Vector3(-0.015, -0.030, 0.015), "carry_turn": Vector3(-0.07, 0.13, 0.16)},
@@ -38,6 +38,7 @@ const OWN := { # bob: side, up, turn;  lag: of turning, drift: of moving;  rate:
 	"anka": {"breath": 0.20, "bob": Vector3(0.012, 0.004, 0.022), "lag": 1.15, "drift": 1.1, "rate": 1.8, "thump": 0.16, "dip": 0.8, "back": 2.6, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
 	"mender": {"breath": 0.22, "bob": Vector3(0.018, 0.006, 0.030), "lag": 1.0, "drift": 1.0, "rate": 2.2, "thump": 0.10, "dip": 0.80, "back": 3.0, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
 	"bali": {"breath": 0.21, "bob": Vector3(0.011, 0.005, 0.016), "lag": 0.70, "drift": 0.8, "rate": 2.9, "thump": 0.09, "dip": 0.70, "back": 3.4, "carry": Vector3.ZERO, "carry_turn": Vector3.ZERO},
+	"lejen": {"breath": 0.19, "bob": Vector3(0.016, 0.010, 0.026), "lag": 0.55, "damp": 0.85, "most": 0.085, "drift": 0.9, "rate": 2.8, "thump": 0.13, "dip": 0.80, "back": 3.0, "carry": Vector3(-0.004, -0.014, 0.012), "carry_turn": Vector3(-0.03, 0.02, 0.03)},
 	"sella": {"breath": 0.34, "bob": Vector3(0.018, 0.006, 0.044), "lag": 0.92, "drift": 0.8, "rate": 2.6, "thump": 0.10, "dip": 0.62, "back": 3.2, "carry": Vector3(0, -0.010, 0.010), "carry_turn": Vector3.ZERO},
 }
 
@@ -85,6 +86,7 @@ func _init(f: Node3D, hero: String) -> void:
 	for s in [c, _off, _last, _held]:
 		s.resize(Mover.COUNT)
 	_turn.rate = how.rate
+	_turn.damp = how.get("damp", _turn.damp)
 	_move.rate = float(how.rate) * 0.72
 	_dip.rate = float(how.rate) * 0.78
 	_kick.rate = how.back
@@ -215,6 +217,7 @@ func _liven(player: Node, dt: float) -> void:
 	# what is held comes after the eyes, and swings past when they stop
 	var lag: float = how.lag
 	var goal := Vector3(clampf(-by.y * 0.030 * lag, -0.13, 0.13), clampf(-by.x * 0.030 * lag, -0.16, 0.16), clampf(-by.x * 0.022 * lag, -0.13, 0.13))
+	goal = goal.limit_length(how.get("most", 1.0))
 	_turn.step(goal, dt)
 	var push := v - _v
 	_v = v

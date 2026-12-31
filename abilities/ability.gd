@@ -139,6 +139,22 @@ func pace(_kit: RefCounted) -> float:
 	return 1.0
 
 
+## Inside step(): while this is so nothing slows, holds, staggers or shoves its user, and what does so already is
+## over. Their own dashes and pulls still work.
+func steadies(_kit: RefCounted) -> bool:
+	return false
+
+
+## Inside step(): they walk and cannot jump.
+func keeps_down(_kit: RefCounted) -> bool:
+	return false
+
+
+## The share of the damage to its user that gets through.
+func toughens(_kit: RefCounted) -> float:
+	return 1.0
+
+
 ## Inside step(): while ACTIVE it keeps its user where they are in the air.
 func holds(_p: Node) -> bool:
 	return false
@@ -385,6 +401,11 @@ func veiled(_bits: int) -> bool:
 
 func quiet(_bits: int) -> bool:
 	return false
+
+
+## `bits` as in shown(): metres at which the other crew hears their steps, 0 for the usual.
+func heavy(_bits: int) -> float:
+	return 0.0
 
 
 ## What is heard as shown() of a player goes from `was` to `now`, at them.

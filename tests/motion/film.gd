@@ -116,6 +116,16 @@ func _abilities(hero: RefCounted) -> void:
 			for p: Array in run:
 				p[1]["move"] = Vector2(0, 1)
 			moves["runweapon"] = run
+	if hero.key == "lejen": # emptying it, the walk, and three pistols: what others are told of the last two is in `shown`
+		var shot := [[0.0 + 10.0 / 60.0, {"slot": Kit.ALT, "phase": A, "shoot": true}]]
+		moves["reload"] = [[0.2, {}], [1.4, {"reload": true}], [0.8, {}]]
+		moves["alt"] = [[0.3, {}], [8.0 / 60.0, {"slot": Kit.ALT, "phase": W}]] + shot + shot + shot + shot + shot + shot + [[0.9, {}]]
+		moves["one"] = [[0.4, {}], [2.4, {"shown": 1, "move": Vector2(0, 0.55)}], [0.8, {"move": Vector2(0, 1)}]]
+		moves["walkalt"] = moves.alt.map(func(q: Array) -> Array: return [q[0], q[1].merged({"shown": 1, "move": Vector2(0, 0.55)})])
+		var three := [[0.55, {"shown": 2, "shoot": true}]]
+		moves["ult"] = [[0.3, {}], [0.6, {"slot": Kit.ULTIMATE, "phase": W}]] + three + three + three + [[1.0, {}]]
+		moves["walkult"] = moves.ult.map(func(q: Array) -> Array: return [q[0], q[1].merged({"move": Vector2(0, 0.55), "shown": q[1].get("shown", 0) | 1}, true)])
+		moves["idle"] = [[9.5, {}]]
 	if hero.key == "ines": # three blasts while she stands braced
 		moves.ult = [[0.3, {}], [1.0, {"slot": Kit.ULTIMATE, "phase": W}], [0.7, {"slot": Kit.ULTIMATE, "phase": A, "shoot": true}], [0.7, {"slot": Kit.ULTIMATE, "phase": A, "shoot": true}], [0.05, {"shoot": true, "slot": Kit.ULTIMATE, "phase": A}], [1.0, {}]]
 	if hero.key == "moda": # the minigun is no ability: what is seen of it, see abilities/moda_minigun.gd
@@ -394,6 +404,9 @@ func _film(m: String, hero: RefCounted, key: String, own: bool, folder: String, 
 			var phase: int = how.get("phase", 0)
 			var act: int = ((slot + 1) | phase << 3 if slot >= 0 else 0) | how.get("flags", 0)
 			p.kit.now = act
+			if key == "lejen":
+				p.kit.what = how.get("shown", 0)
+				p.track.shown = p.kit.what
 			p.track.act = act
 			if how.has("hurt") and f == 0:
 				p.hurt.emit(how.hurt)

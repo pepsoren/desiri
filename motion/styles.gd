@@ -154,5 +154,16 @@ const BALI := {
 	"hang": [0.07, 0.36, 0.24, 0.14], "knees": 0.14,
 	"thick": [["hips", 0.12], ["chest", 0.15], ["head", 0.11], ["handR", 0.04], ["handL", 0.04], ["forearmR", 0.05], ["forearmL", 0.05], ["shinR", 0.06], ["shinL", 0.06], ["footR", 0.05], ["footL", 0.05]],
 }
+# has never hurried in his life: long, even, level strides, the head riding still under the hat
+const LEJEN := {
+	"nod": 0.80, "bow": 0.40,
+	"slow": 0.92, "fast": 1.98, "reach": 0.96, "wide": 0.115, "narrow": 0.050, "stagger": 0.15, "turned": -0.24, "toes": 0.15, "ball": 0.11,
+	"bob": 0.026, "sway": 0.030, "roll": 0.044, "twist": 0.16, "high": 0.21, "snap": 0.97, "kick": 0.45, "push": 0.80, "meet": 0.26,
+	"low": 0.018, "low_run": 0.075, "lean": 0.15, "shoulder": 0.16, "heave": 0.022, "breath": [0.19, 0.009], "sit": 2.2, "sit_damp": 0.48, "give": 0.032,
+	"tuck_r": Vector3(0.10, 0.34, 0.26), "tuck_l": Vector3(0.10, 0.12, -0.26), "drop": Vector3(0.11, 0.0, 0.10),
+	"arm": 0.48, "arm_out": 0.06, "elbow": 0.34, "look": 11.0, "stiff": 2.8,
+	"hang": [0.10, 0.26, 0.40, 0.14], "knees": 0.12,
+	"thick": [["hips", 0.14], ["chest", 0.16], ["head", 0.13], ["handR", 0.04], ["handL", 0.04], ["forearmR", 0.06], ["forearmL", 0.06], ["forearm3", 0.05], ["hand3", 0.05], ["shinR", 0.07], ["shinL", 0.07], ["footR", 0.06], ["footL", 0.06]],
+}
 const ALL := {"sunday": SUNDAY, "ines": INES, "koshen": KOSHEN, "merjensy": MERJENSY, "morra": MORRA, "moda": MODA, "reva": REVA, "azza": AZZA, "sella": SELLA,
-		"korda": KORDA, "korda_far": KORDA_FAR, "anka": ANKA, "mender": MENDER, "bali": BALI}
+		"korda": KORDA, "korda_far": KORDA_FAR, "anka": ANKA, "mender": MENDER, "bali": BALI, "lejen": LEJEN}

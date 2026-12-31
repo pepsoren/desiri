@@ -2,6 +2,7 @@ extends "res://tests/abilities/shots.gd"
 ## Pictures of what Azza does, through her own eyes and through an enemy's, on either map, to screens/azza/
 ## or screens/azza-hill/. Also the pick screen, her abilities page and the end screen. Needs a window:
 ##   tests/motion/window.sh 120 <log> --audio-driver Dummy res://tests/abilities/azza_shots.tscn [-- hill] [own | enemy | menus | moves]
+## With `lejen` the menus are of him.
 ## `moves` is twelve moments of her as an enemy near her sees them, without anything over the picture.
 
 const Heroes := preload("res://heroes/list.gd")
@@ -140,7 +141,7 @@ func _run() -> void:
 func _menus() -> void:
 	var pick: Control = main.ui._vote
 	await _save("pick_00_vote")
-	pick.doors[Shown.find("azza")].pressed.emit()
+	pick.doors[Shown.find("lejen" if "lejen" in OS.get_cmdline_user_args() else "azza")].pressed.emit()
 	await _ticks(30)
 	await _save("pick_01_doors")
 	pick.abilities_wanted.emit()

@@ -15,7 +15,7 @@ const Yard := preload("res://map/yard/yard.gd")
 const Practice := preload("res://main/practice.gd")
 const Phase := Ability.Phase
 
-const KITS := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella", "mender", "bali"]
+const KITS := ["sunday", "ines", "koshen", "merjensy", "morra", "moda", "reva", "azza", "sella", "mender", "bali", "lejen"]
 
 const PARTS := ["enter", "kits", "dummies", "friends", "switches", "heart", "climb", "out", "leave"]
 
@@ -266,6 +266,9 @@ func _kits() -> void:
 			var began := false
 			if slot == Kit.WEAPON:
 				began = press(slot, 90, 60) or game.practice.dealt.total > 0.0
+			elif key == "lejen" and slot != Kit.ALT: # neither does anything to anybody by itself: he shoots in it
+				began = press(slot, 6, 60)
+				press(Kit.WEAPON, 40, 200)
 			else:
 				began = press(slot, 6, 240)
 			if key == "bali" and slot == Kit.ONE: # no vault without his spear: it comes home first

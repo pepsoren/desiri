@@ -156,6 +156,22 @@ fingers round it, the thumbs, both wrists and forearms, the blade off the crossh
 folded by 150 degrees and all of it must fail. `bali_own_sheet.sh <folder> <moves> [from=own,zoom,...]` draws strips,
 `bali_own_play.tscn` films the real game, `bali_own_film.py` makes contact sheets of that.
 
+## Lejen's three arms
+
+**Lejen**: nothing the matter, both hands where they can be seen. The third arm, from under the right one, always has the pistol. The other
+two hang, fold after a second of quiet, tip the hat, load the gun while it stays up, strike the hammer when he empties it, and draw one
+each for All hands. In the walk: level, hands open and away from him, looking out from under the brim. He wins with folded arms, loses the
+brim over his face, and lies on his back with the pistol still in the third hand.
+
+- The holds (thumb over the top of the grip, forward and DOWN) are computed on the real skin: `art/lejen_grips.json`, written by
+  `work/models/lejen_game.sh <checkout>` together with the four models. Read them through `heroes/lejen_grips.gd`, never type them over.
+- In his own view he is two figures: `lejen` (right and left) and `lejen_third` (the third as the right arm of a figure of its own).
+- From outside the pistol lies on the bone `weapon`, a child of `hand3`; whatever poses him must keep `weapon` and the third fingers as
+  `_grip3` has them, dying too.
+- The walk he sees from behind his own right shoulder (`motion/shoulder.gd`, numbers in `heroes/lejen_look.gd`); the third arm is then held well out
+  from him (`WALKED`), so that it is seen from behind.
+- Running, his right hand keeps wide of the third, which has the pistol where it would swing.
+
 ## Where it is
 
 | | |
@@ -165,12 +181,13 @@ folded by 150 degrees and all of it must fail. `bali_own_sheet.sh <folder> <move
 | `motion/mover.gd` | the body over them, head, arms, weapon, far and unseen ones less often, falling down dead |
 | `motion/own.gd` | your own arms: how they lag, bob, sink on landing, kick |
 | `motion/eyes.gd` | the camera's part in a move: a lean, a knock, a wider view, less with shake turned down |
-| `motion/shoulder.gd` | your view steps out behind your own left shoulder (Ines's ultimate): a second, whole figure of you is shown then |
+| `motion/shoulder.gd` | your view steps out behind your own shoulder (Ines's ultimate, Jubal, Bali, Lejen's walk): a second, whole figure of you is shown then |
 | `motion/idles.gd` | what your own hands do when nothing happens for a while |
 | `motion/springs.gd` | springs, all that hangs, Sunday's chain |
 | `motion/actor.gd` | what bodies share: which move plays, blows, small gestures, dying, the end of a match |
 | `heroes/korda_own.gd`, `motion/arms.gd`, `korda_strand.gd` | Korda's own hands: what they do, the arms on springs, the tape between them |
 | `heroes/anka_own.gd`, `motion/hefts.gd`, `motion/haft.gd` | Anka's own hands: where the hammer goes, the hammer on springs, fists round a long haft |
+| `heroes/lejen_body.gd`, `lejen_own.gd`, `lejen_pair.gd`, `lejen_third.gd`, `lejen_grips.gd` | Lejen from outside; his own view, both hands and the third; how a hand holds the pistol |
 | `heroes/bali_own.gd`, `motion/shaft_arms.gd` | Bali's own hands: where the spear goes, two hands on a shaft that runs through one of them |
 | `heroes/bali_moves.gd`, `bali_body.gd`, `bali_elbows.gd` | Bali seen from outside: rows of poses, the body and the spear between two hands, his elbows (computed) |
 | `motion/acts.gd`, `heroes/reva_own.gd`, `sella_own.gd` | Reva's and Sella's own hands: holds, moves, and one laid over the other |
@@ -181,3 +198,8 @@ A move is a table: part of the body, then `[seconds, x, y, z]`. Times are counte
 have to match the ability's rules, which are never changed here. `tests/motion/sheet.sh <folder> <hero> [own|seen] [moves]`
 draws any of them as strips without a window and measures how far the feet slide and how suddenly the hands change their speed: more
 than about 20 m/s from one picture to the next is a snap. Others see a move start from nothing: its weight (`WT`) begins at 0.
+
+**Lejen's third hand and the pistol.** A tied hand used to give way at the wrist limit (`BEND`), and the pistol slid out
+of it. His third hand is `exact` (arms.gd): it never gives way. So that its wrist still looks right, its shoulder and
+elbow come from low behind (`THIRD_FROM`, `THIRD_ELBOW` in lejen_own.gd): bent about 28 degrees, 35 at most. He also lags
+less as he looks about (`lag`, `damp`, `most` in own.gd) and does not swing past. `tests/motion/lejen_grip.sh` measures both.

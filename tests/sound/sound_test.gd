@@ -12,7 +12,7 @@ const Sound := preload("res://ui/sound.gd")
 const List := preload("res://ui/sound_list.gd")
 
 const Ears := preload("res://ui/ears.gd")
-const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda", "azza", "sella", "korda", "anka", "mender", "bali"]
+const SCENES := ["sunday", "ines", "koshen", "merjensy", "morra", "reva", "moda", "azza", "sella", "korda", "anka", "mender", "bali", "lejen"]
 
 const YARD := Vector3(-62, 0, 0)
 const FAR := YARD + Vector3(0, 0, -9)
@@ -1783,10 +1783,153 @@ func _bali_ends(p: Player, t: Player, role: String) -> void:
 	check(_playing(his).is_empty() and not _loops("bali_spear_rush"), "broken off, and silent")
 
 
+## Lejen: the pistol, his other hands loading it, the gun emptied, the walk and its steps, all hands, the fall.
+func _lejen(p: Player, t: Player, role: String) -> void:
+	var mine := role == "you"
+	await _lejen_alone(p, t)
+	_start("six shots, and the gun loads itself")
+	await _hold(p, Command.FIRE, 175)
+	await _ticks(110)
+	_expect("lejen_shot", p, 20, 6)
+	for what: String in ["shot", "ines_shot", "empty", "reload", "lejen_burst", "lejen_filled"]:
+		_never(what)
+	if mine:
+		var shut: Array = heard.filter(func(h: Dictionary) -> bool: return h.sound == "lejen_shut")
+		_expect("lejen_open", p)
+		_expect("lejen_round", p, -1.0, 3)
+		_expect("lejen_shut", p)
+		check(shut and absf(shut[0].at - heard.filter(func(h: Dictionary) -> bool: return h.sound == "lejen_open")[0].at - 1170) < 130, "shut 1.17 s after it is opened")
+		_never("lejen_load")
+	else:
+		_expect("lejen_load", p)
+		_never("lejen_round")
+	p.kit.reset()
+	_start("the gun emptied, and nothing left to empty")
+	await _hold(p, Command.ALT)
+	await _ticks(75)
+	p.kit.reset() # only the empty gun says no
+	await _ticks(5)
+	await _hold(p, Command.ALT)
+	await _ticks(20)
+	print("       ", heard.map(func(h: Dictionary) -> String: return "%s@%d" % [h.sound, h.at]))
+	_expect("lejen_cock", p, 20)
+	_expect("lejen_burst", p, 150, 6)
+	_never("lejen_shot")
+	if mine:
+		_expect("lejen_dry", p, -1.0, -1)
+	else:
+		_never("lejen_dry")
+	# somebody falls to him while he loads
+	await _set_up("lejen", role)
+	aims[p.id] = t.center()
+	p.ammo = 2
+	await _ticks(10)
+	_start("a kill in the middle of a loading")
+	await _hold(p, Command.RELOAD)
+	await _ticks(35)
+	Session.server.damage(t, 10000, p.id)
+	await _ticks(14)
+	check(_playing(["lejen_open", "lejen_round", "lejen_shut", "lejen_load"]).is_empty(), "the loading stops")
+	await _ticks(70)
+	check(p.ammo == 6, "the gun is full")
+	_never("lejen_shut")
+	if mine:
+		_expect("lejen_filled", p, 620, 1, 200)
+	else:
+		_never("lejen_filled")
+	await _lejen_walk(p, t, role)
+	await _lejen_hands(p, t, role)
+	await _lejen_ends(p, t, role)
+
+
+func _lejen_alone(p: Player, t: Player) -> void:
+	_put(t, "", FAR + Vector3(20, 0, 3), YARD + Vector3(0, 1, 30))
+	aims[p.id] = FAR + Vector3(0, 1.6, 0)
+	await _ticks(10)
+
+
+func _lejen_walk(p: Player, t: Player, role: String) -> void:
+	await _set_up("lejen", role)
+	await _lejen_alone(p, t)
+	if role != "you": # further than any other step is heard
+		_put(me, "", YARD + Vector3(27, 0, 0), YARD + Vector3(0, 1.2, 0))
+		await _ticks(10)
+	_start("the walk, %s" % ("" if role == "you" else "27 m off"))
+	walks[p.id] = Vector3(1 if role == "enemy" else -1, 0, 0) # an enemy comes at you
+	await _hold(p, Command.ABILITY_1)
+	await _ticks(215)
+	walks.clear()
+	_expect("lejen_walk", p, 20)
+	_expect("lejen_walk_end", p, 3520)
+	var steps := heard.filter(func(h: Dictionary) -> bool: return h.sound.begins_with("lejen_tread_"))
+	print("       ", steps.map(func(h: Dictionary) -> String: return "%s@%d %.0f m %.0f dB" % [h.sound, h.at, h.metres, h.db]))
+	if role == "mate":
+		check(steps.is_empty(), "his own crew does not hear his steps from there")
+	else:
+		check(steps.size() in [4, 5], "a slow heavy step for every stride (%d)" % steps.size())
+	check(not heard.any(func(h: Dictionary) -> bool: return h.sound.begins_with("step_spurs") and h.who == p.slot and h.at > 100 and h.at < 3450), "and no other")
+	_never("lejen_filled")
+
+
+func _lejen_hands(p: Player, t: Player, role: String) -> void:
+	await _set_up("lejen", role)
+	await _lejen_alone(p, t)
+	if role != "you": # heard everywhere
+		_put(me, "", YARD + Vector3(60, 0, 0), YARD + Vector3(0, 1.2, 0))
+		await _ticks(10)
+	_start("all hands%s" % ("" if role == "you" else ", 60 m off"))
+	await _hold(p, Command.ULTIMATE)
+	await _ticks(45)
+	for i in 6:
+		await _hold(p, Command.FIRE)
+		await _ticks(33)
+	await _ticks(20)
+	_expect("lejen_hands", p, 20)
+	_expect("lejen_all", p, 800, 6, 200)
+	if role == "you":
+		_expect("lejen_hands_end", p)
+	else:
+		_never("lejen_hands_end") # nobody needs that from so far off
+	for what: String in ["lejen_shot", "lejen_filled"]:
+		_never(what)
+
+
+## A jump, broken off, and killed in the middle of it: nothing goes on.
+func _lejen_ends(p: Player, t: Player, role: String) -> void:
+	await _set_up("lejen", role)
+	await _lejen_alone(p, t)
+	_start("a jump")
+	await _hold(p, Command.JUMP)
+	await _ticks(55)
+	if role != "mate":
+		_expect("lejen_coat", p)
+		_expect("land_spurs", p)
+	var his := ["lejen_cock", "lejen_open", "lejen_round", "lejen_shut", "lejen_load", "lejen_walk", "lejen_hands"]
+	for how: Array in [["loading", Command.RELOAD, 30], ["the walk", Command.ABILITY_1, 12], ["the wind-up of all hands", Command.ULTIMATE, 15]]:
+		await _set_up("lejen", role)
+		await _lejen_alone(p, t)
+		p.kit.charge = p.hero.charge
+		p.ammo = 1
+		await _ticks(10)
+		_start("killed in %s" % how[0])
+		await _hold(p, how[1])
+		await _ticks(how[2])
+		check(heard.any(func(h: Dictionary) -> bool: return h.sound in his), "it had begun")
+		Session.server.damage(p, 10000)
+		await _ticks(12) # what is cut fades for 0.13 s
+		var on: Array = _playing(his)
+		check(not p.alive and on.is_empty(), "nothing of his goes on: %s" % [on.map(func(n: Node) -> String: return n.get_meta("name", ""))])
+		heard = heard.filter(func(h: Dictionary) -> bool: return h.sound == "fall_lejen")
+		await _ticks(70)
+		_expect("fall_lejen", p)
+		var after := heard.filter(func(h: Dictionary) -> bool: return h.sound.begins_with("lejen_"))
+		check(after.is_empty(), "and nothing comes after it: %s" % [after.map(func(h: Dictionary) -> String: return h.sound)])
+
+
 ## Feet, near misses, small blows, the heart, the ready ultimate, the plain gun.
 func _others() -> void:
 	print("== everybody")
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender", "bali"]:
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender", "bali", "lejen"]:
 		var who: Array = await _set_up(hero, "enemy")
 		_start("steps, %s" % (hero if hero else "plain"))
 		walks[who[0].id] = Vector3(-1, 0, 0)
@@ -1797,7 +1940,7 @@ func _others() -> void:
 		print("      ", heard.map(func(h: Dictionary) -> String: return "%s@%d/%d" % [h.sound, h.at, h.who]))
 		var feet := Sound.feet(hero, "stone").trim_suffix("stone")
 		check(heard.any(func(h: Dictionary) -> bool: return h.sound.begins_with(feet) and h.who == who[0].slot), "their steps: %s" % feet)
-	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender", "bali"]: # every floor and landing there is
+	for hero: String in ["", "sunday", "ines", "koshen", "merjensy", "azza", "sella", "korda", "anka", "mender", "bali", "lejen"]: # every floor and landing there is
 		for what: String in ["stone", "wood", "water", "land"]:
 			main.ui.sound.play(Sound.feet(hero, what))
 	var w: Array = await _set_up("", "enemy")

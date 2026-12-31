@@ -41,6 +41,7 @@ New here? The menu has a short tutorial, and a practice area with every hero.
 | **Azza** | damage | black fire that burns and white frost that slows, from a staff she walks with |
 | **Sella** | damage | a mushroom child who lobs seeds that swell and burst |
 | **Korda** | damage | two sides of one tape: thin threads on the first, a black lash on the other |
+| **Lejen** | damage | a gunman from the looting zones with six slow, exact shots and a third arm that does the shooting |
 | **Merjensy** | support | a caretaker robot whose lanterns heal and show enemies |
 | **Morra** | support | flies a kite that heals whoever is under it |
 | **Jubal** | support | throws healing quills from the back of Pinto, the creature on his shoulder, and sends him running into the enemy |

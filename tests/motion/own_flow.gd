@@ -102,6 +102,32 @@ func _chains(hero: RefCounted) -> Dictionary:
 				"war cry, then wall": ult + one + gap + gap,
 				"wall, then shotgun": one + alt + gap,
 			})
+		"lejen":
+			var shot := [[0.55, {"shoot": true, "strike": 0.12}]]
+			var reload := [[1.4, {"reload": true}]]
+			var burst := [[8.0 / 60.0, {"slot": Kit.ALT, "phase": W, "hits": true, "strike": 0.16}]]
+			for i in 6:
+				burst.append([10.0 / 60.0, {"slot": Kit.ALT, "phase": A, "shoot": true, "strike": 0.17}])
+			var walk := {"shown": 1, "move": Vector2(0, 0.55)}
+			var draw := [[0.6, {"slot": Kit.ULTIMATE, "phase": W, "hits": true}]]
+			var three := [[0.55, {"shown": 2, "shoot": true, "strike": 0.12}]]
+			out.erase("one, broken off")
+			out.merge({
+				"shots": shot + shot + gap,
+				"reload": reload + gap,
+				"reload at a run": _with([[0.5, {}]] + reload + gap, on),
+				"reload broken off": [[0.8, {"reload": true}]] + gap,
+				"emptied": burst + gap,
+				"emptied, then reload": burst + reload + gap,
+				"reload, then emptied": [[0.9, {"reload": true}]] + burst + gap,
+				"the walk": [[0.4, {}], [2.0, walk]] + gap,
+				"emptied in the walk": [[0.8, walk]] + _with(burst, walk) + [[0.6, walk]] + gap,
+				"all hands": draw + three + three + three + gap,
+				"all hands in the walk": [[0.8, walk]] + _with(draw, walk) + [[0.55, walk.merged({"shown": 3, "shoot": true, "strike": 0.12}, true)], [0.55, walk.merged({"shown": 3, "shoot": true, "strike": 0.12}, true)]] + gap,
+				"reload, then all hands": [[0.7, {"reload": true}]] + draw + three + gap,
+				"all hands broken off": [[0.3, {"slot": Kit.ULTIMATE, "phase": W, "hits": true}]] + gap,
+				"emptied, then all hands": burst + draw + three + gap,
+			})
 		"mender": # Pinto goes with the left one
 			var spit := _act(hero, Kit.WEAPON)
 			var throw := _act(hero, Kit.ALT)
@@ -255,6 +281,9 @@ func _play(chain: Array, hero: RefCounted) -> Dictionary:
 			var slot: int = how.get("slot", -1)
 			var phase: int = how.get("phase", 0)
 			p.kit.now = (slot + 1) | phase << 3 if slot >= 0 else 0
+			if hero.key == "lejen":
+				p.kit.what = how.get("shown", 0)
+				p.track.shown = p.kit.what
 			p.reloading = how.has("reload")
 			strike = maxf(0.0, strike - DT)
 			if how.has("shoot") and f == 0:

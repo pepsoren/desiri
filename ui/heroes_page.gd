@@ -59,6 +59,7 @@ func _ready() -> void:
 		if not visible: # not before it has slid away
 			_dismiss())
 	_page.size = Vector2(1920, 1080)
+	_page.mouse_filter = MOUSE_FILTER_IGNORE # it reaches over the back arrow
 	add_child(_page)
 	_view.position = FIGURE.position
 	_view.size = FIGURE.size

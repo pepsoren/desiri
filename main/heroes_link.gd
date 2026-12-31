@@ -38,6 +38,7 @@ static func list() -> Array:
 			_hero("anka", "Anka", "front", Vector3(0.55, 0.28, 1.0), [["Hammer", Kit.WEAPON, "anka-hammer"], ["Magnet", Kit.ALT, "anka-magnet"], ["Charge", Kit.ONE, "anka-charge"], ["Restart", Kit.ULTIMATE, "anka-restart"]]),
 			_hero("mender", "Jubal", "support", Vector3(0.605, 0.40, 1.0), [["Spit", Kit.WEAPON, "mender-spit"], ["Quill", Kit.ALT, "mender-quill"], ["Leap", Kit.ONE, "mender-leap"], ["Fetch", Kit.ULTIMATE, "mender-fetch"]]),
 			_hero("bali", "Bali", "flank", Vector3(0.66, 0.45, 1.0), [["Thrust", Kit.WEAPON, "bali-thrust"], ["Leap thrust", Kit.ALT, "bali-leap"], ["Empty hands", Kit.ONE, "bali-hands"], ["Vault", Kit.ULTIMATE, "bali-vault"]]),
+			_hero("lejen", "Lejen", "damage", Vector3(0.63, 0.40, 1.0), [["Pistol", Kit.WEAPON, "lejen-pistol"], ["Empty the gun", Kit.ALT, "lejen-empty"], ["The walk", Kit.ONE, "lejen-walk"], ["All hands", Kit.ULTIMATE, "lejen-hands"]]),
 		]
 		for i in extra:
 			var h := _hero("new%d" % i, ["Frajo", "Ysa", "Reva", "Jiva", "Funda", "Anjo", "Sain", "Danja", "Shewta", "Lekchik", "Azna", "Undara", "Lasla", "Karyum", "Chezha"][i % 15], ["front", "damage", "flank", "support"][i % 4], Vector3.ZERO, [])
@@ -87,7 +88,7 @@ static func ammo(p: Player) -> Array:
 	var first: Ability = p.hero.abilities[Kit.WEAPON]
 	if first and first.has_method("ammo"): # one that throws what it carries, as Sella does
 		return first.ammo(p)
-	return [p.ammo, p.hero.gun.mag] if p.hero.gun and p.hero.gun.mag > 0 else []
+	return p.hero.rounds(p)
 
 
 ## What the player can press, attack first and ultimate last:

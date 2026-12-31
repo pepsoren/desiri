@@ -176,7 +176,7 @@ func shoots() -> String:
 	var act: int = kit.act() if is_local else track.act
 	var slot := (act & Kit.ACT_SLOT) - 1
 	var a: RefCounted = hero.abilities[slot] if slot >= 0 and slot < hero.abilities.size() else null
-	return a.shoots if a else ""
+	return a.shoots if a and a.shoots else hero.shoots(kit.shown() if is_local else track.shown)
 
 
 func is_reloading() -> bool:
@@ -282,15 +282,17 @@ func _step_gun(c: Command) -> bool:
 			return false
 		reload_end = -1
 		ammo = hero.gun.mag
-	var wants := c.held(Command.FIRE)
-	if hero.gun.mag > 0 and (ammo < hero.gun.mag and c.held(Command.RELOAD) or ammo == 0 and wants): # 0: no magazine
+	var wants := hero.wants_shot(self, c)
+	var counted := hero.gun.mag > 0 and not hero.endless(self)
+	if counted and (ammo < hero.gun.mag and c.held(Command.RELOAD) or ammo == 0 and wants): # 0: no magazine
 		reload_end = c.tick + roundi(kit.mods.reload(hero.gun) / (1.0 + kit.quick))
 		return false
 	if not wants or c.tick < next_fire:
 		return false
-	if hero.gun.mag > 0:
+	if counted:
 		ammo -= 1
 	next_fire = c.tick + hero.fire_gap(self)
+	hero.after_shot(self, c)
 	return true
 
 
@@ -300,6 +302,8 @@ func _step_gun(c: Command) -> bool:
 ## slid along. Nothing happens to somebody who is held. With a `slot` it is on behalf of that ability:
 ## it ends when that is no longer ACTIVE, and its arrived() is told. Call it only from inside step().
 func pull(to: Vector3, speed: float, slot := -1) -> void:
+	if slot < 0 and kit.steady():
+		return
 	pull_off()
 	if to != Vector3.INF and not _is_held():
 		pull_to = to
@@ -468,7 +472,7 @@ func _step_move(c: Command) -> bool:
 	if rooted:
 		flat = Vector3.ZERO
 	velocity = Vector3(flat.x, velocity.y, flat.z)
-	if grounded and c.held(Command.JUMP) and not rooted:
+	if grounded and c.held(Command.JUMP) and not rooted and not kit.kept_down():
 		velocity.y = T.WALL_JUMP_SPEED if _into_wall(wish) else T.JUMP_SPEED
 	else:
 		velocity.y -= T.GRAVITY * TICK

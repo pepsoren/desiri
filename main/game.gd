@@ -11,6 +11,7 @@ const HeroesLink := preload("res://main/heroes_link.gd")
 const Flow := preload("res://main/flow.gd")
 const Lobby := preload("res://main/lobby.gd")
 const Pings := preload("res://main/pings.gd")
+const Talk := preload("res://main/talk.gd")
 const Cart := preload("res://sim/cart.gd")
 const Parcel := preload("res://net/parcel.gd")
 const Names := preload("res://net/names.gd")
@@ -36,6 +37,7 @@ var flow := Flow.new() ## The loop round the rounds.
 var lobby := Lobby.new() ## Where a hosted match waits for its people.
 var shop := Shop.new() ## Scrap, items and cards.
 var pings := Pings.new() ## What one of a crew points out to the others.
+var talk := Talk.new() ## What the heroes say to each other.
 var state := {} ## RoundRules.public_state() of this machine's crew, plus "tick".
 var roster := {} ## id -> {name, crew, bot, kills, deaths}
 var my_name := "Player"
@@ -91,6 +93,9 @@ func _ready() -> void:
 	pings.name = "Pings"
 	pings.game = self
 	add_child(pings)
+	talk.name = "Talk"
+	talk.game = self
+	add_child(talk)
 	Meet.game = self
 	picks.decided.connect(func(id: int, _hero: int) -> void: _wear(id))
 	Session.spawn_point = _spawn
@@ -204,6 +209,7 @@ func reset() -> void:
 	picks.reset()
 	flow.reset()
 	pings.reset()
+	talk.reset()
 	rules = null
 	bots = null
 	names = {}
@@ -397,6 +403,7 @@ func tick(tick_number: int) -> void:
 	now = tick_number
 	if Session.server:
 		pings.step()
+		talk.step()
 	if not Session.server or not rules or practice: # the tutorial's shop has rules, and no match
 		return
 	_fill()

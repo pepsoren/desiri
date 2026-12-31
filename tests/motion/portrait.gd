@@ -1,7 +1,7 @@
 extends SceneTree
 ## A hero's own model, posed by the game and cut out, for a poster or an icon until somebody paints one. Needs a window:
 ##   tests/motion/window.sh 40 <log> --script res://tests/motion/portrait.gd -- <folder> <hero> <colour of the rim> <name:slot:phase:seconds:turn:height:away:look at:fov> ...
-## slot -1: stands. `turn`: degrees the camera is to the side of straight in front.
+## slot -1: stands. A tenth part: how high the sun is, for a face under a wide hat (40). `turn`: degrees the camera is to the side of straight in front.
 const Film := preload("res://tests/motion/film.gd")
 const DT := 1.0 / 60.0
 
@@ -57,7 +57,7 @@ func _run() -> void:
 		body.figure.set_glow(1.6)
 		var t := deg_to_rad(a[4].to_float())
 		var far := a[6].to_float()
-		sun.rotation_degrees = Vector3(-40, 180.0 + a[4].to_float() + 62.0, 0)
+		sun.rotation_degrees = Vector3(-a[9].to_float() if a.size() > 9 else -40.0, 180.0 + a[4].to_float() + 62.0, 0)
 		var cam := Camera3D.new()
 		view.add_child(cam)
 		cam.fov = a[8].to_float()

@@ -6,6 +6,7 @@ const T := preload("res://sim/tuning.gd")
 const Gun := preload("res://player/gun.gd")
 const Ability := preload("res://abilities/ability.gd")
 const Items := preload("res://abilities/items.gd")
+const FIRE := preload("res://net/command.gd").FIRE
 
 var index := 0 # place in list.gd; this is what is sent
 var key := "" # --hero=key
@@ -64,6 +65,42 @@ func gun_spread(_p: Node) -> float:
 ## same rules as Ability.touch() apply.
 func gun_step(_p: Node, _c: RefCounted) -> bool:
 	return true
+
+
+## Inside step(): whether the trigger is pulled in this command.
+func wants_shot(_p: Node, c: RefCounted) -> bool:
+	return c.held(FIRE)
+
+
+## Inside step(): shots take nothing out of the magazine just now, and it is not loaded either.
+func endless(_p: Node) -> bool:
+	return false
+
+
+## Inside step(): a shot has just gone off in this command.
+func after_shot(_p: Node, _c: RefCounted) -> void:
+	pass
+
+
+## The gun as the shot of this command leaves it: its damage and range. The same on both sides.
+func gun_now(_p: Node) -> Gun.Spec:
+	return gun
+
+
+## What a shot of it is drawn and heard as, going by what everyone can see of them (`bits`, see Kit.shown), "" for the
+## plain one. For one whose ability does not fill the hands; else see Ability.shoots.
+func shoots(_bits: int) -> String:
+	return ""
+
+
+## [rounds left, rounds in full] for the screen, empty for a weapon that needs none.
+func rounds(p: Node) -> Array:
+	return [p.ammo, gun.mag] if gun and gun.mag > 0 else []
+
+
+## Server: `victim` of the other crew has just died by this player's hand.
+func on_kill(_server: RefCounted, _p: Node, _victim: Node) -> void:
+	pass
 
 
 ## Ticks from a shot of its gun to the next.

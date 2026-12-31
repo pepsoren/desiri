@@ -38,6 +38,7 @@ const BUILDS := {
 	"anka": ["stew", "armour", "whetstone", "thermos", "stew", "armour", "whetstone", "thermos", "stew", "armour", "whetstone", "thermos"],
 	"mender": ["ladle", "stew", "armour", "watch", "ladle", "stew", "armour", "watch", "ladle", "stew", "armour", "watch"],
 	"bali": ["whetstone", "stew", "hose", "armour", "whetstone", "stew", "hose", "armour", "whetstone", "stew", "hose", "armour"],
+	"lejen": ["whetstone", "stew", "hose", "armour", "whetstone", "watch", "stew", "hose", "armour", "whetstone", "watch", "stew", "hose", "armour"],
 }
 # who the others have to have for an item to be worth a bot's scrap
 const WHEN := {

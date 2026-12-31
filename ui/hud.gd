@@ -2,6 +2,7 @@ extends Control
 ## Everything on screen while playing. Short words only, and the middle stays clear.
 
 const Look := preload("res://ui/look.gd")
+const Lejen := preload("res://abilities/lejen_state.gd")
 const Faces := preload("res://ui/faces.gd")
 const Board := preload("res://ui/board.gd")
 const Heroes := preload("res://main/heroes_link.gd")
@@ -651,12 +652,26 @@ func _kit(me: Player) -> float:
 			Look.num(self, at + Vector2(0, 10), str(rest[i].count), 28, Look.BONE, 0)
 		right = box.position.x - (22 if i == 1 else 18)
 	var ammo := Heroes.ammo(me)
-	if ammo:
+	if ammo and me.hero.endless(me) and not Lejen.all_hands(me.kit): # The walk: it does not run dry
+		right -= 8.0 + _endless(Vector2(right - 8.0, size.y - 48))
+	elif ammo:
 		var x := right - 8.0
 		x -= Look.text(self, Vector2(x, size.y - 48), "/ %d" % ammo[1], 30, Color("c3ccc5"), 1) + 8
 		x -= Look.num(self, Vector2(x, size.y - 48), str(ammo[0]), 76, Look.pale(Look.RED) if ammo[0] <= ammo[1] / 5 else Look.BONE, 1)
 		right = x
 	return size.x - right
+
+
+## In place of the rounds: a loop without an end, as high as their number is wide. `at`: its lower right corner. Returns how wide it is.
+func _endless(at: Vector2) -> float:
+	const WIDE := 92.0
+	var middle := at + Vector2(-WIDE / 2.0 - 4.0, -27.0)
+	var line := PackedVector2Array()
+	for i in 49:
+		var a := i * TAU / 48.0
+		line.append(middle + Vector2(cos(a), sin(a) * cos(a) * 1.15) / (1.0 + sin(a) ** 2) * WIDE / 2.0)
+	draw_polyline(line, Look.BONE, 11.0, true)
+	return WIDE + 14.0
 
 
 ## Ready: lit bone. Waiting: dark, filling, with seconds. In use: blue, draining. Blocked: cracked.

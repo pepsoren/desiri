@@ -141,6 +141,16 @@ const ALL := {
 		{key = "loose_point", title = "Loose Point", icon = "bali-vault", text = "A missed dive holds you %s less", step = 0.05, unit = " s"},
 		{key = "deep_spear", title = "Deep Spear", icon = "bali-hands", text = "Your spear stays in them %s longer", step = 0.25, unit = " s"},
 	],
+	"lejen": [
+		{key = "fast_hands", title = "Spare Hands", icon = "lejen-pistol", text = "Reload %s faster", step = 4.0, unit = "%"},
+		{key = "long_barrel", title = "Long Barrel", icon = "lejen-pistol", text = "Full damage %s further", step = 1.5, unit = " m"},
+		{key = "quick_empty", title = "Quick Temper", icon = "lejen-empty", text = "Empty the gun is back %s sooner", step = 0.35, unit = " s", wait = 1},
+		{key = "tight_fan", title = "Tight Fan", icon = "lejen-empty", text = "Empty the gun scatters %s less", step = 5.0, unit = "%"},
+		{key = "long_walk", title = "Long Walk", icon = "lejen-walk", text = "The walk lasts %s longer", step = 0.2, unit = " s", active = 2},
+		{key = "quick_walk", title = "Restless", icon = "lejen-walk", text = "The walk is back %s sooner", step = 0.5, unit = " s", wait = 2},
+		{key = "good_boots", title = "Good Boots", icon = "lejen-walk", text = "Walk %s faster in The walk", step = 4.0, unit = "%"},
+		{key = "word_spreads", title = "Word Spreads", icon = "lejen-hands", text = "A kill charges All hands by %s", step = 1.0, unit = " s"},
+	],
 }
 
 ## The set everyone starts with, in the order above.
@@ -158,6 +168,7 @@ const READY_MADE := {
 	"anka": [3, 2, 0, 3, 2, 0, 2, 0],
 	"mender": [2, 0, 3, 3, 0, 2, 0, 2],
 	"bali": [3, 0, 3, 2, 2, 0, 0, 2],
+	"lejen": [3, 0, 3, 0, 2, 2, 2, 0],
 }
 
 

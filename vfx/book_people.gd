@@ -50,7 +50,7 @@ func kill(at: Vector3, m: Dictionary) -> void:
 	on.jolt(at, 0.3, 14.0)
 
 
-## They come apart (their own shape does too, see husk.gd). `hero`: their hero's colour
+## They come apart (their own figure falls by itself, see motion/actor.gd). `hero`: their hero's colour
 func death(at: Vector3, m: Dictionary) -> void:
 	var side: Color = m.get("side", Ink.BONE)
 	var hero: Color = m.get("hero", Ink.BONE)

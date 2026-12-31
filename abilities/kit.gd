@@ -341,7 +341,7 @@ func break_off(dead: bool) -> void:
 # ---- status effects
 
 func affect(kind: int, ticks: int, percent := 100) -> void:
-	if worn[kind] > WORN_IN and status[kind] == 0:
+	if worn[kind] > WORN_IN and status[kind] == 0 or steady():
 		return
 	status[kind] = maxi(status[kind], mods.held_for(ticks))
 	if kind == SLOW:
@@ -384,6 +384,29 @@ func pace() -> float:
 	var out := 1.0
 	for slot: int in hero.used:
 		out *= hero.abilities[slot].pace(self)
+	return out
+
+
+## Nothing slows, holds, staggers or shoves them, see Ability.steadies().
+func steady() -> bool:
+	for slot: int in hero.used:
+		if hero.abilities[slot].steadies(self):
+			return true
+	return false
+
+
+func kept_down() -> bool:
+	for slot: int in hero.used:
+		if hero.abilities[slot].keeps_down(self):
+			return true
+	return false
+
+
+## The share of damage to them that gets through what they are doing.
+func tough() -> float:
+	var out := 1.0
+	for slot: int in hero.used:
+		out *= hero.abilities[slot].toughens(self)
 	return out
 
 
@@ -497,6 +520,14 @@ func quiet(bits: int) -> bool:
 		if hero.abilities[slot].quiet(bits):
 			return true
 	return false
+
+
+## `bits` as in shown(): metres at which the other crew hears their steps, 0 for the usual.
+func heavy(bits: int) -> float:
+	var out := 0.0
+	for slot: int in hero.used:
+		out = maxf(out, hero.abilities[slot].heavy(bits))
+	return out
 
 
 func hurt() -> void:

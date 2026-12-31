@@ -203,7 +203,7 @@ func cards(p: Player, points: Dictionary) -> void:
 func _numbers() -> void:
 	await _open_way()
 	var h: RefCounted = Heroes.all()[BALI]
-	check(BALI == Heroes.all().size() - 1 and h.health == 200 and near(h.speed, Tuning.RUN_SPEED * 1.05, 0.001), "last in the list, 200 health, 5% faster than usual")
+	check(h.key == "bali" and h.health == 200 and near(h.speed, Tuning.RUN_SPEED * 1.05, 0.001), "200 health, 5% faster than usual")
 	check(h.body_height == 1.82 and h.eye == 1.64 and State.LONG == 2.15, "1.82 m tall, eye at 1.64, a spear of 2.15 m")
 	check(Thrust.DAMAGE == 55 and State.THRUST_WINDUP == 7 and State.THRUST_EVERY == 36 and State.THRUST_REACH == 3.6 and Thrust.WIDE == 0.3, "Thrust: 55 after 0.12 s, every 0.6 s, 3.6 m, 0.3 m wide")
 	check(Leap.DAMAGE == 90 and State.SINK == 11 and Leap.SPEED == 15.0 and State.FLIES == 32 and Leap.WAIT == 8.0 and Leap.POINT == 2.6 and Leap.WIDE == 0.6, "Leap thrust: 90, 0.18 s, 15 m/s for 8 m, 8 s wait, 2.6 m before him, 0.6 m wide")

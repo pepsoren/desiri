@@ -12,6 +12,7 @@ const Kit := preload("res://abilities/kit.gd")
 const Pad := preload("res://player/pad.gd")
 const PadMenu := preload("res://ui/pad_menu.gd")
 const Gun := preload("res://player/gun.gd")
+const UnderMouse := preload("res://tests/main/under_mouse.gd")
 
 const WAYS := {Vector2i.UP: JOY_BUTTON_DPAD_UP, Vector2i.DOWN: JOY_BUTTON_DPAD_DOWN, Vector2i.LEFT: JOY_BUTTON_DPAD_LEFT,
 		Vector2i.RIGHT: JOY_BUTTON_DPAD_RIGHT}
@@ -153,6 +154,9 @@ func whole(what: String) -> void:
 	var there: int = menu.targets(menu.page()).size() if menu.page() else 0
 	var lost := unreached()
 	check(there > 0 and lost.is_empty(), "%s: all %d within reach %s" % [what, there, lost if lost else ""])
+	if there:
+		var covered: Array = await UnderMouse.hidden(get_tree(), menu.targets(menu.page()), menu)
+		check(covered.is_empty(), "%s: and nothing lies over them for a mouse %s" % [what, covered if covered else ""])
 
 
 ## Walks there with the D-pad; on the route page, whose arrows vote, with the left stick.
@@ -181,6 +185,7 @@ func _ready() -> void:
 		print("  FAIL  out of time")
 		get_tree().quit(1))
 	Engine.max_fps = 120
+	UnderMouse.wide(get_tree())
 	main = MAIN.instantiate()
 	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	main.options = {"map": "city", "name": "Tester"}
@@ -193,6 +198,7 @@ func _ready() -> void:
 	ui.settings.reset("controls")
 	ui.port = 8861
 	await wait(0.5)
+	check(get_viewport().get_visible_rect().size == Vector2(1920, 1080), "a screen of 16:9 (%s)" % get_viewport().get_visible_rect().size)
 	await _prompts()
 	await _menu()
 	await _settings()
@@ -257,12 +263,12 @@ func _prompts() -> void:
 func _menu() -> void:
 	var menu: Node = ui._menu
 	check(PadMenu.picked in [menu.play_button, menu.solo_button], "the menu starts on Play (%s)" % named(PadMenu.picked))
-	whole("menu")
+	await whole("menu")
 	await take(menu.games_button)
 	await wait(0.8) # the page slides in
 	var games: Node = ui._games
 	check(games.up and PadMenu.picked == games.host_button, "Games opens on Host (%s)" % named(PadMenu.picked))
-	whole("games")
+	await whole("games")
 	await take(games.code)
 	check(games.code.has_focus(), "A on the code takes the keys")
 	await press(JOY_BUTTON_B)
@@ -272,7 +278,10 @@ func _menu() -> void:
 	check(not games.up and menu.is_home() and PadMenu.picked == menu.games_button, "and B again is back, on Games (%s)" % named(PadMenu.picked))
 	await take(menu.solo_button)
 	check(menu.solo_box.visible and PadMenu.picked == menu.tutorial_button, "Solo opens on Tutorial")
-	whole("solo")
+	await whole("solo")
+	await UnderMouse.point(get_tree(), menu.solo_button) # the mouse over the other words has shut it
+	await wait(0.6)
+	ui.pad_menu._pick(menu.tutorial_button)
 	await press(JOY_BUTTON_B)
 	check(menu.solo_open and PadMenu.picked == menu.solo_button, "B goes back onto Solo (%s)" % named(PadMenu.picked))
 	await press(JOY_BUTTON_B)
@@ -292,7 +301,7 @@ func _settings() -> void:
 	await wait(0.8)
 	check(page.up and page.pad_view and page.section == "controls" and PadMenu.picked == page.tabs.controls,
 			"Settings opens on the pad's controls")
-	whole("controls, pad")
+	await whole("controls, pad")
 	await go(page.fields.pad_look_x)
 	await press(JOY_BUTTON_DPAD_RIGHT)
 	check(settings.pad_look_x > 1.0, "right on a slider raises it (%.2f)" % settings.pad_look_x)
@@ -328,7 +337,7 @@ func _settings() -> void:
 	await press(JOY_BUTTON_A)
 	await frames(8)
 	check(not page.pad_view and Binds.on_pad and page.keys.has("slot_1:0"), "and shows the keys")
-	whole("controls, keys")
+	await whole("controls, keys")
 	await take(page.keys["jump:0"])
 	await press(JOY_BUTTON_B)
 	await frames(4)
@@ -343,7 +352,7 @@ func _settings() -> void:
 		await press(JOY_BUTTON_RIGHT_SHOULDER)
 		await frames(4)
 		seen.append(page.section)
-		whole(page.section)
+		await whole(page.section)
 	check(seen.size() == page.tabs.size() and seen.all(func(s: String) -> bool: return seen.count(s) == 1), "the bumpers go round the sections %s" % [seen])
 	page.show_section("interface")
 	await frames(6)
@@ -363,7 +372,7 @@ func _heroes() -> void:
 	await take(ui._menu.heroes_button)
 	await wait(0.8)
 	check(page.up and PadMenu.picked == page.tiles[page.hero], "Heroes opens on a hero")
-	whole("heroes")
+	await whole("heroes")
 	await take(page.tiles.ines)
 	await frames(8)
 	check(page.hero == "ines", "A picks another")
@@ -386,7 +395,7 @@ func _lobby() -> void:
 	await wait(1.0)
 	var page: Node = ui._lobby
 	check(page.up and PadMenu.picked == page.play_button, "Host: the lobby starts on Play (%s)" % named(PadMenu.picked))
-	whole("lobby")
+	await whole("lobby")
 	await press(JOY_BUTTON_B)
 	check(page.up and PadMenu.picked == page.leave_button, "B goes to Leave, no further")
 	await press(JOY_BUTTON_A)
@@ -404,7 +413,7 @@ func _vote() -> void:
 	var pick: Node = ui._vote
 	var me = Session.local
 	check(me != null and pick.visible and is_instance_valid(PadMenu.picked), "Bots: the heroes, one picked")
-	whole("heroes of a match")
+	await whole("heroes of a match")
 	await take(pick.doors[3])
 	await wait(0.2)
 	check(main.game.picks.hero_of(me.id) == 3 and PadMenu.picked == pick.lock, "A looks at a hero and moves on to Lock")
@@ -412,7 +421,7 @@ func _vote() -> void:
 	await wait(0.4)
 	check(main.game.picks.locked(me.id) and ui._routes.visible and is_instance_valid(PadMenu.picked), "locked, and the way home")
 	main.game.rules.time_left = 60.0
-	whole("routes")
+	await whole("routes")
 	await press(JOY_BUTTON_DPAD_RIGHT)
 	await wait(0.3)
 	check(main.game.state.my_votes.get(me.id) == 2 and not ui._screen_up(), "D-pad right votes for the third way")
@@ -426,7 +435,7 @@ func _vote() -> void:
 	await press(JOY_BUTTON_LEFT_STICK)
 	await wait(0.3)
 	check(pick.visible and pick.loadout, "L3 brings the loadout back")
-	whole("loadout")
+	await whole("loadout")
 	await take(pick.route_tab)
 	await wait(0.3)
 	check(ui._routes.visible, "its route tab leads to the map")
@@ -448,7 +457,7 @@ func _shop_and_pause() -> void:
 	await press(JOY_BUTTON_DPAD_DOWN)
 	await wait(0.3)
 	check(shop.visible and PadMenu.picked == shop.next_button or shop.visible and is_instance_valid(PadMenu.picked), "D-pad down opens the shop (%s)" % named(PadMenu.picked))
-	whole("shop")
+	await whole("shop")
 	purse.scrap = 1000.0
 	await wait(0.6)
 	var held := func() -> int: return Array(purse.items).filter(func(i: int) -> bool: return i != 0).size()
@@ -461,7 +470,7 @@ func _shop_and_pause() -> void:
 	await press(JOY_BUTTON_RIGHT_SHOULDER)
 	await wait(0.3)
 	check(shop.tab == "cards", "a bumper turns to the cards")
-	whole("cards")
+	await whole("cards")
 	await go(shop.cards[0])
 	await press(JOY_BUTTON_X)
 	await wait(0.3)
@@ -478,7 +487,14 @@ func _shop_and_pause() -> void:
 
 	await press(JOY_BUTTON_START)
 	check(ui.paused and ui._pause.visible and is_instance_valid(PadMenu.picked) and PadMenu.picked.get("word") == "resume", "Menu pauses, on Resume")
-	whole("pause")
+	await whole("pause")
+	ui.options.open("video")
+	await wait(0.8)
+	await whole("settings in a match")
+	await UnderMouse.click(get_tree(), ui.options.back)
+	check(not ui.options.up and ui.paused, "a click on their arrow goes back to the pause menu")
+	await wait(0.8)
+	await press(JOY_BUTTON_DPAD_DOWN) # the click was the mouse: the pad is taken up again
 	var words := {}
 	for b: Node in ui._pause.get_children():
 		words[b.get("word")] = b
@@ -748,11 +764,11 @@ func _finish() -> void:
 	await wait(2.0)
 	var page: Node = ui._finish
 	check(page.visible and PadMenu.picked in [page.again, page.leave], "the last page, a button picked (%s)" % named(PadMenu.picked))
-	whole("after the game")
+	await whole("after the game")
 	var stats: bool = page.stats
 	await press(JOY_BUTTON_RIGHT_SHOULDER)
 	check(page.stats != stats, "a bumper turns it")
-	whole("after the game, turned")
+	await whole("after the game, turned")
 	await press(JOY_BUTTON_B)
 	check(page.visible and PadMenu.picked == page.leave, "B goes to Leave")
 	await press(JOY_BUTTON_A)
@@ -768,7 +784,7 @@ func _yard() -> void:
 	await press(JOY_BUTTON_LEFT_STICK)
 	await wait(0.3)
 	check(ui.yard_panel.open and PadMenu.picked == ui.yard_panel.hero_list, "L3 opens the panel")
-	whole("practice panel")
+	await whole("practice panel")
 	await press(JOY_BUTTON_B)
 	await wait(0.2)
 	check(not ui.yard_panel.open, "B closes it")
@@ -788,7 +804,7 @@ func _yard() -> void:
 		await wait(0.15)
 	await wait(0.6)
 	check(ui.tutorial_page.ended() and PadMenu.picked == ui.tutorial_page.play_button, "the tutorial's last screen starts on Play (%s)" % named(PadMenu.picked))
-	whole("tutorial's end")
+	await whole("tutorial's end")
 	await take(ui.tutorial_page.practice_button)
 	await wait(1.5)
 	check(main.game.practice != null and not ui.tutorial_page.visible, "and Practice goes there")

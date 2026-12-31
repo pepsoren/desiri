@@ -68,7 +68,7 @@ He named the first two himself, and this is the way to do it: take the plain thi
 | **Theria** | THEH-ree-ah | the area |
 | **Derij** | DEH-rij | the ridge |
 | **Amon** | (after its founder) | the man who made a breakthrough in mechanics |
-| **Unowen** | | unknown (a colony nobody knows yet; also the far-gone mutants) |
+| **Unowen** | ah-no-WEN, plural ah-no-WENS (the designer) | unknown (a colony nobody knows yet; also the far-gone mutants) |
 
 # Map names (the designer, 2026-12-30)
 Same way, but only words that are easy to say in English: two plain syllables, right the first time.

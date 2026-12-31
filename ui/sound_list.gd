@@ -132,9 +132,16 @@ const ALL := {
 	"bali_grip": [2, "act", 0.0], "bali_spear_out": [2, "act", 0.0], "bali_cord": [1, "act", 0.0], "bali_home": [3, "act", 0.0],
 	"bali_fist": [6, "act", 0.0], "bali_kick": [4, "act", 0.0], "bali_fist_hit": [8, "act", 0.0], "bali_kick_hit": [4, "act", 0.0], "bali_fist_wall": [4, "hit", 0.0],
 	"bali_flying_kick": [2, "act", 2.0], "bali_flying_kick_hit": [3, "big", 0.0], "bali_coat": [3, "step", 0.0],
+	# Lejen
+	"lejen_shot": [8, "gun", 0.0], "lejen_burst": [8, "gun", 0.0], "lejen_all": [6, "gun", 0.0],
+	"lejen_cock": [3, "warn", 0.0], "lejen_dry": [3, "act", 0.0],
+	"lejen_open": [3, "step", 0.0], "lejen_round": [6, "step", 0.0], "lejen_shut": [2, "step", 0.0], "lejen_filled": [2, "act", 0.0], "lejen_load": [1, "step", 5.0],
+	"lejen_walk": [2, "warn", 0.0], "lejen_walk_end": [2, "act", 0.0],
+	"lejen_tread_stone": [8, "act", 0.0], "lejen_tread_wood": [6, "act", 0.0], "lejen_tread_water": [6, "act", 0.0],
+	"lejen_hands": [1, "ult", 0.0], "lejen_hands_end": [2, "act", 0.0], "lejen_coat": [3, "step", 0.0],
 	# everyone
 	"fall_sunday": [1, "fall", 0.0], "fall_ines": [1, "fall", 0.0], "fall_koshen": [1, "fall", 0.0],
-	"fall_merjensy": [1, "fall", 0.0], "fall_morra": [1, "fall", 0.0], "fall_reva": [1, "fall", 0.0], "fall_moda": [1, "fall", 0.0], "fall_azza": [1, "fall", 0.0], "fall_sella": [1, "fall", -1.5], "fall_korda": [1, "fall", 0.0], "fall_anka": [1, "fall", 0.0], "fall_mender": [1, "fall", 0.0], "fall_bali": [1, "fall", 0.0], "fall_gun": [1, "fall", 0.0],
+	"fall_merjensy": [1, "fall", 0.0], "fall_morra": [1, "fall", 0.0], "fall_reva": [1, "fall", 0.0], "fall_moda": [1, "fall", 0.0], "fall_azza": [1, "fall", 0.0], "fall_sella": [1, "fall", -1.5], "fall_korda": [1, "fall", 0.0], "fall_anka": [1, "fall", 0.0], "fall_mender": [1, "fall", 0.0], "fall_bali": [1, "fall", 0.0], "fall_lejen": [1, "fall", 0.0], "fall_gun": [1, "fall", 0.0],
 	"near_miss": [5, "act", 0.0], "ult_ready": [1, "act", 0.0],
 	"step_heavy_stone": [6, "step", 0.0], "step_heavy_wood": [6, "step", 0.0], "step_heavy_water": [6, "step", 0.0],
 	"step_boots_stone": [6, "step", 0.0], "step_boots_wood": [6, "step", 0.0], "step_boots_water": [6, "step", 0.0],
@@ -149,6 +156,7 @@ const ALL := {
 	"land_plate": [3, "step", 0.0],
 	"step_rags_stone": [6, "step", 0.0], "step_linen_stone": [6, "step", 0.0], "step_rags_wood": [6, "step", 0.0], "step_linen_wood": [6, "step", 0.0], "step_rags_water": [6, "step", 0.0], "step_linen_water": [6, "step", 0.0],
 	"land_rags": [3, "step", 0.0], "land_linen": [3, "step", 0.0],
+	"step_spurs_stone": [6, "step", 0.0], "step_spurs_wood": [6, "step", 0.0], "step_spurs_water": [6, "step", 0.0], "land_spurs": [3, "step", 0.0],
 	"land_heavy": [3, "step", 0.0], "land_boots": [3, "step", 0.0], "land_wire": [3, "step", 0.0], "land_paws": [3, "step", 0.0], "land_thin": [3, "step", 0.0],
 }
 ## What others hear is another recording than what is at your own ear: name -> {ending: variants}.
@@ -163,9 +171,10 @@ const VERSIONS := {
 	"anka_sweep": {"_near": 5},
 	"mender_spit": {"_near": 6, "_far": 4}, "mender_quill": {"_near": 5},
 	"bali_thrust": {"_near": 6, "_far": 4}, "bali_fist": {"_near": 5},
+	"lejen_shot": {"_near": 6, "_far": 4}, "lejen_burst": {"_near": 6, "_far": 4}, "lejen_all": {"_near": 4, "_far": 3},
 	"moda_fire_end": {"_near": 3, "_far": 2},
 }
-const GUNS := {"shot": true, "ines_shot": true, "ines_bore": true, "bolt_fire": true, "moda_fire_end": true, "mender_spit": true, "bali_thrust": true}
+const GUNS := {"shot": true, "ines_shot": true, "ines_bore": true, "bolt_fire": true, "moda_fire_end": true, "mender_spit": true, "bali_thrust": true, "lejen_shot": true, "lejen_burst": true, "lejen_all": true}
 ## Loops: name -> dB. ui/sound.gd looper() makes them, run() starts them.
 const LOOPS := {
 	"ambient": 8.0, "cart_loop": 0.0, "truck_loop": 0.0, "capture_loop": 0.0, "low_health": 5.0,
@@ -191,7 +200,7 @@ const DRAWN := {"ring_hit": "hit", "bell_hit": "hit", "rubble_hit": "hit", "hole
 		"jump": "step", "cart_creak": "act", "cart_go": "act", "cart_stop": "act", "truck_creak": "act", "truck_go": "act", "truck_stop": "act", "capture_step": "big"}
 
 ## How each hero walks; everyone else wears boots.
-const FEET := {"sunday": "heavy", "koshen": "paws", "merjensy": "thin", "ines": "wire", "moda": "heavy", "reva": "boots", "azza": "robe", "sella": "child", "korda": "boots", "anka": "plate", "mender": "rags", "bali": "linen"}
+const FEET := {"sunday": "heavy", "koshen": "paws", "merjensy": "thin", "ines": "wire", "moda": "heavy", "reva": "boots", "azza": "robe", "sella": "child", "korda": "boots", "anka": "plate", "mender": "rags", "bali": "linen", "lejen": "spurs"}
 ## When this is heard, that wind-up of the same player is over.
 const ENDS := {"lamp_break": "overload_whine", "overload_burst": "overload_whine", "kite_snap": "sail_crack", "bell_break": "bell_fall",
 		"korda_rewound": "korda_rewind", "korda_flip_wind": "korda_rewind", "korda_reel_open": "korda_flip_far",

@@ -37,7 +37,7 @@ func _run() -> void:
 				var o := mi.get_active_material(s); if o: o.next_pass = null
 	sun.light_color = Color("eef5e0"); sun.light_energy = 0.74
 	if "item" in what:
-		var gun := key == "ines_gun"; cam.projection = Camera3D.PROJECTION_ORTHOGONAL; view.size = Vector2i(1344, 560 if gun else 700); cam.size = 0.94 if gun else 1.9
+		var gun := key.begins_with("ines_gun"); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; view.size = Vector2i(1344, 560 if gun else 700); cam.size = 0.94 if gun else 1.9
 		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74
 		for v: Array in ([["1", -90.0, 0.0, 0.54], ["2", 90.0, 0.0, -0.54]] if gun else [["1", 180.0, 0.0, 0.0], ["2", 0.0, 0.0, 0.0]]):
 			hold.rotation_degrees = Vector3(0, v[1], 0); cam.position = Vector3(v[3], 0, 6); cam.rotation = Vector3.ZERO
@@ -101,6 +101,21 @@ func _run() -> void:
 		for t: Array in [["f1", 180.0], ["f2", 145.0], ["f3", 218.0], ["f4", 100.0]]:
 			hold.rotation_degrees.y = t[1]; var at: Vector3 = hold.basis * Vector3(0, 0.40, -0.20); cam.position = at + Vector3(0, 0.05, 1.75); cam.look_at(at)
 			await _save("%s-%s" % [key, t[0]])
+	if "pistol" in what: # a hand gun: both sides, and from the front
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL; view.size = Vector2i(1200, 620); cam.size = 0.29; sun.light_color = Color("eef5e0"); sun.light_energy = 0.74
+		for v: Array in [["p1", -90.0, 0.0], ["p2", 90.0, 0.0], ["p3", 215.0, 12.0]]:
+			hold.rotation_degrees = Vector3(v[2], v[1], 0); hold.position = -(hold.basis * Vector3(0, 0.03, -0.155)); cam.position = Vector3(0, 0, 6); cam.rotation = Vector3.ZERO; await _save("%s-%s" % [key, v[0]])
+		quit(); return
+	if "grip" in what: # a hand on a gun: his left side, his right side, from in front on the left, from his eye
+		view.size = Vector2i(800, 700); cam.fov = 12; sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; sun.rotation_degrees = Vector3(-40, -20, 0)
+		for v: Array in [["g1", Vector3(-1.4, .05, 0)], ["g2", Vector3(1.4, .05, 0)], ["g3", Vector3(-.75, .1, -1.15)], ["g4", Vector3(-.25, .65, 1.2)]]:
+			cam.position = Vector3(0, 0.02, -.03) + v[1]; cam.look_at(Vector3(0, 0.02, -.03)); await _save("%s-%s" % [key, v[0]])
+		quit(); return
+	if "lookup" in what: # under a wide hat: from a little below, the light low
+		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74; sun.rotation_degrees = Vector3(-12, -34, 0); view.size = Vector2i(800, 800); cam.fov = 13
+		for v: Array in [["u1", 180.0], ["u2", 148.0], ["u3", 214.0]]:
+			hold.rotation_degrees.y = v[1]; cam.position = Vector3(0, tall * 0.80, 2.6); cam.look_at(Vector3(0, tall * 0.895, 0)); await _save("%s-%s" % [key, v[0]])
+		sun.rotation_degrees = Vector3(-46, -40, 0)
 	if "face" in what:
 		sun.light_color = Color("eef5e0"); sun.light_energy = 0.74
 		view.size = Vector2i(800, 800); cam.fov = 14

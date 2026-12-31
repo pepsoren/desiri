@@ -638,10 +638,7 @@ static func _to_be_seen(p: Player) -> bool:
 ## Their chest as it leans and turns: x to their right, -z ahead.
 func _torso(p: Player) -> Transform3D:
 	var turn := Basis(Vector3.UP, p.view.global_rotation.y)
-	var figure: Node3D = _figures.get(p.slot) if is_instance_valid(_figures.get(p.slot)) else null
-	if not figure or not p.look_node() or not p.look_node().is_ancestor_of(figure):
-		figure = People.figure(p) # looking for it takes long
-		_figures[p.slot] = figure
+	var figure := People.figure(p)
 	if figure and figure.is_node_ready() and figure.get("mover") and figure.skeleton.find_bone("chest") >= 0:
 		var chest: Node3D = figure.mark("chest")
 		var rest: Basis = figure.skeleton.get_bone_global_rest(figure.skeleton.find_bone("chest")).basis
@@ -649,8 +646,6 @@ func _torso(p: Player) -> Transform3D:
 		var axes: Basis = figure.skeleton.global_basis.orthonormalized()
 		return Transform3D((axes * bent * axes.inverse()) * turn, chest.global_position)
 	return Transform3D(turn, _feet(p) + Vector3(0, p.hero.body_height * 0.70, 0))
-
-var _figures := {} # slot -> their figure
 
 
 ## A place near the edge of one's own view: x and y from -1 to 1, `deep` metres ahead.

@@ -29,7 +29,7 @@ func _ready() -> void:
 	_small.scale = Vector3.ONE * 0.0004
 	var stage: Kit = Vfx.stage
 	var quad := QuadMesh.new()
-	for shader: String in ["dome", "skin", "husk", "field", "cart_ring"]:
+	for shader: String in ["dome", "skin", "field", "cart_ring"]:
 		_show(quad, stage.material(shader))
 	_show(quad, Desiri.own(Color.WHITE))
 	# a lamp's light is a shape of its own, and the card wants each shader again for each kind of shape
@@ -63,7 +63,7 @@ func _ready() -> void:
 	# people are bent by bones, which is another build of the same shaders
 	var body: Node3D = load(Figure.BODY.values()[0]).instantiate()
 	_small.add_child(body)
-	var over := [stage.material("skin"), Reveals.paint(), stage.material("husk")]
+	var over := [stage.material("skin"), Reveals.paint(), stage.material("lejen_edge"), stage.material("lejen_shade")]
 	var echo := ShaderMaterial.new() # Korda's echo wears a body
 	echo.shader = load("res://vfx/shaders/korda_echo.gdshader")
 	over.append(echo)

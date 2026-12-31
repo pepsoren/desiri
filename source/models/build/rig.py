@@ -2,12 +2,14 @@
 blender -b -P build/rig.py -- ines|morra|koshen|merjensy   (props without bones: ines_gun, morra_kite, morra_charge)"""
 import sys, os, math, bpy, numpy as np
 from mathutils import Vector, Matrix, Euler
-here = os.path.dirname(os.path.abspath(__file__)); K = sys.argv[-1]; src = os.path.join(here, '..', 'out', K); V = Vector; OUT = K; TORN = K == 'korda_torn'; K = 'korda' if TORN else K; ALONE = K == 'mender'; CREATURE = K == 'mender_buddy'; K = 'mender' if K.startswith('mender') else K; src = os.path.join(here, '..', 'out', K) if K == 'mender' else src; sys.path.insert(0, here)
+here = os.path.dirname(os.path.abspath(__file__)); K = sys.argv[-1]; src = os.path.join(here, '..', 'out', K); V = Vector; OUT = K; SKINS = dict(merjensy_white='merjensy', ines_winter='ines', ines_gun_winter='ines_gun', sella_rain='sella', lejen_game='lejen'); K = SKINS.get(K, K); GAME = OUT == 'lejen_game'; src = os.path.join(here, '..', 'out', K) if GAME else src; TORN = K == 'korda_torn'; K = 'korda' if TORN else K; ALONE = K == 'mender'; CREATURE = K == 'mender_buddy'; K = 'mender' if K.startswith('mender') else K; src = os.path.join(here, '..', 'out', K) if K == 'mender' else src; sys.path.insert(0, here)
+# lejen_game: thinner, no pistol on him, the weapon's bone in his third hand
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def fr(d, s): d = V(d).normalized(); s = V(s); s = (s - d * s.dot(d)).normalized(); return d, s, s.cross(d)
 # ---------- each hero's joints, measured in their own build file ----------
 C = dict(
+ lejen=dict(hips=1.06, spine=1.16, chest=1.36, neck=1.635, head=1.71, hy=.01, SH=(.196, -.022, 1.577), EL=(.350, -.048, 1.337), WR=(.482, .034, 1.111), D=(.235, .070, -.968), S=(-.45, .88, .05), k=.64, HIP=(.088, .0, 1.035), KN=(.112, .012, .585), AN=(.134, -.022, .112), TOE=(.17, .13, .02), split=((1.08, 1.22), (1.28, 1.46)), leg=((.86, 1.03), (.50, .66), (.08, .17)), drop=18, fdrop=8),
  ines=dict(hips=1.00, spine=1.10, chest=1.30, neck=1.585, head=1.64, hy=.0, SH=(.166, -.02, 1.488), EL=(.324, -.0005, 1.277), WR=(.4984, .027, 1.0785), D=(.61, .072, -.86), S=(-.30, .95, 0), k=.64, HIP=(.085, .004, .95), KN=(.106, .003, .50), AN=(.124, -.028, .12), TOE=(.150, .11, .02), split=((1.02, 1.18), (1.24, 1.42)), flap=(.50, 1.02), leg=((.80, 1.0), (.42, .58), (.08, .16)), drop=20, fdrop=10),
  morra=dict(hips=.86, spine=.95, chest=1.08, neck=1.30, head=1.365, hy=.0, SH=(.17, -.03, 1.225), EL=(.430, -.01, 1.022), WR=(.636, 0, .828), D=(.098, .055, -.142), S=(-.38, .92, 0), k=.66, HIP=(.090, .01, .84), KN=(.130, .024, .50), AN=(.154, -.014, .12), TOE=(.19, .13, .02), split=((.90, 1.0), (1.03, 1.16)), leg=((.70, .86), (.43, .56), (.08, .16)), drop=26, fdrop=6),
  koshen=dict(hips=.78, spine=.88, chest=1.10, neck=1.36, head=1.40, hy=.18, SH=(.350, .040, 1.335), EL=(.560, -.050, 1.090), WR=(.706, .180, .820), D=(.035, .100, -.150), S=(-.60, .78, .05), k=.9, HIP=(.165, .0, .66), KN=(.190, .03, .40), AN=(.190, -.03, .13), TOE=(.23, .17, .03), split=((.80, .96), (1.0, 1.24)), leg=((.55, .74), (.32, .48), (.11, .19)), drop=12, fdrop=6),
@@ -64,6 +66,7 @@ if C:
     if K == 'bali': exec(compile(open(os.path.join(here, 'bali_rig.py')).read(), 'bali_rig', 'exec'))
     B.update(EXTRA); B['weapon'] = (hd(.10, 0, -.045), hd(.10, 0, -.045) + V((0, .1, 0)), 'handR')
     if K == 'bali': B['weapon'] = bali_seat()
+    if K == 'lejen': exec(compile(open(os.path.join(here, 'lejen_rig.py')).read(), 'lejen_rig', 'exec'))
     arm = bpy.data.armatures.new('Rig'); rig = bpy.data.objects.new('Rig', arm); bpy.context.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
     for n, (a, t, p) in B.items(): e = arm.edit_bones.new(n); e.head, e.tail = a, t; e.parent = arm.edit_bones[p] if p else None
     bpy.ops.object.mode_set(mode='OBJECT'); names = list(B)
@@ -152,6 +155,7 @@ def tailcloth(P): W = zero(P); z = P[:, 2]; a, b = 1 - ss(.90, .985, z), 1 - ss(
 def who(part, n):
     base = n.split('.')[0]; s = 'L' if base.endswith('L') else 'R'
     if K == 'bali': return bali_who(part, base, s)
+    if K == 'lejen': return lejen_who(part, base, s)
     if K == 'mender':
         if part.startswith('buddy/'): return buddy.follow(part[6:], base, I, len(names))
         if part == 'wraps' and base.startswith('Cap'): return mix(**{'upperarm' + s: .4, 'shoulder' + s: .2, 'chest': .4})
@@ -199,11 +203,17 @@ def who(part, n):
     if part == 'arms': return armw(s) if base.startswith('Hand') else rigid(('forearm' if any(q in base for q in ('Elbow', 'Fore', 'Cuff', 'StreakF')) else 'upperarm') + s)
     return rigid(('foot' if any(q in base for q in ('Ankle', 'Foot')) else 'shin' if any(q in base for q in ('Knee', 'Shin', 'StreakS')) else 'thigh') + s)
 # ---------- join ----------
+def thin(o, part):
+    n = len(o.data.polygons); r = {'face': .75, 'arm3': .85, 'handR': .9, 'handL': .9, 'holster': .5, 'poncho': .55, 'hat': .60, 'jacket': .55, 'legs': .60, 'cowl': .55}.get(part, .7)
+    if n < 300: return
+    o.data = o.data.copy(); bpy.context.view_layer.objects.active = o; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = r; bpy.ops.object.modifier_apply(modifier='d')
 Vs, Ns, Fs, Cs, Ws, Gs, mats = [], [], [], [], [], [], ['paint']; b0 = 0; glow = {}
 for part in ([] if CREATURE else sorted(f[:-4] for f in os.listdir(src) if f.endswith('.glb'))) + (['buddy/' + f[:-4] for f in sorted(os.listdir(src + '/../buddy')) if f.endswith('.glb')] if K == 'mender' and not ALONE else []):
+    if GAME and part == 'iron': continue       # in the game the pistol is a thing of its own
     old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(src, ('../' if '/' in part else '') + part + '.glb'))
     for o in [o for o in bpy.data.objects if o not in old]:
         if o.type != 'MESH' or not len(o.data.polygons): continue
+        if GAME: thin(o, part)
         me = o.data; M = o.matrix_world; flip = M.determinant() < 0; me.calc_loop_triangles(); P = np.array([M @ v.co for v in me.vertices]); N3 = M.to_3x3().inverted().transposed(); lv = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', lv)
         nl = np.array([(N3 @ q.vector).normalized() for q in me.corner_normals]); nv = np.zeros_like(P); np.add.at(nv, lv, nl); nv /= np.maximum(np.linalg.norm(nv, axis=1, keepdims=True), 1e-9)
         T = np.array([t.vertices for t in me.loop_triangles]); T = T[:, ::-1] if flip else T; mt = me.materials[0]; bs = next(x for x in mt.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); inp = bs.inputs['Base Color']; col = np.array(inp.default_value); g = mt.name.split('.')[0]
@@ -235,7 +245,7 @@ for g in mats:
 me.polygons.foreach_set('material_index', Ga.astype(np.int32)); me.polygons.foreach_set('use_smooth', np.ones(len(Fa), bool)); ca = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', Ca.ravel()); me.normals_split_custom_set_from_vertices(Na.tolist())
 opts = dict(export_format='GLB', export_yup=True, export_vertex_color='ACTIVE')
 print('RIG', K, 'tris', len(Fa), 'verts', len(Va), 'bones', len(B), 'colours', len(np.unique(Ca.round(3), axis=0)), 'surfaces', mats)
-if not C and not CREATURE: bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', K + '_done.glb'), export_animations=False, **opts); sys.exit()
+if not C and not CREATURE: bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', OUT + '_done.glb'), export_animations=False, **opts); sys.exit()
 bad = np.abs(Wa.sum(1) - 1) > .01; print('weights off:', int(bad.sum()))
 for i, n in enumerate(names):
     vg = ob.vertex_groups.new(name=n)
@@ -326,6 +336,8 @@ def stand(b):
 if CREATURE:
     clips = {}; exec("def clip0(): \n    for pb in PB: pb.rotation_mode = 'QUATERNION'; pb.keyframe_insert('rotation_quaternion', frame=0)"); rig.animation_data_create(); rig.animation_data.action = bpy.data.actions.new('stand'); clip0()
     bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', OUT + '_rigged.glb'), export_animation_mode='ACTIONS', export_all_influences=False, **opts); sys.exit()
+if K == 'lejen':
+    exec(compile(open(os.path.join(here, 'lejen_poses.py')).read(), 'lejen_poses', 'exec')); bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', OUT + '_rigged.glb'), export_animation_mode='ACTIONS', export_all_influences=False, **opts); sys.exit()
 if K == 'bali':
     exec(compile(open(os.path.join(here, 'bali_poses.py')).read(), 'bali_poses', 'exec')); bpy.ops.export_scene.gltf(filepath=os.path.join(src, '..', OUT + '_rigged.glb'), export_animation_mode='ACTIONS', export_all_influences=False, **opts); sys.exit()
 if K == 'mender' and not ALONE:

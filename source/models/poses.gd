@@ -24,9 +24,9 @@ static func dress(me: Node3D, rim := false) -> void:
 static func load_glb(path: String) -> Node3D:
 	var doc := GLTFDocument.new(); var st := GLTFState.new()
 	doc.append_from_file(ProjectSettings.globalize_path(path), st); var n: Node3D = doc.generate_scene(st); n.set_meta("file", path)
-	if "ines_rigged" in path:
+	if "ines_rigged" in path or "ines_winter_rigged" in path:
 		var at := BoneAttachment3D.new(); var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]; sk.add_child(at); at.bone_name = "weapon"
-		var gun := load_glb("res://out/ines_gun_done.glb"); at.add_child(gun)
+		var gun := load_glb("res://out/ines_gun_%sdone.glb" % ("winter_" if "winter" in path else "")); at.add_child(gun)
 		# the bone's axes in the file: x right, y up, z back, once its own rest turn is undone
 		gun.transform = Transform3D(sk.get_bone_global_rest(sk.find_bone("weapon")).basis.inverse(), Vector3.ZERO)
 	if "azza_rigged" in path:
@@ -47,6 +47,7 @@ func _initialize() -> void: _run()
 func _run() -> void:
 	var a := OS.get_cmdline_user_args()
 	var view := SubViewport.new(); view.size = Vector2i(int(OS.get_environment("PX")) if OS.get_environment("PX") else 620, int(OS.get_environment("PY")) if OS.get_environment("PY") else 800); view.render_target_update_mode = SubViewport.UPDATE_ALWAYS; view.msaa_3d = Viewport.MSAA_4X; view.own_world_3d = true; root.add_child(view)
+	if a[0].begins_with("lejen"): view.size = Vector2i(900, 1200) # PRE_L
 	Kit.setup()
 	var env := Kit.environment(); env.background_mode = Environment.BG_COLOR; env.background_color = Color("183132")
 	var we := WorldEnvironment.new(); we.environment = env; view.add_child(we)

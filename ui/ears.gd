@@ -23,6 +23,7 @@ const World := preload("res://ui/ears_world.gd")
 const Anka := preload("res://ui/ears_anka.gd")
 const Mender := preload("res://ui/ears_mender.gd")
 const Bali := preload("res://ui/ears_bali.gd")
+const Lejen := preload("res://ui/ears_lejen.gd")
 const Recall := preload("res://abilities/ines_recall.gd")
 const Gun := preload("res://player/gun.gd")
 const Shape := preload("res://abilities/shape.gd")
@@ -100,6 +101,9 @@ func _ready() -> void:
 	var bali := Bali.new()
 	bali.sound = sound
 	add_child(bali)
+	var lejen := Lejen.new()
+	lejen.sound = sound
+	add_child(lejen)
 	_heart = sound.looper(self, "low_health")
 	_burning = sound.looper(self, "hurt_burn")
 	for i in LAMPS:

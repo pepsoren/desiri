@@ -72,6 +72,7 @@ func _ready() -> void:
 	backed.connect(close)
 	theme = _theme()
 	_page.size = Vector2(1920, 1080)
+	_page.mouse_filter = MOUSE_FILTER_IGNORE # it reaches over the back arrow
 	add_child(_page)
 	var y := TOP
 	for page: Array in PAGES:

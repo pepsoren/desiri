@@ -59,6 +59,7 @@ A new moment: write a function with its name in the right `vfx/book_*.gd` and ad
 - **Anka:** `anka_swing`, `anka_hit`, `anka_wall`, `anka_break`, `anka_lift`, `anka_hook`, `anka_full`, `anka_blast`, `anka_puff`, `anka_drop`, `anka_lower`, `anka_run`, `anka_grab`, `anka_drag`, `anka_slam`, `anka_stop`, `anka_aside`, `anka_falls`, `anka_beat`, `anka_restart`, `anka_turns`, `anka_rise`
 - **The healer:** `mender_spit`, `mender_splat`, `mender_spit_hit`, `mender_quill`, `mender_quill_wall`, `mender_quill_in`, `mender_quill_out`, `mender_pulse`, `mender_leap`, `mender_trail`, `mender_bound`, `mender_down`, `mender_paw`, `mender_pounce`, `mender_burst`, `mender_pierced`, `mender_drip`, `mender_shed`
 - **Bali:** `bali_thrust`, `bali_thrust_hit`, `bali_thrust_wall`, `bali_sink`, `bali_leap`, `bali_wake`, `bali_leap_hit`, `bali_slide`, `bali_plant`, `bali_spring`, `bali_rise`, `bali_gather`, `bali_dive`, `bali_land`, `bali_stuck`, `bali_free`, `bali_throw`, `bali_spear_in`, `bali_spear_wall`, `bali_grip`, `bali_out`, `bali_torn`, `bali_home`, `bali_fist`, `bali_fist_hit`, `bali_kick_hit`. `vfx/show_bali.gd` plays them from `abilities/bali_state.gd` and draws what lasts: wakes, the marks, the cord, the sign.
+- **Lejen:** `lejen_shot`, `lejen_burst`, `lejen_all`, `lejen_walk`, `lejen_tread`, `lejen_dust`, `lejen_shade`, `lejen_walk_end`, `lejen_glance`, `lejen_draw`, `lejen_glint`, `lejen_click`, `lejen_hands_end`, `lejen_full`. `vfx/show_lejen.gd` plays them from `abilities/lejen_state.gd` and draws what lasts. Only in the walk: the dark round him (`shaders/lejen_shade.gdshader`, his own shape once more, always behind him), what it leaves behind, and the two pale lines from his eyes; they run out sideways under the brim so that somebody he comes towards sees them too. In All hands: one stroke over his hat for each click left.
 
 ## The parts
 
@@ -67,8 +68,8 @@ A new moment: write a function with its name in the right `vfx/book_*.gd` and ad
 | `vfx/kit.gd` | the pieces: `bit` (a small shape), `strip` (a line), `chunk` (a lump), `sheet` (a swept surface), `mark` (on the ground) and `mark_on` (on a wall), `scrap` (a plate, bolt, bar, shaving or quill that flies and bounces), `flash` (a light), and `still`/`cord`/`stuck` (a piece of scrap held in place), which must be said again every frame |
 | `vfx/stage.gd` | the moments by name, and groups many share: `pop`, `puffs`, `slivers`, `rubble`, `hoop`, `blast`, `jolt` |
 | `vfx/book_*.gd` | what each moment is made of |
-| `vfx/show_*.gd`, `lamp.gd`, `bolt.gd` | what lasts: Sunday's Ring, Merjensy's beam and lamps, Morra's circle and bolt, Anka's field, the scrap on her hammer and the arcs round her, all of what Bali does |
-| `vfx/people.gd`, `husk.gd` | watches everyone: hurt, healed, killed, running, landing, wading, slowed, staggered |
+| `vfx/show_*.gd`, `lamp.gd`, `bolt.gd` | what lasts: Sunday's Ring, Merjensy's beam and lamps, Morra's circle and bolt, Anka's field, the scrap on her hammer and the arcs round her, all of what Bali does, Lejen's walk |
+| `vfx/people.gd` | watches everyone: hurt, healed, killed, running, landing, wading, slowed, staggered |
 | `vfx/air.gd` | what always moves: dust, ash, mist, far smoke, the cart's sparks and wheels |
 | `vfx/warm.gd` | draws one of everything behind the menu, so no shader is built in a fight |
 | `vfx/make_textures.py` | makes `vfx/tex/`: sixteen shapes and the noise |
@@ -101,6 +102,9 @@ Nothing may be built during a match. `warm.gd` draws everything once behind the 
 drawn with later (the card wants a shader again for each), and `kit.gd` keeps every shader it has read. Before that the
 first lamp and the first overload stopped the game for 35 to 55 ms, with the effects off as well.
 
+What lies over somebody (a blow, the outline through walls, Lejen's dark) asks `People.figure(p)` for the figure, which is a child
+of the player and not of their look. Look at `people_shots` after changing how figures are made: for five days nothing was drawn there.
+
 ## Near the eye
 
 What passes close by may not fill the picture: lines run out to a point before the eye, sheets and the Ring open up
@@ -113,6 +117,8 @@ tools/window_m.sh 115 <log> --audio-driver Dummy res://tests/vfx/shots.tscn -- <
 tests/motion/window.sh 80 <log> --audio-driver Dummy res://tests/vfx/anka_shots.tscn -- hammer|breaks|magnet|far|charge|slam|restart|own_restart|steps
 tests/motion/window.sh 90 <log> --audio-driver Dummy res://tests/vfx/mender_shots.tscn -- [only=own] [hill] [reduced] spit|quill|healed|leap|fetch|burst|marked|cost
 tests/motion/window.sh 80 <log> --audio-driver Dummy res://tests/vfx/bali_shots.tscn -- [only=own,far] [hill] [reduced] [film] thrust|walls|leaps|vault|throw|marks|fists|back|cut|costs|some
+tests/motion/window.sh 58 <log> --audio-driver Dummy res://tests/vfx/lejen_shots.tscn -- [only=own,far] [hill] [reduced] pistol|empty|walk|hands|full|both|clip
+tests/motion/window.sh 58 <log> --audio-driver Dummy res://tests/vfx/people_shots.tscn -- only=sunday,korda some    # a blow, the outline through walls and the death, on each of these
 tests/vfx/film.sh bali_own    # clips of what a `film` run kept, half speed: screens/vfx/film_*.mp4
 tests/vfx/strips.sh          # side by side: screens/vfx/strip_*.png
 tools/window_m.sh 90 <log> --audio-driver Dummy res://tests/vfx/perf.tscn -- --seconds=45 [--off=effects] [--pictures]

@@ -32,10 +32,12 @@ func _process(_dt: float) -> void:
 			if _shown.has(p.slot):
 				_leave(p.slot)
 			continue
-		var body: Node3D = People.figure(p) if not _shown.has(p.slot) or not is_instance_valid(_shown[p.slot][0]) else _shown[p.slot][0]
+		var body := People.figure(p)
 		if not body:
 			continue
-		if not _shown.has(p.slot) or _shown[p.slot][0] != body:
+		if _shown.has(p.slot) and not is_same(_shown[p.slot][0], body): # Korda has turned her other side
+			_leave(p.slot)
+		if not _shown.has(p.slot):
 			_shown[p.slot] = [body, body.find_children("*", "MeshInstance3D", true, false)]
 		for m: MeshInstance3D in _shown[p.slot][1]:
 			if not is_instance_valid(m):

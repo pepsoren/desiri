@@ -48,6 +48,8 @@ var lift := [0.0, 0.0] ## 1: that elbow is held out to the side
 var quick := [0.0, 0.0] ## 1: as fast as it goes, 0: coming to rest
 var loose := 0.0 ## 0: exact, hardly past the goal, 1: thrown, swings past it
 var middle := [Vector3.ZERO, Vector3.ZERO] ## where a hand is at home: its shoulder leans out from there
+var hangs := POLE ## where the right elbow points, for those whose arm comes from elsewhere
+var exact := [false, false] ## that hand never gives way at the wrist: a weapon it is tied to would slip out of it
 var stands := SHOULDER ## the right shoulder, for those with others
 var pump := 0.0 ## metres each hand goes forward and back with the steps
 var soften := 0.0 ## seconds a kick, a step or a landing takes to arrive in the arms
@@ -67,6 +69,7 @@ var softness := 0.035 ## how early the shoulder comes along with a far reach
 var tips := [0.55, 0.55] ## how much the last joint of a finger bends with the middle one
 var _drag := [0.0, 0.0] # degrees all fingers trail
 var _rolled := [0.0, 0.0]
+var folded := [0.0, 0.0] ## how far each wrist is bent now, radians
 var _dt := 0.0
 var _fresh := true
 var _soft_moved := Transform3D()
@@ -193,6 +196,7 @@ func _arm(i: int, fall: Transform3D, back: Transform3D, dt: float) -> void:
 		turned.x = facing[i]
 		turned.v = Vector3.ZERO
 		_root[i].x = _side(i, stands)
+		_pole[i].x = _side(i, hangs)
 		_spot[i] = Vector3.INF
 		_led[i] = goal[i]
 		_pushed[i] = Vector3.ZERO
@@ -219,7 +223,7 @@ func _arm(i: int, fall: Transform3D, back: Transform3D, dt: float) -> void:
 	var root: Vector3 = _side(i, stands) + ((goal[i] as Vector3) - (middle[i] as Vector3)) * SHARE
 	var from: Vector3 = _root[i].step(root, dt) + moved.origin * 0.45 + own * 0.25
 	var wing: float = lift[i]
-	var pole: Vector3 = _pole[i].step(_side(i, POLE.lerp(WING, wing)), dt)
+	var pole: Vector3 = _pole[i].step(_side(i, hangs.lerp(WING, wing)), dt)
 	var v: Vector3 = (spot - (_spot[i] as Vector3)) / dt if _spot[i] != Vector3.INF else Vector3.ZERO
 	_spot[i] = spot
 	var hand: int = _hands[i]
@@ -251,9 +255,10 @@ func _arm(i: int, fall: Transform3D, back: Transform3D, dt: float) -> void:
 	if swing.w < 0.0:
 		swing = -swing
 	var bent := 2.0 * atan2(Vector3(swing.x, swing.y, swing.z).length(), swing.w)
-	if bent > BEND[0]:
+	folded[i] = bent
+	if bent > BEND[0] and not exact[i]:
 		swing = Quaternion.IDENTITY.slerp(swing, _soft(bent, BEND) / bent)
-	var roll_ := _soft(_rolled[i], WRING)
+	var roll_: float = _rolled[i] if exact[i] else _soft(_rolled[i], WRING)
 	rig.bent[fore] = (Quaternion(axis, roll_ * FORE_TURNS) * arm).normalized()
 	rig.bent[hand] = (swing * Quaternion(axis, roll_) * arm).normalized()
 	rig.below(hand)

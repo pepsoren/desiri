@@ -45,7 +45,7 @@ func _ready() -> void:
 	check(tut() != null and MapData.key == MapData.YARD and me() != null and me().hero.key == "azza" and tut().step_name() == "walk",
 			"--tutorial stands in the yard at once, as Azza, at the first step")
 	main.ui.port = 38413
-	check(main.ui._menu.tutorial_button.hot, "never done here: TUTORIAL is the word to press")
+	check(main.ui._menu.tutorial_hot, "never done here: TUTORIAL is the word to press")
 	var args := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
 	for part: String in PARTS:
 		if args and part not in args:
@@ -311,7 +311,7 @@ func _through() -> void:
 	file.path = saved
 	file.load_file()
 	check(file.tutorial_done, "the settings file remembers it")
-	check(not main.ui._menu.tutorial_button.hot, "and the menu no longer pushes it")
+	check(not main.ui._menu.tutorial_hot, "and the menu no longer pushes it")
 	main.ui.settings.keep = false
 	print("        the whole of it: %.0f s of play, by a script that knows the way" % ((tick - began) / 60.0))
 	main.ui.tutorial_page.practice_button.pressed.emit()

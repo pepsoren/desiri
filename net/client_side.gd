@@ -183,7 +183,7 @@ static func _same(a: Array, b: Array) -> bool:
 
 func _show_shot(p: Node, c: Command, muzzle: Vector3) -> void:
 	var direction := Gun.spread(c.look_direction(), p.slot, c.tick, p.hero.gun_spread(p))
-	var shot := trace(p, c, muzzle, direction, p.hero.gun.max_range)
+	var shot := trace(p, c, muzzle, direction, p.hero.gun_now(p).max_range)
 	p.shot.emit(muzzle, shot.to)
 	p.hero.on_own_shot(_session, p, c, muzzle, direction, shot.to, shot.victim, shot.met, shot.thing if shot.met not in ["ring", "magnet"] else null)
 

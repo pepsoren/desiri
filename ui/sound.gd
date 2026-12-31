@@ -18,7 +18,7 @@ const FADE := 450.0 # dB a second, for what is cut short
 ## Seconds in which the same sound from the same person is the same sound: guessed here, then confirmed.
 const TWICE := 0.3
 const TWICE_FOR := {"hit": 0.05, "hit_big": 0.05, "hurt": 0.12, "near_miss": 0.15, "ring_hit": 0.07, "bell_hit": 0.07, "ripple": 0.1, "reva_blade_hit": 0.12, "moda_wall_hit": 0.12, "moda_fire_end": 0.1,
-		"ines_miss": 0.1, "sella_pod_ripe": 1.0, "sella_pod_swell": 0.0, "sella_pod_pop": 0.0, "sella_pod_pop_big": 0.0, "sella_pod_pop_run": 0.0, "sella_rain_pop": 0.05, "sella_rain_pod": 0.05, "sella_seed_hit": 0.1, "sella_sling_burst": 0.0, "korda_needle": 0.0, "korda_needle_hit": 0.05, "korda_needle_wall": 0.05, "korda_needle_by": 0.1, "korda_loop_hit": 0.1, "korda_echo_hit": 0.08, "korda_echo_sent": 0.15, "korda_guard_hit": 0.1, "anka_caught": 0.12, "anka_grab": 0.6, "anka_aside": 0.12, "mender_spit_hit": 0.05, "mender_spit_wall": 0.05, "mender_quill_in": 0.1, "mender_pierced": 0.05, "bali_fist": 0.2, "bali_kick": 0.2, "bali_fist_hit": 0.2, "bali_fist_wall": 0.2, "claim": 6.0, "beam_on": 1.4, "beam_off": 1.4, "shot": 0.0, "ines_shot": 0.0, "bolt_fire": 0.0}
+		"ines_miss": 0.1, "sella_pod_ripe": 1.0, "sella_pod_swell": 0.0, "sella_pod_pop": 0.0, "sella_pod_pop_big": 0.0, "sella_pod_pop_run": 0.0, "sella_rain_pop": 0.05, "sella_rain_pod": 0.05, "sella_seed_hit": 0.1, "sella_sling_burst": 0.0, "korda_needle": 0.0, "korda_needle_hit": 0.05, "korda_needle_wall": 0.05, "korda_needle_by": 0.1, "korda_loop_hit": 0.1, "korda_echo_hit": 0.08, "korda_echo_sent": 0.15, "korda_guard_hit": 0.1, "anka_caught": 0.12, "anka_grab": 0.6, "anka_aside": 0.12, "mender_spit_hit": 0.05, "mender_spit_wall": 0.05, "mender_quill_in": 0.1, "mender_pierced": 0.05, "lejen_shot": 0.0, "lejen_burst": 0.0, "lejen_all": 0.0, "lejen_round": 0.05, "bali_fist": 0.2, "bali_kick": 0.2, "bali_fist_hit": 0.2, "bali_fist_wall": 0.2, "claim": 6.0, "beam_on": 1.4, "beam_off": 1.4, "shot": 0.0, "ines_shot": 0.0, "bolt_fire": 0.0}
 ## What a sound out there gains or loses by whose it is: [first in line, next two, the rest, your crew], dB.
 const RANKS := {
 	"hush": [-2.0, -4.0, -9.0, -9.0], "step": [-5.0, -8.0, -14.0, -22.0], "hit": [0.0, -2.0, -9.0, -15.0],
@@ -41,8 +41,8 @@ const SHOUT := [-10.0, -3.0, -4.0] # and while somebody says their ultimate is c
 const LET_GO := 45.0 # dB a second back up
 const TOLD := ["azza_frost_step", "korda_tied", "korda_caught", "korda_marked", "korda_grey", "mender_opened", "claim", "seen_through", "staggered", "kill", "ult_ready", "held"] # what you must know about yourself
 const FEEDBACK := ["hit", "hit_big", "kill", "ult_ready", "staggered", "ping", "ping_enemy"] # never pushed back by anything, no room on it
-const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "moda_shotgun", "moda_wall_up", "overload_start", "reva_dash", "reva_bump", "reva_rush", "reva_unseen_windup", "azza_fire_hit", "azza_frost_creep", "azza_drain_hit", "sella_harvest", "sella_sling_throw", "korda_lash_hit", "korda_flip_far", "korda_flip_first", "anka_hit", "anka_hit_built", "anka_magnet_full", "anka_blast", "anka_blast_full", "anka_grab", "anka_slam", "anka_slam_bare", "mender_bound", "bali_leap_hit", "bali_throw", "bali_spear_in", "bali_kick_hit", "bali_flying_kick_hit", "bali_home"]
-const OWN_ULT := ["toll_windup", "toll", "ines_bore_charge", "ines_bore", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on", "azza_black_windup", "azza_black", "sella_seed_windup", "sella_seed_open", "korda_reel_wind", "korda_reel_open", "anka_restart", "anka_rise", "mender_send", "mender_off", "mender_pounce", "mender_burst", "bali_plant", "bali_rise", "bali_dive", "bali_dive_short", "bali_dive_hit", "bali_dive_ground"]
+const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "moda_shotgun", "moda_wall_up", "overload_start", "reva_dash", "reva_bump", "reva_rush", "reva_unseen_windup", "azza_fire_hit", "azza_frost_creep", "azza_drain_hit", "sella_harvest", "sella_sling_throw", "korda_lash_hit", "korda_flip_far", "korda_flip_first", "anka_hit", "anka_hit_built", "anka_magnet_full", "anka_blast", "anka_blast_full", "anka_grab", "anka_slam", "anka_slam_bare", "mender_bound", "bali_leap_hit", "bali_throw", "bali_spear_in", "bali_kick_hit", "bali_flying_kick_hit", "bali_home", "lejen_walk"]
+const OWN_ULT := ["toll_windup", "toll", "ines_bore_charge", "ines_bore", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on", "azza_black_windup", "azza_black", "sella_seed_windup", "sella_seed_open", "korda_reel_wind", "korda_reel_open", "anka_restart", "anka_rise", "mender_send", "mender_off", "mender_pounce", "mender_burst", "bali_plant", "bali_rise", "bali_dive", "bali_dive_short", "bali_dive_hit", "bali_dive_ground", "lejen_hands"]
 ## What you do and what is done to you, on top of the same sound from somebody else, dB.
 const YOURS := {"moda_spin_up": -3.0, "moda_spin_down": -3.0, "moda_shotgun": 2.0, "moda_wall_up": 3.0, "moda_rally_roar": 3.0, "moda_rally_on": 3.0, "shot": 1.5, "ines_shot": 2.5, "bolt_fire": 1.5, "ines_reload": -5.0, "reload": -4.0, "empty": -5.0, "hurt": -2.0, "down": 5.0, "ult_ready": 4.0, "staggered": 4.0, "seen_through": 6.5, "hit": 3.0,
 		"swing": 6.0, "swing_hit": 6.0, "claw_swing": 5.0, "claw_hit": 5.0, "bell_throw": 3.0, "bell_land": 4.0, "ring_windup": 1.0, "ring_up": 4.0, "rubble_throw": 3.0, "toll_windup": 3.0, "toll": 3.0, "ines_bore_charge": 3.0, "ines_bore": 4.0,
@@ -54,7 +54,8 @@ const YOURS := {"moda_spin_up": -3.0, "moda_spin_down": -3.0, "moda_shotgun": 2.
 		"korda_reel_wind": 3.0, "korda_reel_open": 3.0, "korda_grey": 3.0,
 		"anka_swing": -2.0, "anka_sweep": 1.0, "anka_hit": 5.0, "anka_hit_built": 4.0, "anka_wall": 3.0, "anka_magnet_full": 1.0, "anka_blast_full": 3.0, "anka_blast": 3.0, "anka_grab": 4.0, "anka_slam": 3.0, "anka_slam_bare": 3.0, "anka_restart": 3.0, "anka_rise": 3.0,
 		"mender_spit": 0.0, "mender_quill": 0.0, "mender_quill_in": 0.0, "mender_leap": 0.0, "mender_bound": 0.0, "mender_down": 0.0, "mender_send": 3.0, "mender_off": 3.0, "mender_opened": 4.0,
-		"bali_thrust": 0.0, "bali_thrust_hit": 2.0, "bali_thrust_wall": 1.0, "bali_leap_hit": 3.0, "bali_plant": 3.0, "bali_rise": 3.0, "bali_dive": 3.0, "bali_dive_short": 3.0, "bali_dive_hit": 4.0, "bali_dive_ground": 3.0, "bali_fist_hit": 4.0, "bali_kick_hit": 3.0, "bali_flying_kick_hit": 3.0, "bali_throw_wind": 1.0, "bali_throw": 2.0, "bali_home": 2.0, "bali_spear_out": 2.0}
+		"bali_thrust": 0.0, "bali_thrust_hit": 2.0, "bali_thrust_wall": 1.0, "bali_leap_hit": 3.0, "bali_plant": 3.0, "bali_rise": 3.0, "bali_dive": 3.0, "bali_dive_short": 3.0, "bali_dive_hit": 4.0, "bali_dive_ground": 3.0, "bali_fist_hit": 4.0, "bali_kick_hit": 3.0, "bali_flying_kick_hit": 3.0, "bali_throw_wind": 1.0, "bali_throw": 2.0, "bali_home": 2.0, "bali_spear_out": 2.0,
+		"lejen_shot": 2.0, "lejen_burst": 1.5, "lejen_all": 3.0, "lejen_cock": 1.0, "lejen_open": -1.0, "lejen_round": 0.0, "lejen_shut": 0.0, "lejen_filled": 1.0, "lejen_walk": 1.0, "lejen_hands": 3.0}
 const HIT_AFTER := 0.035 # seconds behind your shot, or its crack would hide it
 const KILL_AFTER := 0.1 # and behind the hit
 const READY_AFTER := 0.55 # your ultimate does not speak over a kill
@@ -66,8 +67,6 @@ const LOOKS := 0.14 # seconds between looks at the walls round what is sounding
 
 ## Whatever starts: name, the player's slot it came from or -1, where (INF for what only you hear), dB, metres.
 signal played(sound: String, who: int, at: Vector3, db: float, metres: float)
-## Somebody makes a sound, near enough to be heard or not.
-signal called(sound: String, who: int, at: Vector3)
 
 ## Tests only: play even without a screen.
 static var forced := false
@@ -246,7 +245,6 @@ func heard(sound: String, at: Vector3, db := 0.0, everywhere := false, who := -1
 	if not List.ALL.has(sound):
 		unknown[sound] = true
 		return
-	called.emit(sound, who, at)
 	var me: Node = Session.local
 	if List.ENDS.has(sound):
 		cut(List.ENDS[sound], who)
@@ -264,7 +262,8 @@ func heard(sound: String, at: Vector3, db := 0.0, everywhere := false, who := -1
 func gun(p: Node, from: Vector3) -> void:
 	if p.hero.key == "moda": # ui/ears.gd: one sound that goes on, and pellets that are one blast
 		return
-	var sound: String = "ines_bore" if p.shoots() == "bore" else "ines_shot" if p.hero.key == "ines" else "shot"
+	var form: String = p.shoots() # as a rule the name of its sound
+	var sound: String = form if has(form) else "ines_bore" if form == "bore" else "ines_shot" if p.hero.key == "ines" else "shot"
 	if p == Session.local:
 		play(sound)
 	else:

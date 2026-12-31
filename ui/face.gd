@@ -10,7 +10,7 @@ const FACE := {
 	"sunday": Vector2(0.50, 0.25), "ines": Vector2(0.455, 0.21), "koshen": Vector2(0.50, 0.30), "merjensy": Vector2(0.62, 0.28),
 	"morra": Vector2(0.53, 0.29), "moda": Vector2(0.50, 0.22), "reva": Vector2(0.49, 0.28), "azza": Vector2(0.635, 0.28),
 	"sella": Vector2(0.485, 0.40), "korda": Vector2(0.475, 0.24), "anka": Vector2(0.515, 0.22), "mender": Vector2(0.43, 0.23),
-	"bali": Vector2(0.575, 0.17),
+	"bali": Vector2(0.575, 0.17), "lejen": Vector2(0.656, 0.23),
 }
 
 static var _files := {} # a friend's picture, read once

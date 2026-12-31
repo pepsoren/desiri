@@ -5,19 +5,20 @@ extends Node3D
 const Vfx := preload("res://vfx/vfx.gd")
 const Ink := preload("res://vfx/ink.gd")
 const Stage := preload("res://vfx/stage.gd")
-const Husk := preload("res://vfx/husk.gd")
+const Figure := preload("res://desiri_look/figure.gd")
 const Act := preload("res://abilities/kit.gd")
 const Player := preload("res://player/player.gd")
 const Anka := preload("res://abilities/anka_state.gd")
+const Lejen := preload("res://abilities/lejen_state.gd")
+const ShowLejen := preload("res://vfx/show_lejen.gd")
 const Quill := preload("res://abilities/mender_quill.gd")
 const HEAVY := ["anka"] # their steps and landings are felt
 
-const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA, "korda": Ink.KORDA, "anka": Ink.ANKA, "mender": Ink.MENDER, "bali": Ink.BALI}
+const HERO := {"sunday": Ink.SUNDAY, "ines": Ink.INES, "merjensy": Ink.MERJENSY, "koshen": Ink.KOSHEN, "morra": Ink.MORRA, "moda": Ink.MODA, "reva": Ink.REVA, "azza": Ink.AZZA, "sella": Ink.SELLA, "korda": Ink.KORDA, "anka": Ink.ANKA, "mender": Ink.MENDER, "bali": Ink.BALI, "lejen": Ink.LEJEN}
 const BLOW := 0.13 # seconds the torn patches of a blow stay on them
 
 var view: Node3D # abilities/things_view.gd
 var _seen := {} # slot -> what was known of them last frame
-var _husks := {} # slot -> Husk
 
 
 static var _pools: Array = [] # the map's water, asked once for each
@@ -37,23 +38,24 @@ static func in_water(at: Vector3) -> bool:
 
 
 func _ready() -> void:
+	add_child(ShowLejen.new())
 	Session.player_removed.connect(func(p: Player) -> void:
-		if _husks.has(p.slot):
-			_husks[p.slot].queue_free()
-			_husks.erase(p.slot)
 		_seen.erase(p.slot))
 
 
-## The figure drawn for them, null while there is none.
+## The figure drawn for them, null while there is none. It stands beside their look (motion/actor.gd), and Korda has two:
+## the one to be seen counts, else the newest.
 static func figure(p: Player) -> Node3D:
-	var look := p.look_node()
-	return look.find_child("Figure", true, false) if look else null
+	var found: Node3D = null
+	for c in p.get_children():
+		if c is Figure and not c.own and not c.is_queued_for_deletion() and (c.visible or not found or not found.visible):
+			found = c
+	return found
 
 
 func _process(dt: float) -> void:
 	if Stage.off:
 		return
-	_ready_husks()
 	for p: Player in Session.players.values():
 		if not p.is_node_ready():
 			continue
@@ -94,11 +96,12 @@ func _one(p: Player, was: Dictionary, act: int, alive: bool, dt: float) -> void:
 		return
 	var lost: int = was.health - p.health
 	if lost > 0 and not p.has_meta("quiet_loss"): # the practice yard's friends, losing health by themselves
-		was.blow = BLOW
+		var glances: bool = p.hero.key == "lejen" and Lejen.bits_of(p) & Lejen.WALKS != 0 # half of it only
+		was.blow = 0.0 if glances else BLOW
 		was.big = clampf(lost / 70.0, 0.0, 1.0)
 		if not p.is_local:
 			var way := (chest - stage.eye()).normalized()
-			Vfx.play("hit", chest - way * p.hero.body_radius + Vector3(randf_range(-0.12, 0.12), randf_range(-0.25, 0.3), 0), {"side": side, "way": way, "big": clampf(lost / 90.0, 0.1, 1.0)})
+			Vfx.play("lejen_glance" if glances else "hit", chest - way * p.hero.body_radius + Vector3(randf_range(-0.12, 0.12), randf_range(-0.25, 0.3), 0), {"side": side, "way": way, "big": clampf(lost / 90.0, 0.1, 1.0)})
 	was.heal -= dt
 	if lost < 0 and was.alive and was.heal <= 0.0 and p.health < p.max_health() + 1:
 		was.heal = 0.42 if quilled(p) else 0.16 # a quill has a slow pulse of its own, abilities/mender_view.gd
@@ -143,34 +146,12 @@ func healer(p: Player) -> Color:
 	return color
 
 
-## Everybody's falling shape is made ahead, one in a frame, so that no death makes one.
-func _ready_husks() -> void:
-	for p: Player in Session.players.values():
-		if p.is_local or not p.is_node_ready() or not figure_known(p.hero.key):
-			continue
-		if not _husks.has(p.slot):
-			_husks[p.slot] = Husk.new()
-			add_child(_husks[p.slot])
-		if _husks[p.slot].fits(p.hero.key):
-			continue
-		_husks[p.slot].fit(p.hero.key)
-		return
-
-
-static func figure_known(key: String) -> bool:
-	return Husk.Figure.BODY.has(key)
-
-
 func _die(p: Player, chest: Vector3, side: Color) -> void:
 	if p.is_local:
 		return
 	var way: Vector3 = (chest - Vfx.stage.eye()).normalized()
 	Vfx.play("kill", chest, {"side": side, "way": way})
 	Vfx.play("death", chest, {"side": side, "hero": HERO.get(p.hero.key, Ink.BONE)})
-	var body := figure(p)
-	if not body or not _husks.has(p.slot):
-		return
-	_husks[p.slot].fall(p.hero.key, body, chest - way * 0.3, side, way)
 
 
 # ---- what lies over their skin
@@ -183,17 +164,18 @@ func _paint(p: Player, was: Dictionary, blow: float, guard: float, side: Color) 
 		return
 	if kind < 0 and was.kind < 0:
 		return
-	var look := p.look_node()
-	if was.get("look") != look or not is_instance_valid(was.get("body")): # looking for it takes long
-		was.look = look
-		was.body = figure(p)
-	var body: Node3D = was.body
+	var body := figure(p)
 	if not body:
 		return
 	if not _skins.has(p.slot):
 		_skins[p.slot] = Vfx.stage.material("skin")
 	var m: ShaderMaterial = _skins[p.slot]
-	if kind != was.kind or not was.get("on") or was.on != body:
+	var on: Variant = was.get("on")
+	if is_instance_valid(on) and on != body: # Korda has turned her other side
+		for mi: MeshInstance3D in on.find_children("*", "MeshInstance3D", true, false):
+			if mi.material_overlay == m:
+				mi.material_overlay = null
+	if kind != was.kind or not is_instance_valid(on) or on != body:
 		for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 			mi.material_overlay = m if kind >= 0 else null
 		was.on = body

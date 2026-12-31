@@ -14,8 +14,11 @@ const Ability := preload("res://abilities/ability.gd")
 const SAMPLE := 1.0 / 30.0 # seconds between looks at everyone
 ## Metres between two sounds of someone's feet. One a stride, not one a foot: each hero then has their own
 ## pace (motion/styles.gd: fast), and ten people running are no longer a rattle.
-const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6, "azza": 2.9, "sella": 2.6, "korda": 3.2, "anka": 3.4, "mender": 3.0, "bali": 3.1}
+const STRIDES := {"sunday": 3.4, "ines": 3.25, "koshen": 2.4, "merjensy": 3.9, "morra": 2.7, "moda": 3.3, "reva": 3.6, "azza": 2.9, "sella": 2.6, "korda": 3.2, "anka": 3.4, "mender": 3.0, "bali": 3.1, "lejen": 3.2}
 const STRIDE := 3.2
+## Steps that are meant to be heard coming (Kit.heavy): hero -> [the first word of their sounds, metres a stride].
+const HEAVY := {"lejen": ["lejen_tread", 2.87]}
+const HEAVY_OWN_DB := -9.0
 const HEARD_WITHIN := 22.0
 const OWN_DB := -22.0 # felt more than heard
 const THROWN := 11.0 # metres a second upwards: no legs do that
@@ -93,9 +96,11 @@ func _footsteps(dt: float) -> void:
 		var at: Vector3 = p.view.global_position
 		var f: Dictionary = _feet.get(p.id, {})
 		var moved: Vector3 = at - f.at if f else Vector3.ZERO
+		var bits: int = p.kit.shown() if p == me else p.track.shown
+		var heavy: float = p.kit.heavy(bits) # metres, 0 for the usual
 		# gone, new, respawned or out of earshot: start over, silently
-		if not p.alive or not p.view.visible or not f or moved.length() > 3.0 or p.kit.quiet(p.kit.shown() if p == me else p.track.shown) \
-				or p != me and at.distance_to(me.view.global_position) > (FRIENDS_WITHIN if p.crew == me.crew else HEARD_WITHIN):
+		if not p.alive or not p.view.visible or not f or moved.length() > 3.0 or p.kit.quiet(bits) \
+				or p != me and at.distance_to(me.view.global_position) > (FRIENDS_WITHIN if p.crew == me.crew else maxf(HEARD_WITHIN, heavy)):
 			_feet[p.id] = {"at": at, "walked": STRIDE * 0.5, "air": 0.0, "grounded": true}
 			continue
 		f.at = at
@@ -108,14 +113,18 @@ func _footsteps(dt: float) -> void:
 				_step(p, "land", at)
 				f.walked = 0.0
 			var along := Vector2(moved.x, moved.z).length()
-			var stride: float = STRIDES.get(p.hero.key, STRIDE)
+			var treads: bool = heavy > 0.0 and HEAVY.has(p.hero.key)
+			var stride: float = HEAVY[p.hero.key][1] if treads else STRIDES.get(p.hero.key, STRIDE)
 			if along / dt > 2.0:
 				f.walked += along
 				if f.walked >= stride and (_charges(p) or _leaps(p)):
 					f.walked = 0.0
 				elif f.walked >= stride:
 					f.walked = fmod(f.walked, stride) + randf_range(-0.06, 0.06) * stride
-					_step(p, "step_" + _surface(at), at)
+					if treads:
+						_tread(p, at)
+					else:
+						_step(p, "step_" + _surface(at), at)
 			else:
 				f.walked = stride * 0.6 # the first step comes soon after setting off
 			f.air = 0.0
@@ -165,7 +174,7 @@ func _surface(at: Vector3) -> String:
 func _step(p: Player, what: String, at: Vector3) -> void:
 	if what == "jump" and p.hero.key == "azza": # her cape goes up with her
 		_step(p, "cape", at)
-	elif what == "jump" and p.hero.key in ["sella", "korda", "anka", "mender", "bali"]: # so does a coat, or armour
+	elif what == "jump" and p.hero.key in ["sella", "korda", "anka", "mender", "bali", "lejen"]: # so does a coat, or armour
 		_step(p, "coat", at)
 	if what == "cape":
 		what = "azza_cape"
@@ -181,12 +190,24 @@ func _step(p: Player, what: String, at: Vector3) -> void:
 		sound.play_at(what, at + Vector3(0, 0.1, 0), db, p.slot, "step")
 
 
+## A stride of somebody who wants to be heard: no less for the third in line, and further than any other.
+func _tread(p: Player, at: Vector3) -> void:
+	var what: String = HEAVY[p.hero.key][0] + "_" + _surface(at)
+	if p == Session.local:
+		sound.play(what, HEAVY_OWN_DB + randf_range(-1.5, 0.5))
+	else:
+		sound.play_at(what, at + Vector3(0, 0.1, 0), randf_range(-1.5, 0.5), p.slot)
+
+
 # ---- your gun
 
 func _reload(dt: float) -> void:
 	var me: Player = Session.local
 	var now: bool = me != null and me.alive and me.is_reloading()
 	_reload_for += dt
+	if me and me.hero.key == "lejen": # piece by piece: ui/ears_lejen.gd
+		_reloading = false
+		return
 	if now and not _reloading:
 		if me.ammo == 0:
 			sound.play("empty")

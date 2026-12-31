@@ -6,11 +6,11 @@ const Vfx := preload("res://vfx/vfx.gd")
 const Ink := preload("res://vfx/ink.gd")
 const Gun := preload("res://player/gun.gd")
 
-const BOOKS := ["people", "sunday", "ines", "merjensy", "koshen", "morra", "moda", "reva", "azza", "sella", "korda", "anka", "mender", "bali"]
+const BOOKS := ["people", "sunday", "ines", "merjensy", "koshen", "morra", "moda", "reva", "azza", "sella", "korda", "anka", "mender", "bali", "lejen"]
 const LISTED := 60 # how many recent moments tests can read back
-const ENDLESS := ["beam_touch", "step", "cart_rolls", "cart_ember", "blade_whirl", "dash_ghost", "rush_air", "dash_air", "rush_wisp", "azza_trail", "azza_light_trail", "azza_frost_mist", "azza_ember", "azza_black_windup",
+const ENDLESS := ["lejen_shade", "beam_touch", "step", "cart_rolls", "cart_ember", "blade_whirl", "dash_ghost", "rush_air", "dash_air", "rush_wisp", "azza_trail", "azza_light_trail", "azza_frost_mist", "azza_ember", "azza_black_windup",
 		"sella_trail", "sella_breath", "sella_seed_windup", "sella_seed_drift", "sella_spore", "korda_rewind", "anka_run", "anka_drag", "mender_pulse", "mender_trail", "mender_paw", "mender_drip",
-		"bali_wake", "bali_rise", "bali_gather", "bali_stuck"] # these come many times a second and are not listed
+		"bali_wake", "bali_rise", "bali_gather", "bali_stuck", "lejen_dust", "lejen_glint"] # these come many times a second and are not listed
 
 signal played(moment: String, at: Vector3, more: Dictionary) ## For sounds.
 
@@ -103,6 +103,22 @@ func muzzle(p: Node, from: Vector3, to: Vector3) -> Vector3:
 	if p.is_local:
 		return p.camera.global_transform * Vector3(0.2, -0.17, -1.0)
 	return from + (to - from).normalized() * 0.9 - Vector3(0, 0.2, 0)
+
+
+## Where the `many` guns of `p` leave theirs, `at` being the usual place: his look says it (muzzles()), or else they are
+## to both sides of that one.
+func muzzles(p: Node, at: Vector3, many: int, own := false) -> Array[Vector3]:
+	var look: Node = p.look_node()
+	if look and look.has_method("muzzles") and look.is_node_ready():
+		var said: Array[Vector3] = look.muzzles()
+		if said.size() >= many:
+			return said
+	var turn: Basis = p.camera.global_basis if own else p.view.global_basis
+	var out: Array[Vector3] = []
+	for i in many:
+		var aside := i - (many - 1) / 2.0
+		out.append(at + turn.x * aside * (0.24 if own else 0.42) - turn.y * absf(aside) * (0.02 if own else 0.12))
+	return out
 
 
 ## The floor below `at`, or `at` itself lowered by `else_`.

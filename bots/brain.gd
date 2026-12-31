@@ -559,7 +559,7 @@ func _aim(p: Player, now: int, move: Vector3) -> bool:
 	var off := rad_to_deg(Vector2(wrapf(want_yaw - _yaw, -PI, PI), want_pitch - _pitch).length())
 	if off > maxf(3.0, width * 1.5):
 		return false
-	if not p.hero.gun or p.hero.gun.fire_ticks > 30: # one shot at a time, or a beam: no bursts
+	if not p.hero.gun or p.hero.gun.fire_ticks >= 30: # one shot at a time, or a beam: no bursts
 		return true
 	if now < _pause_until:
 		return false

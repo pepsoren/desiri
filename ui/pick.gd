@@ -305,14 +305,22 @@ func _draw_abilities() -> void:
 	var hero := Heroes.hero(looking)
 	if hero.is_empty():
 		return
-	abilities_button.size.x = hero.abilities.size() * 132 + 40
+	# side by side, further apart only where two names would touch
+	var at: PackedFloat32Array = [139.0]
+	var half := 0.0
+	for i in hero.abilities.size():
+		var was := half
+		half = Look.font("text").get_string_size(hero.abilities[i].title, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x / 2.0
+		if i > 0:
+			at.append(at[i - 1] + maxf(132.0, was + half + 22.0))
+	var end := at[-1] + maxf(66.0, half + 8.0)
+	abilities_button.size.x = end - abilities_button.position.x + 35.0
 	if PadMenu.lit(abilities_button):
 		_face.draw_rect(Rect2(abilities_button.position, abilities_button.size), Look.LIFT)
-	Worn.key(_face, Vector2(80 + hero.abilities.size() * 132, 906), Binds.label("abilities"), 28.0, Look.FILL, Look.BONE)
-	var x := 139.0
-	for a: Dictionary in hero.abilities:
-		Look.icon(_face, a.icon, Vector2(x, 946), 64)
-		Look.plain(_face, Vector2(x, 1008), a.title, 23, Look.BONE, 0)
+	Worn.key(_face, Vector2(end + 7.0, 906), Binds.label("abilities"), 28.0, Look.FILL, Look.BONE)
+	for i in hero.abilities.size():
+		var a: Dictionary = hero.abilities[i]
+		Look.icon(_face, a.icon, Vector2(at[i], 946), 64)
+		Look.plain(_face, Vector2(at[i], 1008), a.title, 23, Look.BONE, 0)
 		if a.slot != Kit.WEAPON:
-			Look.plain(_face, Vector2(x, 1041), Binds.key(hero.key, a.slot), 20, Look.DIM, 0, "black")
-		x += 132
+			Look.plain(_face, Vector2(at[i], 1041), Binds.key(hero.key, a.slot), 20, Look.DIM, 0, "black")

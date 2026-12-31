@@ -33,6 +33,11 @@ const MENDER_SLATE := Color("39405c") # his wraps, and the dust the two of them 
 const BALI := Color("7d9853") # dry moss: b7c56a as it looks once the light of the city, which makes all of it warmer and stronger, is on it
 const BALI_LINEN := Color("dfe3c9") # the pale edge of his strokes, and his cloth
 const BALI_OLIVE := Color("4c5a2b") # their shadow, and the cord
+const LEJEN := Color("e6d98c") # straw bleached by the sun: dry, never as warm as the cart
+const LEJEN_DUST := Color("b3a287") # the dust of his road
+const LEJEN_SHADE := Color("2a2734") # the dark that goes with him in the walk
+const LEJEN_EYE := Color("dff1f6") # what his eyes leave behind in the walk: as pale and cold as they are
+const LEJEN_SMOKE := Color("8c8880") # old powder
 const QUILL := Color("e4e2c4") # its quills, dirty white
 
 const DUST := Color("7d847b")

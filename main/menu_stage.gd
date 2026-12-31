@@ -44,7 +44,7 @@ const VIEWS := {
 const SOLO := 4 # who stands there when there is no crew
 const SEATS := [2, 3, 0, 4] # where the others of a crew go, you being at the second
 const SMALL := 1.4 # eyes lower than this stand in front
-const OVER := {"sella": 0.5, "anka": 0.62, "bali": 0.25} # metres over their eyes that the name goes, where it is more than the usual
+const OVER := {"sella": 0.5, "anka": 0.62, "bali": 0.25, "lejen": 0.42} # metres over their eyes that the name goes, where it is more than the usual
 const USUAL_OVER := 0.32
 
 var shot := {}
