@@ -8,7 +8,7 @@ const People := preload("res://vfx/people.gd")
 
 static var _paint: ShaderMaterial # the strokes, and after it the line round them all
 
-var _shown := {} # player slot -> [their drawing, its meshes]
+var _shown := {} # player slot -> [their drawing, its meshes, the paints of others that carry the outline for now]
 
 
 static func paint() -> ShaderMaterial:
@@ -38,24 +38,34 @@ func _process(_dt: float) -> void:
 		if _shown.has(p.slot) and not is_same(_shown[p.slot][0], body): # Korda has turned her other side
 			_leave(p.slot)
 		if not _shown.has(p.slot):
-			_shown[p.slot] = [body, body.find_children("*", "MeshInstance3D", true, false)]
+			_shown[p.slot] = [body, body.find_children("*", "MeshInstance3D", true, false), []]
 		for m: MeshInstance3D in _shown[p.slot][1]:
 			if not is_instance_valid(m):
 				continue
 			if not m.material_overlay:
 				m.material_overlay = paint()
-			elif m.material_overlay != paint(): # a blow lies over them just now
-				m.material_overlay.next_pass = paint()
+			elif m.material_overlay != paint(): # a blow lies over them just now, or the dark of Lejen's walk
+				_lend(m.material_overlay, _shown[p.slot][2])
 	for slot: int in _shown.keys():
 		if not Session.players.values().any(func(p: Node) -> bool: return p.slot == slot):
-			_shown.erase(slot)
+			_leave(slot)
+
+
+## Hangs the outline behind the last pass of `on`. Those paints are kept and used again (one per person for every blow
+## of the match), so each is remembered in `lent` and gets it taken off again in _leave().
+func _lend(on: Material, lent: Array) -> void:
+	while on.next_pass and on.next_pass != paint():
+		on = on.next_pass
+	on.next_pass = paint()
+	if on not in lent:
+		lent.append(on)
 
 
 func _leave(slot: int) -> void:
 	for m: Variant in _shown[slot][1]:
-		if is_instance_valid(m):
-			if m.material_overlay == paint():
-				m.material_overlay = null
-			elif m.material_overlay:
-				m.material_overlay.next_pass = null
+		if is_instance_valid(m) and m.material_overlay == paint():
+			m.material_overlay = null
+	for on: Material in _shown[slot][2]:
+		if on.next_pass == paint():
+			on.next_pass = null
 	_shown.erase(slot)
