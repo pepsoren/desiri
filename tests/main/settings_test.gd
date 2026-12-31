@@ -92,9 +92,9 @@ func _files() -> void:
 	var changed := {"name": "Vex", "address": "10.0.0.2", "sensitivity": 2.35, "aim_sensitivity": 0.5, "invert_y": true, "invert_x": true,
 			"aim_toggle": true, "raw_mouse": false, "cross_per_hero": true, "hit_volume": 0.25, "preset": "custom", "window": "fullscreen",
 			"screen": 1, "render_scale": 0.65, "upscaler": "fsr2", "fps_cap": 144, "vsync": "adaptive", "shadows": "off", "effects": "low",
-			"aa": "taa", "view": 87.0, "brightness": 1.2, "show_fps": true, "volume": 0.3, "effects_volume": 0.4, "interface_volume": 0.5, "announcer_volume": 0.6, "voices_volume": 0.65, "captions": true, "ears": "speakers",
+			"aa": "taa", "view": 87.0, "brightness": 1.2, "show_fps": true, "volume": 0.3, "effects_volume": 0.4, "interface_volume": 0.5, "announcer_volume": 0.6, "voices_volume": 0.65, "music_volume": 0.45, "captions": true, "ears": "speakers",
 			"device": "Some speakers", "mute_unfocused": false, "hud_size": 1.2, "minimap_size": 0.8, "enemy": 2, "colours": "tritanopia",
-			"damage_numbers": false, "health_bars": false, "shake": 0.2, "reduce_flashes": true, "bots": "hard", "map": "city", "tutorial_done": true, "hero": "bali",
+			"damage_numbers": false, "health_bars": false, "shake": 0.2, "reduce_flashes": true, "bots": "hard", "map": "city", "tutorial_done": true, "hero": "bali", "tracks_heard": "one,two",
 			"pad_look_x": 1.5, "pad_look_y": 0.6, "pad_deadzone": 0.22, "pad_aim_help": false, "pad_vibration": false, "pad_signs": "playstation"}
 	for key: String in changed:
 		a.set(key, changed[key])
@@ -184,6 +184,9 @@ func _keys() -> void:
 			and Binds.label("ability_3") == "F" and Binds.key("merjensy", Kit.ONE) == "Q" and Binds.key("merjensy", Kit.TWO) == "RMB", "the usual keys")
 	var plain := s.clashes("jump") + s.clashes("ability_1") + s.clashes("vote_1") + s.clashes("reload")
 	check(plain.is_empty(), "no clashes as it comes (%s)" % [plain])
+	check(s.keys_of("ping") == ["M:3", ""] and s.keys_of("ping", "", true) == ["J:11", ""] and s.keys_of("vote_1", "", true)[0] == "J:11"
+			and Binds.label("ping") == "MMB", "ping: the middle button, and on the pad the first way's D-pad up")
+	check(s.clashes("ping").is_empty() and s.clashes("ping", "", true).is_empty() and s.clashes("vote_1", "", true).is_empty(), "which is not told as a clash")
 	s.set_key("reload", 0, "K:81") # Q
 	check(s.clashes("reload") == ["ability_2"] and s.clashes("ability_2") == ["reload"], "two actions on one key are told")
 	s.set_key("reload", 0, "K:49") # 1, the Canal vote: never at the same time
@@ -477,6 +480,13 @@ func _game() -> void:
 	check(s.sensitivity == 2.0 and o.reset_button.text == "Sure?", "Reset asks first")
 	o.reset_button.pressed.emit()
 	check(o.reset_button.text == "Reset" and s.keys_of("ability_1") == ["M:2", ""] and s.sensitivity == 1.0 and s.view == 110.0, "Reset on the controls page resets the controls")
+	o.show_section("sound")
+	var link: Button = o._rows.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Credits")[0]
+	link.pressed.emit()
+	var words := " ".join(o._rows.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	check(["juskiddink", "arakedikian", "180004", "380474", "by/4.0", "by/3.0"].all(func(w: String) -> bool: return w in words) and not o.reset_button.visible, "Credits under Sound names those whose licence asks for it")
+	o.show_section("controls")
+	check(o.reset_button.visible, "and Reset is back on the next page")
 	o.close()
 	Session.leave()
 	await ticks(5)

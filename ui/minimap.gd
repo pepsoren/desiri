@@ -1,8 +1,10 @@
 extends Control
-## The real map, north up. Shows your crew, the cart and the way it goes. Never enemies.
+## The real map, north up. Shows your crew, the cart and the way it goes. Of enemies only where one was pinged.
 
 const Look := preload("res://ui/look.gd")
 const Player := preload("res://player/player.gd")
+const Pings := preload("res://main/pings.gd")
+const PingMarks := preload("res://ui/ping_marks.gd")
 const AREA := Rect2(-84, -28, 168, 56) # metres: x, z
 # the stepped plate, in 400x140 units
 const PLATE := [Vector2(42, 8), Vector2(358, 8), Vector2(358, 34), Vector2(392, 34), Vector2(392, 106), Vector2(358, 106),
@@ -117,7 +119,7 @@ func _draw() -> void:
 		if state.tunnels_open: # where you will come back
 			var route: int = state.my_route if state.path_crew == me.crew else state.enemy_route
 			for room in MapData.rooms_for(route, state.progress * MapData.route_length(route)): # two: either, whichever is quieter
-				for door in MapData.room_doors(holder, room):
+				for door in MapData.room_doors(state.path_crew, room):
 					draw_circle(_at(door.box.get_center()), 3.5 * k, Look.BONE, true, -1.0, true)
 	elif state.my_route >= 0:
 		_line(MapData.route_path(me.crew, state.my_route), Color(Look.BLUE, 0.75), 6 * k)
@@ -143,6 +145,27 @@ func _draw() -> void:
 		var arrow := PackedVector2Array([at + f * 11 * k, at + (-f * 7 + right * 7) * k, at - f * 3 * k, at + (-f * 7 - right * 7) * k])
 		draw_colored_polygon(arrow, Look.WHITE)
 		Look.outline(self, arrow, Look.TEAL, 1.5 * k)
+	for ping: Dictionary in game.pings.live.values():
+		_ping(ping, k)
+
+
+## A ping: a mint dot for a place, a warning sign for an enemy, an amber ring round the cart. Each rings out as it lands.
+func _ping(ping: Dictionary, k: float) -> void:
+	var at := _at(game.state.cart_pos if ping.kind == Pings.CART else ping.at)
+	var color: Color = {Pings.PLACE: PingMarks.MINT, Pings.ENEMY: Look.foe, Pings.CART: Look.AMBER}[ping.kind]
+	var land: float = ping.age / 0.5
+	if land < 1.0:
+		draw_circle(at, (8.0 + 26.0 * land) * k, Color(color, 1.0 - land), false, 2.5 * k, true)
+	match ping.kind:
+		Pings.PLACE:
+			draw_circle(at, 8.0 * k, Look.TEAL, true, -1.0, true)
+			draw_circle(at, 6.0 * k, color, true, -1.0, true)
+		Pings.ENEMY:
+			var sign := PackedVector2Array([at + Vector2(0, -10) * k, at + Vector2(10, 8) * k, at + Vector2(-10, 8) * k])
+			draw_colored_polygon(sign, color)
+			Look.outline(self, sign, Look.TEAL, 2.0 * k)
+		Pings.CART:
+			draw_circle(at, 20.0 * k, color, false, 3.0 * k, true)
 
 
 func _line(path: PackedVector3Array, color: Color, wide: float) -> void:

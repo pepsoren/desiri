@@ -212,6 +212,11 @@ func _draw_page() -> void:
 	Look.icon(_page, "role-" + info.role, Vector2(x + 13, 268), 26, Look.DIM)
 	var after := x + 36 + Look.caps(_page, Vector2(x + 36, 277), Heroes.ROLES[info.role], 25, Look.DIM)
 	Look.caps(_page, Vector2(after + 36, 277), "%d health" % hero.health, 25, Look.DIM)
+	var ping := Binds.label("ping") # everyone's, whichever the hero
+	if ping != "":
+		var wide := maxf(32.0, Look.width(ping, 21, "black") + 13.0)
+		Look.caps(_page, Vector2(1790 - wide - 14, 277), "Ping", 25, Look.DIM, 1)
+		Worn.key(_page, Vector2(1790 - wide, 252), ping, 32.0, Look.FILL, Look.BONE)
 	var each := minf(134.0, 640.0 / maxi(list.size(), 1))
 	var y := 310.0
 	for a: Dictionary in list:

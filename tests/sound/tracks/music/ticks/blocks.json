@@ -1,0 +1,34 @@
+{
+"tempo": 150.0,
+"samples_per_bar": 76800,
+"rate": 48000,
+"beats": 4,
+"key": "A minor",
+"gain": 0.0,
+"lead": 1.0,
+"blocks": {
+	"home": {"bars": 4, "state": "menu", "stems": ["low", "tops", "mids", "tune"], "first": true, "chords": ["Am", "Am", "Am", "Am"]},
+	"porch": {"bars": 4, "state": "menu", "stems": ["low", "tops", "mids", "tune"], "chords": ["Am", "Am", "Am", "Am"]},
+	"dust": {"bars": 4, "state": "menu", "stems": ["low", "tops", "mids", "tune"], "bare": true, "chords": ["Am", "Am", "Am", "Am"]},
+	"choose": {"bars": 4, "state": "pick", "stems": ["low", "tops", "mids", "tune"], "first": true, "chords": ["Am", "Am", "Am", "Am"]},
+	"lift": {"bars": 2, "state": "build", "stems": ["low", "tops", "mids", "tune"], "chords": ["Am", "Am"]},
+	"go": {"bars": 4, "state": "run", "stems": ["low", "tops", "mids", "tune"], "first": true, "chords": ["Am", "Am", "Am", "Am"]},
+	"hit": {"bars": 4, "state": "fight", "stems": ["low", "tops", "mids", "tune"], "chords": ["Am", "Am", "Am", "Am"]},
+	"kick": {"bars": 4, "state": "fight", "stems": ["low", "tops", "mids", "tune"], "chords": ["Am", "Am", "Am", "Am"]},
+	"top": {"bars": 4, "state": "high", "stems": ["low", "tops", "mids", "tune"], "first": true, "chords": ["Am", "Am", "Am", "Am"]},
+	"stroll": {"bars": 4, "state": "calm", "stems": ["low", "tops", "mids", "tune"], "chords": ["Am", "Am", "Am", "Am"]},
+	"yes": {"bars": 2, "state": "end", "stems": ["low", "tops", "mids", "tune"], "won": true, "chords": ["Am", "Am"]},
+	"no": {"bars": 2, "state": "end", "stems": ["low", "tops", "mids", "tune"], "won": false, "chords": ["Am", "Am"]},
+	"roll": {"bars": 0.5, "state": "fill", "stems": ["low", "tops", "mids", "tune"], "chords": ["Am"]}
+},
+"bridges": {
+	"drive_a": {"kind": "drive", "bars": 8, "line": 0, "stem": "tops"},
+	"lift_a": {"kind": "lift", "bars": 1, "line": 1, "stem": "tops"},
+	"fall_a": {"kind": "fall", "bars": 8, "line": 4, "stem": "tops"},
+	"up_fight_a": {"kind": "up", "bars": 1, "line": 1, "stem": "tune"},
+	"up_high_a": {"kind": "up", "bars": 1, "line": 1, "stem": "tune"},
+	"bye_a": {"kind": "bye", "bars": 2, "line": 0, "stem": "tune"},
+	"tie_a": {"kind": "tie", "bars": 5, "line": 1, "stem": "mids", "chords": ["Am"]},
+	"swell": {"kind": "swell", "bars": 2, "line": 2, "stem": "mids"}
+}
+}

@@ -219,6 +219,10 @@ func _place(r: RoundRules, crew: int, x_out: float) -> void:
 	r.debug_set_cart(crew, (length - 72.0 + x_out) / length)
 
 
+func _in_rooms_of(spots: PackedVector3Array, home: int) -> bool:
+	return spots == MapData.tunnel_spots(home, 0) or spots == MapData.tunnel_spots(home, 1)
+
+
 func _tunnels() -> void:
 	for a in 2:
 		var b := 1 - a
@@ -251,16 +255,35 @@ func _tunnels() -> void:
 		c.that(r.best_door(b, 0) != nearest, "not the door with an enemy at it")
 		r.step(0.01, [P(1, b, doors[nearest].out)])
 		c.that(r.best_door(b, 0) == nearest, "a friend there is no threat")
-		# after a steal: none while retracing, then for the captor on the thieves' half
+		# a steal changes nothing while the cart is still out past the line: it goes by the half, not by who holds it
 		_steal_by(r, b)
-		c.that(r.holder == b, "stolen")
-		c.that(not r.tunnels_open(a) and not r.tunnels_open(b), "none while retracing")
+		c.that(r.holder == b and r.path_crew == a, "stolen")
+		c.that(r.tunnels_open(b) and not r.tunnels_open(a), "the thieves keep the tunnels")
+		c.that(_in_rooms_of(r.respawn_points(b), a), "and come back on the half the cart is on")
+		c.that(r.respawn_points(a) == MapData.base_spawns(a), "those they took it from at base")
+		# on the way back they shut once it is inside the line, and stay shut at the point
+		_time_until(r, _escort.bind(r, b), func() -> bool: return absf(r.cart_pos.x) < 30.0)
+		c.that(r.tunnels_open(b), "still open a metre inside the line")
+		_time_until(r, _escort.bind(r, b), func() -> bool: return absf(r.cart_pos.x) < 29.0)
+		c.that(not r.tunnels_open(a) and not r.tunnels_open(b), "shut inside 29")
+		c.that(r.respawn_points(b) == MapData.base_spawns(b), "at base once it has been pushed back")
+		# and then for the other crew on the thieves' own half
 		_time_until(r, _escort.bind(r, b), func() -> bool: return r.path_crew == b and absf(r.cart_pos.x) > 30.0)
 		c.that(absf(r.cart_pos.x) < 31.0 and not r.tunnels_open(a), "still closed at 30 m out")
 		_time_until(r, _escort.bind(r, b), func() -> bool: return absf(r.cart_pos.x) > 31.0)
 		c.that(r.tunnels_open(a) and not r.tunnels_open(b), "captor gets tunnels")
-		var spots := r.respawn_points(a)
-		c.that(spots == MapData.tunnel_spots(b, 0) or spots == MapData.tunnel_spots(b, 1), "on the thieves' half")
+		c.that(_in_rooms_of(r.respawn_points(a), b), "on the thieves' half")
+		# stolen back out there: the same crew keeps them
+		_steal_by(r, a)
+		c.that(r.holder == a and r.tunnels_open(a) and not r.tunnels_open(b), "stolen back: still the same crew's")
+	# the cart fought over right on the line does not open and shut them over and over
+	var line := _new()
+	_place(line, 0, 31.1)
+	c.that(line.tunnels_open(1), "open")
+	for out: Array in [[30.0, true], [29.1, true], [28.9, false], [30.9, false], [31.1, true], [30.9, true]]:
+		var length := MapData.path_length(MapData.route_path(0, 1))
+		line.debug_set_cart(0, (length - 72.0 + out[0]) / length)
+		c.that(line.tunnels_open(1) == out[1], "at %.1f m: %s" % [out[0], "open" if out[1] else "shut"])
 	# the canal cart uses the north room, the rooftops cart the south one, whoever is about
 	for route: int in [MapData.Route.CANAL, MapData.Route.ROOFTOPS]:
 		var room := MapData.Room.NORTH if route == MapData.Route.CANAL else MapData.Room.SOUTH

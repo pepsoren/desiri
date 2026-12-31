@@ -11,13 +11,14 @@ const Crosshair := preload("res://ui/crosshair.gd")
 const Preview := preload("res://ui/preview.gd")
 const Apply := preload("res://ui/apply.gd")
 const Heroes := preload("res://main/heroes_link.gd")
+const Credits := preload("res://ui/credits.gd")
 
 const PAGES := [["controls", "Controls"], ["crosshair", "Crosshair"], ["video", "Video"], ["sound", "Sound"],
 		["interface", "Interface"], ["match", "Match"]]
 ## Actions in the order shown. What the project has beyond these comes after, under its own name.
 const ACTIONS := {"move_forward": "Forward", "move_back": "Back", "move_left": "Left", "move_right": "Right", "jump": "Jump",
 		"fire": "Attack", "ability_1": "Ability 1", "ability_2": "Ability 2", "ability_3": "Ability 3", "ultimate": "Ultimate",
-		"reload": "Reload", "scoreboard": "Scoreboard", "shop": "Shop", "abilities": "Abilities", "pause": "Menu", "vote_1": "Route 1", "vote_2": "Route 2",
+		"reload": "Reload", "ping": "Ping", "scoreboard": "Scoreboard", "shop": "Shop", "abilities": "Abilities", "pause": "Menu", "vote_1": "Route 1", "vote_2": "Route 2",
 		"vote_3": "Route 3", "slot_1": "Shop 1", "slot_2": "Shop 2", "slot_3": "Shop 3", "slot_4": "Shop 4", "slot_5": "Shop 5",
 		"slot_6": "Shop 6", "slot_7": "Shop 7", "slot_8": "Shop 8",
 		"choose": "Loadout", "practice_panel": "Practice panel"}
@@ -30,7 +31,7 @@ const WORDS := {
 	"auto": "By the controller", "playstation": "PlayStation", "xbox": "Xbox",
 }
 ## Shown as parts of a hundred.
-const PERCENT := ["volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume", "hit_volume", "render_scale", "brightness", "hud_size",
+const PERCENT := ["volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume", "music_volume", "hit_volume", "render_scale", "brightness", "hud_size",
 		"minimap_size", "shake", "opacity", "outline_strength", "pad_deadzone"]
 ## Of the shop's numbers and the like the pad has none: it moves about the page.
 const NOT_ON_PAD := ["slot_"]
@@ -127,13 +128,14 @@ func show_section(which: String) -> void:
 		hero = ""
 	section = which
 	for page: String in tabs:
-		var on: bool = page == section
+		var on: bool = page == section or page == "sound" and section == "credits"
 		var b: Button = tabs[page]
 		b.add_theme_stylebox_override("normal", Look.box(Look.BONE if on else Color(0, 0, 0, 0), 18))
 		b.add_theme_stylebox_override("hover", Look.box(Look.BONE if on else Look.LIFT, 18))
 		b.add_theme_stylebox_override("pressed", Look.box(Look.BONE, 18))
 		for color: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 			b.add_theme_color_override(color, Look.TEAL if on else Look.BONE)
+	reset_button.visible = section != "credits"
 	_build()
 	_scroll.scroll_vertical = 0
 
@@ -311,6 +313,7 @@ func _build_video() -> void:
 
 func _build_sound() -> void:
 	_slider("volume", "Master")
+	_slider("music_volume", "Music")
 	_slider("effects_volume", "Effects")
 	_slider("interface_volume", "Interface")
 	if ResourceLoader.exists("res://sounds/voice/won.ogg"): # once there is somebody to hear
@@ -321,6 +324,32 @@ func _build_sound() -> void:
 	_words("ears", "Playing through", Settings.CHOICES.ears)
 	_toggle("captions", "Captions")
 	_toggle("mute_unfocused", "Mute in background")
+	var credits := Button.new()
+	credits.text = "Credits"
+	credits.flat = true
+	credits.add_theme_font_size_override("font_size", 18)
+	credits.add_theme_color_override("font_color", Look.DIM)
+	credits.pressed.connect(show_section.bind("credits"))
+	_gap()
+	_row("", [credits])
+
+
+## Reached from the sound's page. What the licences of others ask for, no more: all of it is in CREDITS.md.
+func _build_credits() -> void:
+	_small(Credits.MUSIC)
+	_gap()
+	for line: Array in Credits.RECORDINGS:
+		_small("%s   %s" % [line[0], line[1]], Look.BONE)
+		_small("%s   %s" % [line[2], line[3]])
+		_gap()
+
+
+func _small(text: String, color := Look.DIM) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_color_override("font_color", color)
+	_rows.add_child(label)
 
 
 func _build_interface() -> void:

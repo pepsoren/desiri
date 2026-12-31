@@ -11,7 +11,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var total := [0, 0]
 	await process_frame
-	for path in ["res://tests/sim/test_rules.gd", "res://tests/sim/test_hill.gd", "res://tests/sim/test_secrecy.gd", "res://tests/sim/test_picks.gd", "res://tests/map/test_map.gd"]:
+	for path in ["res://tests/sim/test_rules.gd", "res://tests/sim/test_hill.gd", "res://tests/sim/test_secrecy.gd", "res://tests/sim/test_picks.gd", "res://tests/sim/test_overtime.gd", "res://tests/map/test_map.gd"]:
 		var only := OS.get_cmdline_user_args() # -- rules: just that one
 		if only and not only[0] in path:
 			continue

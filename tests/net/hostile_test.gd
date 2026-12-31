@@ -179,6 +179,7 @@ func _attack(name: String) -> void:
 					game._said.rpc_id(1, "event", var_to_bytes({type = "match_end", winner = 1}))
 					game._said.rpc_id(1, "roster", var_to_bytes([[], []]))
 					game.picks._show.rpc_id(1, {})
+					game.pings._show.rpc_id(1, victim, 1, Vector3.ZERO)
 					game.shop._show.rpc_id(1, {})
 					game.shop._plan.rpc_id(1, 0, _junk(6), _junk(8)), 1)
 			"lead": # what only the leader may do
@@ -213,7 +214,16 @@ func _attack(name: String) -> void:
 					game.rpc_id(1, "_vote", odd, odd, odd)
 					game.shop.rpc_id(1, "_buy", odd)
 					game.shop.rpc_id(1, "_sell", odd)
-					game.shop.rpc_id(1, "_sets", odd))
+					game.shop.rpc_id(1, "_sets", odd)
+					game.pings.rpc_id(1, "_ask", odd)
+					game.pings.rpc_id(1, "_ask", odd, odd, odd))
+			"pings": # well formed, but nonsense, and far too often
+				await _for(2.0, func(i: int) -> void:
+					var bad: float = [NAN, INF, -INF, 1.0e30, -1.0e30, 7.0][i % 6]
+					game.pings._ask.rpc_id(1, bad, 0.0, 0.0)
+					game.pings._ask.rpc_id(1, 0.0, bad, 0.0)
+					game.pings._ask.rpc_id(1, 0.0, -0.3, bad)
+					game.pings._ask.rpc_id(1, 0.0, -0.3, float(NetworkTime.tick)), 1)
 			"shop": # well formed, but nonsense, and far too often
 				await _for(2.0, func(i: int) -> void:
 					game.shop._buy.rpc_id(1, [0, -1, 99, 1 << 62][i % 4])

@@ -15,17 +15,17 @@ const SECTIONS := {
 	"crosshair": ["cross_per_hero", "crosshair", "hero_crosshairs", "hit_volume"],
 	"video": ["preset", "window", "screen", "render_scale", "upscaler", "fps_cap", "vsync", "shadows", "effects", "aa", "view",
 			"brightness", "show_fps"],
-	"sound": ["volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume", "captions", "device", "mute_unfocused", "ears"],
+	"sound": ["volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume", "music_volume", "captions", "device", "mute_unfocused", "ears"],
 	"interface": ["hud_size", "minimap_size", "enemy", "colours", "damage_numbers", "health_bars", "shake", "reduce_flashes"],
 	"match": ["map", "bots"],
-	"progress": ["tutorial_done", "hero"],
+	"progress": ["tutorial_done", "hero", "tracks_heard"],
 }
 ## [least, most, step]
 const RANGES := {
 	"sensitivity": [0.05, 5.0, 0.01], "aim_sensitivity": [0.1, 2.0, 0.01], "hit_volume": [0.0, 1.0, 0.05],
 	"pad_look_x": [0.2, 3.0, 0.05], "pad_look_y": [0.2, 3.0, 0.05], "pad_deadzone": [0.05, 0.4, 0.01],
 	"render_scale": [0.5, 1.0, 0.05], "view": [80.0, 110.0, 1.0], "brightness": [0.7, 1.4, 0.05],
-	"volume": [0.0, 1.0, 0.05], "effects_volume": [0.0, 1.0, 0.05], "interface_volume": [0.0, 1.0, 0.05], "announcer_volume": [0.0, 1.0, 0.05], "voices_volume": [0.0, 1.0, 0.05],
+	"volume": [0.0, 1.0, 0.05], "effects_volume": [0.0, 1.0, 0.05], "interface_volume": [0.0, 1.0, 0.05], "announcer_volume": [0.0, 1.0, 0.05], "voices_volume": [0.0, 1.0, 0.05], "music_volume": [0.0, 1.0, 0.05],
 	"hud_size": [0.8, 1.3, 0.05], "minimap_size": [0.7, 1.5, 0.05], "shake": [0.0, 1.0, 0.05],
 	"fps_cap": [0, 500, 1], "screen": [0, 15, 1], "enemy": [0, 3, 1],
 }
@@ -93,6 +93,7 @@ var effects_volume := 1.0
 var interface_volume := 1.0
 var announcer_volume := 1.0
 var voices_volume := 1.0
+var music_volume := 0.7
 var captions := false ## What the heroes say, written.
 var device := "Default"
 var ears := "headphones" ## Speakers: no time between the ears.
@@ -112,6 +113,7 @@ var bots := "normal"
 # progress
 var tutorial_done := false ## The tutorial has been finished once.
 var hero := "" ## The one last played, "" for none yet: they stand at the cart on the menu.
+var tracks_heard := "" ## Of the music, in matches, since all of them were: with commas between (ui/music_tracks.gd).
 
 
 func load_file() -> void:

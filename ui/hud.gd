@@ -16,6 +16,7 @@ const Crosshair := preload("res://ui/crosshair.gd")
 const DamageNumbers := preload("res://ui/damage_numbers.gd")
 const Mending := preload("res://ui/mending.gd")
 const Heads := preload("res://ui/heads.gd")
+const PingMarks := preload("res://ui/ping_marks.gd")
 const Feel := preload("res://ui/feel.gd")
 
 const FEED_SECONDS := 6.0
@@ -41,10 +42,12 @@ var cart_at := Vector3.ZERO ## Where the cart is drawn.
 var map: Control ## The minimap, hidden with the scores up.
 var hush := 0.0 ## Seconds the goal and the cart's mark stay out of the way of the doors' opening.
 var mark_top := 320.0 ## The cart's mark stays below this, near the middle.
+var cart_mark := Vector2.INF ## Where the cart's mark was drawn last, INF when it was not.
 var settings: Settings = Settings.new() ## ui.gd gives the player's own.
 var numbers := DamageNumbers.new()
 var mending := Mending.new() ## Being healed.
 var heads := Heads.new() ## Names and health over people.
+var ping_marks := PingMarks.new() ## What the crew points out.
 
 var _feed: Array = [] # [killer id or 0, victim id, names and sides, age]
 var _hit := 0.0
@@ -91,6 +94,9 @@ func _ready() -> void:
 	add_child(_grey)
 	heads.show_behind_parent = true
 	add_child(heads)
+	ping_marks.hud = self
+	ping_marks.show_behind_parent = true
+	add_child(ping_marks)
 	add_child(mending)
 	add_child(numbers)
 	Session.told.connect(func(what: String, data: Array) -> void:
@@ -259,6 +265,7 @@ func _process(dt: float) -> void:
 	heads.camera = numbers.camera
 	heads.game = game
 	heads.visible = numbers.visible and settings.health_bars and me != null and (me.alive or watch != null)
+	ping_marks.visible = numbers.visible and me != null and (me.alive or watch != null)
 	_frames.append(dt)
 	var sum := 0.0
 	for i in range(_frames.size() - 1, -1, -1):
@@ -294,7 +301,7 @@ static func objective(state: Dictionary, crew: int) -> Array:
 				return ["CAPTURE", Look.BONE]
 			if state.holder == crew:
 				return ["STOP THEM", Look.foe] if state.steal > 0.0 else ["HAUL", Look.BLUE]
-			return ["STOP THEM", Look.foe] if state.cart_moving else ["STEAL", Look.AMBER]
+			return ["STOP THEM", Look.foe] if state.cart_moving or state.overtime else ["STEAL", Look.AMBER] # no steals in overtime
 	return ["", Look.BONE]
 
 
@@ -330,6 +337,7 @@ func _counter() -> void:
 
 
 func _draw() -> void:
+	cart_mark = Vector2.INF
 	var me: Player = Session.local
 	var state: Dictionary = game.state
 	if not me or state.is_empty():
@@ -407,14 +415,18 @@ func _top(me: Player, state: Dictionary, mid: Vector2) -> void:
 	Look.score(self, Rect2(mid.x + 86, 14, 86, 78), false, state.scores[1 - me.crew])
 	if not game.practice: # the tutorial's round has no clock
 		draw_rect(Rect2(mid.x - 80, 26, 160, 66), Look.PANEL)
-		var left := ceili(state.time_left)
-		var late: bool = state.phase == RoundRules.Phase.PLAY and left <= 30
-		Look.plain(self, Vector2(mid.x, 76), "%d:%02d" % [left / 60, left % 60], 48, Look.pale(Look.foe) if late else Look.BONE, 0, "black")
+		if state.overtime:
+			_overtime(me, state, mid.x)
+		else:
+			var left := ceili(state.time_left)
+			var late: bool = state.phase == RoundRules.Phase.PLAY and left <= 30
+			Look.plain(self, Vector2(mid.x, 76), "%d:%02d" % [left / 60, left % 60], 48, Look.pale(Look.foe) if late else Look.BONE, 0, "black")
 	if state.phase != RoundRules.Phase.PLAY:
 		return
 	if hush <= 0.0:
 		var goal: Array = [_note, _note_color] if _note_for > 0 else objective(state, me.crew)
-		Look.wall(self, Vector2(mid.x, 112), goal[0], 46, goal[1], 0, true)
+		var tall := 40 if goal[0].length() > 16 else 46 # a whole line of it stays clear of the track
+		Look.wall(self, Vector2(mid.x, 112), goal[0], tall, goal[1], 0, true)
 	var under := 204.0
 	var holder: int = state.holder
 	if holder < 0:
@@ -433,6 +445,12 @@ func _top(me: Player, state: Dictionary, mid: Vector2) -> void:
 		_tunnels(true, mid.x, under)
 	elif state.enemy_tunnels_open:
 		_tunnels(false, mid.x, under)
+
+
+## In the clock's place: the word, and how long the holders may still be off the cart. Full while one is at it.
+func _overtime(me: Player, state: Dictionary, x: float) -> void:
+	Look.plain(self, Vector2(x, 61), "OVERTIME", 27, Look.pale(Look.foe), 0, "black")
+	_bar(Rect2(x - 62, 72, 124, 8), state.grace, Look.side(state.holder == me.crew))
 
 
 func _tunnels(mine: bool, x: float, y: float) -> void:
@@ -763,6 +781,7 @@ func _cart_marker(me: Player, state: Dictionary) -> void:
 	if holder >= 0:
 		Look.crew_mark(self, holder == me.crew, at + Vector2(0, -46), 28, Color(Look.side(holder == me.crew), alpha))
 	Look.cart_chip(self, at, 58, alpha)
+	cart_mark = at
 	if beyond or metres >= NEAR and alpha == 1.0: # beside it, and never where you aim
 		var left := at.x > size.x - 200.0
 		Look.num(self, at + Vector2(-38 if left else 38, 9), "%d m" % roundi(metres), 26, Color(Look.AMBER.lerp(Look.WHITE, 0.25), alpha), 1 if left else -1)

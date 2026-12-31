@@ -26,6 +26,11 @@ const CAPTURE_DRAIN_TIME := 40.0 # full bar to empty with nobody on the point
 # Cart
 const CART_REACH := 5.0 # how close counts as "at the cart" (flat distance)
 const CART_REACH_HEIGHT := 2.5 # and this close in height
+## Overtime: the clock is out while the holders are at the cart on its way home. It ends once none of them has
+## been at it for the grace on end, which shrinks evenly from the first number to the second.
+const OVERTIME_GRACE := 3.0
+const OVERTIME_GRACE_LEAST := 0.5
+const OVERTIME_SHRINK_TIME := 60.0 # seconds of overtime until the grace is at its least
 const HAUL_TIME := 100.0 # point to base without stops, every route: long enough to be fought over in every part of it
 const STEAL_TIME := 5.0 # enemies at the cart with no holder there
 const STEAL_DRAIN_TIME := 7.5 # full steal bar to empty when interrupted
@@ -35,7 +40,8 @@ const CART_BED := Vector3(3.6, 1.2, 4.6) # with the wheels
 const CART_LOAD := Vector3(2.5, 2.1, 4.0)
 
 # Tunnels
-const TUNNEL_LINE_X := 31.0 # cart this far out on the holder's half opens tunnels
+const TUNNEL_LINE_X := 31.0 # cart this far out on a crew's half opens tunnels there for the other crew
+const TUNNEL_SHUT_X := 29.0 # and they shut only once it is this far back in
 const TUNNEL_ENEMY_RADIUS := 12.0 # enemies counted around a tunnel door
 const TUNNEL_SIGHT_RADIUS := 30.0 # and, out to here, those who can see it
 const TUNNEL_PROTECTION := 2.0 # after first walking out of the room, or until they shoot

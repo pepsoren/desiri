@@ -18,7 +18,7 @@ const AWAY_FPS := 60
 ## A frame this slow (s), this many times in a row, is a window that is not being shown.
 const STALL := 0.25
 const STALLS := 3
-const BUSES := {"volume": "Master", "effects_volume": "Effects", "interface_volume": "Interface", "announcer_volume": "Announcer", "voices_volume": "Voices"}
+const BUSES := {"volume": "Master", "effects_volume": "Effects", "interface_volume": "Interface", "announcer_volume": "Announcer", "voices_volume": "Voices", "music_volume": "Music"}
 const VSYNC := {"off": DisplayServer.VSYNC_DISABLED, "on": DisplayServer.VSYNC_ENABLED, "adaptive": DisplayServer.VSYNC_ADAPTIVE}
 const UPSCALERS := {"bilinear": Viewport.SCALING_3D_MODE_BILINEAR, "fsr1": Viewport.SCALING_3D_MODE_FSR, "fsr2": Viewport.SCALING_3D_MODE_FSR2}
 const MSAA := {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}
@@ -132,7 +132,7 @@ func apply(key: String) -> void:
 		"view":
 			if Session.local:
 				look_through(Session.local)
-		"volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume":
+		"volume", "effects_volume", "interface_volume", "announcer_volume", "voices_volume", "music_volume":
 			var bus := AudioServer.get_bus_index(BUSES[key])
 			if bus < 0: # nothing to hear on a server
 				return
@@ -242,7 +242,7 @@ func _set_away(away: bool) -> void:
 # ---- sound
 
 func _make_buses() -> void:
-	for bus: String in ["Effects", "Interface"]:
+	for bus: String in ["Effects", "Interface", "Music"]:
 		if AudioServer.get_bus_index(bus) < 0:
 			Buses.add(bus, "Master")
 

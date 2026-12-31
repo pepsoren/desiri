@@ -21,6 +21,7 @@ const OWN_DB := -22.0 # felt more than heard
 const THROWN := 11.0 # metres a second upwards: no legs do that
 const FRIENDS_WITHIN := 7.0 # metres: your own crew's feet tell you nothing further off
 
+const WIND_UNDER := -7.0 # dB: the wind, while there is music
 const CARTS := {"ring": "truck"} # map -> the first word of its cart's sounds; every other is a "cart" of wood
 
 var _foot := {} # player id -> which one is next
@@ -28,6 +29,7 @@ var _leapt := {} # player id -> when they were last seen in Jubal's leap
 var game: Node
 var sound: Sound
 var hud: Control
+var music: Node ## ui/music.gd
 
 var _feet := {} # id -> {at, walked, air, grounded, crew}
 var _clock := 0.0
@@ -35,6 +37,7 @@ var _cart: AudioStreamPlayer3D
 var _cart_kind := "cart" # whose sounds: the wooden wagon's, or on Danton those of the steel truck
 var _point: AudioStreamPlayer3D
 var _wind: AudioStreamPlayer
+var _airs := 0.0 # dB of the wind just now
 var _cart_was := Vector3.INF
 var _cart_on := 0.0
 var _claimed := false # they are taking it
@@ -68,6 +71,8 @@ func _process(dt: float) -> void:
 		return
 	var passed := _clock
 	_clock = 0.0
+	_airs = move_toward(_airs, WIND_UNDER if music and music.plays() else 0.0, passed * 4.0)
+	sound.run(_wind, 1.0, _airs)
 	if not Session.local or game.state.is_empty():
 		_feet.clear()
 		_cart.stop()

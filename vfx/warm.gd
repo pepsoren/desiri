@@ -29,8 +29,9 @@ func _ready() -> void:
 	_small.scale = Vector3.ONE * 0.0004
 	var stage: Kit = Vfx.stage
 	var quad := QuadMesh.new()
-	for shader: String in ["dome", "skin", "husk", "field"]:
+	for shader: String in ["dome", "skin", "husk", "field", "cart_ring"]:
 		_show(quad, stage.material(shader))
+	_show(quad, Desiri.own(Color.WHITE))
 	# a lamp's light is a shape of its own, and the card wants each shader again for each kind of shape
 	var around := PackedVector3Array()
 	for i in 8:

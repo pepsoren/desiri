@@ -138,7 +138,7 @@ func _on_event(e: Dictionary) -> void:
 	var ours: bool = e.get("crew", e.get("winner", -1)) == me.crew
 	match e.type:
 		"captured", "stolen":
-			unsay(["ours", "theirs", "we_stole", "they_stole", "near_us", "near_them", "our_tunnels", "their_tunnels"])
+			unsay(["ours", "theirs", "we_stole", "they_stole", "near_us", "near_them"]) # not the tunnels: a steal leaves them as they are
 			if e.type == "captured":
 				say("ours" if ours else "theirs", 0.8)
 			else:

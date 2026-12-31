@@ -15,7 +15,7 @@ var jumps: Array[Vector3] = [] # where one was needed
 
 func _init() -> void:
 	where = OS.get_environment("MAP") if OS.get_environment("MAP") else "hill"
-	parts = ["routes", "tunnels", "gates", "edge", "ways", "cart"]
+	parts = ["routes", "tunnels", "steal", "gates", "edge", "ways", "cart"]
 
 
 func fresh() -> void:
@@ -111,6 +111,69 @@ func _tunnels() -> void:
 					Session._drop(p.id)
 				check(got == spots.size() and fell < 0.3, "crew %d leaves %s of crew %d by its door %d from %d of %d places" % [crew, ground.plan.rooms[room].name, home, d, got, spots.size()])
 				check(into & 1 << home == 0, "and nobody of crew %d gets in by it (%d)" % [home, into])
+
+
+## The cart stolen out past the tunnels' line, through the real rules and the real spawn: the thieves still come
+## back in the rooms on that half, until it has been pushed back inside the line.
+func _steal() -> void:
+	for a in 2:
+		var b := 1 - a
+		fresh()
+		var rules := game.rules
+		rules.debug_skip_vote() # the routes are known then
+		rules.debug_set_cart(a, _share_out(a, rules.routes[a], 33.0))
+		var thief := someone(b, MapData.base_spawns(b)[0])
+		var dier := someone(b, MapData.base_spawns(b)[1])
+		var keeper := someone(a, MapData.base_spawns(a)[0])
+		var behind := func() -> void: # the way it came, clear of its sides
+			var path := MapData.route_path(rules.path_crew, rules.routes[rules.path_crew])
+			thief.place(MapData.path_point(path, rules.cart_s + 3.6) + Vector3(0, 0.05, 0), 0)
+		var until := func(done: Callable, pushing: bool, most := 60.0) -> bool:
+			for i in int(most * 60):
+				if pushing:
+					behind.call()
+				run(1, true)
+				if done.call():
+					return true
+			return false
+		var dies_and_comes_back := func() -> Vector3:
+			dier.place(MapData.path_point(MapData.route_path(b, rules.routes[b]), 12.0) + Vector3(0, 0.05, 0), 0)
+			dier.safe_until = 0
+			Session.server.damage(dier, 10000, keeper.id)
+			check(not dier.alive, "dies")
+			until.call(func() -> bool: return dier.alive, false, 12.0)
+			return dier.global_position
+		check(until.call(func() -> bool: return rules.holder == b, true), "crew %d steals it %.0f m out" % [b, absf(rules.cart_pos.x)])
+		thief.place(MapData.base_spawns(b)[0] + Vector3(0, 0.05, 0), 0) # and it stands
+		var at: Vector3 = dies_and_comes_back.call()
+		check(absf(rules.cart_pos.x) > Tuning.TUNNEL_LINE_X and MapData.room_of(a, at + Vector3(0, 0.1, 0)) >= 0,
+				"a thief who dies comes back in a tunnel room on crew %d's half (%.1v)" % [a, at])
+		# one of them stays in there while it shuts
+		var room := MapData.room_of(a, at + Vector3(0, 0.1, 0))
+		var stayer := someone(b, MapData.tunnel_spots(a, maxi(room, 0))[1])
+		check(until.call(func() -> bool: return not rules.tunnels_open(b), true), "pushed back inside the line the rooms shut")
+		check(absf(rules.cart_pos.x) < Tuning.TUNNEL_SHUT_X and rules.path_crew == a, "at %.1f m" % absf(rules.cart_pos.x))
+		thief.place(MapData.base_spawns(b)[0] + Vector3(0, 0.05, 0), 0)
+		run(20, true)
+		check(not Session.rooms.open(b, tick), "and are told to be shut")
+		at = dies_and_comes_back.call()
+		check(Array(MapData.base_spawns(b)).any(func(s: Vector3) -> bool: return at.distance_to(s) < 0.5),
+				"now whoever dies comes back at base (%.1v)" % at)
+		var door: Dictionary = MapData.room_doors(a, maxi(room, 0))[0]
+		var trail := PackedVector3Array(door.trail) if door.has("trail") and door.trail else PackedVector3Array()
+		var out: Vector3 = (door.pose as Transform3D) * Vector3(0, 0, -1.6)
+		var got := walk(stayer, _from(stayer.global_position, trail, out))
+		check(got < 0.0 and MapData.room_of(a, stayer.global_position + Vector3(0, 0.1, 0)) < 0, "who was in the room when it shut walks out")
+
+
+## The share of `crew`'s route at which the cart is `out` metres from the middle in x.
+func _share_out(crew: int, route: int, out: float) -> float:
+	var path := MapData.route_path(crew, route)
+	var length := MapData.path_length(path)
+	var s := 0.0
+	while s < length and absf(MapData.path_point(path, s).x) < out:
+		s += 0.05
+	return s / length
 
 
 ## The line on the floor from where one stands: its nearest point first.

@@ -1,0 +1,15 @@
+{
+"tempo": 120.0,
+"samples_per_bar": 72000,
+"rate": 48000,
+"beats": 3,
+"key": "C minor",
+"gain": 0.0,
+"lead": 1.0,
+"blocks": {
+	"a": {"bars": 4, "state": "menu", "stems": ["low", "tops", "mids", "tune"], "first": true, "bare": true},
+	"b": {"bars": 4, "state": "pick", "stems": ["low", "tops", "mids", "tune"], "first": true},
+	"c": {"bars": 4, "state": "run", "stems": ["low", "tops", "mids", "tune"], "first": true},
+	"d": {"bars": 4, "state": "fight", "stems": ["low", "tops", "mids", "tune"]}
+}
+}

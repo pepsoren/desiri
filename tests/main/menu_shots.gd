@@ -2,7 +2,7 @@ extends Node
 ## Pictures of the pages outside a match, with stand-ins for Meet, Social and the lobby. Needs a window:
 ##   tests/motion/window.sh 90 <log> --audio-driver Dummy res://tests/main/menu_shots.tscn -- --out=<folder> [--size=1920x1080] [--map=hill] [--heroes=reva,sella,…] [--pages=menu,solo,…] [--social=0] [--bare] [--poster=anka]
 ## Pages: menu solo bots invite invites social plain plain_tab crew guest_crew games games_empty offline joining drop lobby guest_lobby
-## bots_drop name heroes settings loading editor rename korda morra anka bali, and mid_pill mid_solo mid_page mid_social
+## bots_drop name heroes settings sound credits loading editor rename korda morra anka bali, and mid_pill mid_solo mid_page mid_social
 ## mid_back (caught while still moving).
 ## --social=0: nobody is signed in. --bare leaves the interface away, --poster is whose picture the loading page shows.
 ## --cam=x,y,z,x,y,z,fov looks from somewhere else (several, split by "/").
@@ -176,8 +176,10 @@ func _page(page: String) -> void:
 		"name":
 			menu.name_button.pressed.emit()
 			await _wait(0.9)
-		"settings":
+		"settings", "sound", "credits":
 			ui.options.open()
+			if page != "settings":
+				ui.options.show_section(page)
 			await _wait(1.2)
 		"heroes", "korda", "morra", "anka", "bali":
 			ui.heroes_page.open()

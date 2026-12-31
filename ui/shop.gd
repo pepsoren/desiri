@@ -354,7 +354,8 @@ func _draw_face() -> void:
 		if tabs[name].visible:
 			var at := Vector2(tabs[name].position.x + 10, 46)
 			Look.wall(_face, at, name, 52, Look.BONE if tab == name else Look.DIM if PadMenu.lit(tabs[name]) else Look.FAINT)
-	Look.plain(_face, Vector2(960, 102), _clock(me), 96, Look.BONE, 0, "black")
+	var clock := _clock(me)
+	Look.plain(_face, Vector2(960, 102), clock, 56 if clock == "OVERTIME" else 96, Look.BONE, 0, "black")
 	if tab == "shop":
 		_draw_items(me)
 	else:
@@ -375,6 +376,8 @@ func _clock(me: Player) -> String:
 		return str(ceili(game.picks.late_left()))
 	if not me.alive:
 		return str(maxi(0, ceili(get_parent().hud.back_seconds())))
+	if game.state.overtime:
+		return "OVERTIME"
 	var left := ceili(game.state.time_left)
 	return "%d:%02d" % [left / 60, left % 60]
 

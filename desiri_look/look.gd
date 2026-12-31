@@ -202,7 +202,7 @@ static func other(base: Color, rim: Color, shade := BODY_SHADE, shade_energy := 
 
 ## The player's own hands and gun: same surface, no rim, no fog.
 static func own(base: Color, shade := Color("3a3d68")) -> ShaderMaterial:
-	return make("surface", {"base": base, "shade": shade, "shade_energy": 0.6, "fog_scale": 0.0,
+	return make("surface_own", {"base": base, "shade": shade, "shade_energy": 0.6, "fog_scale": 0.0,
 		"patch_scale": 0.9, "patch_amount": 0.55, "edge_jitter": 0.12})
 
 

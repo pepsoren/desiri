@@ -125,8 +125,15 @@ func _release(what: String) -> void:
 		_opened = 0.0
 		hud.hush = OPENING
 		sound.play("count_go")
-	else:
+	elif not (what == "round" and runs_on(game.state)): # overtime is told with a sound of its own
 		sound.play("count_end")
+
+
+## Whether the clock running out starts overtime, as far as this side can tell (RoundRules._runs_on).
+static func runs_on(state: Dictionary) -> bool:
+	if state.overtime:
+		return true
+	return state.holder >= 0 and state.holder == state.path_crew and state.progress > 0.0 and state.at_cart & 1 << state.holder != 0
 
 
 func _back(me: Player) -> void:

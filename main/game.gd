@@ -10,6 +10,7 @@ const Shop := preload("res://main/shop.gd")
 const HeroesLink := preload("res://main/heroes_link.gd")
 const Flow := preload("res://main/flow.gd")
 const Lobby := preload("res://main/lobby.gd")
+const Pings := preload("res://main/pings.gd")
 const Cart := preload("res://sim/cart.gd")
 const Parcel := preload("res://net/parcel.gd")
 const Names := preload("res://net/names.gd")
@@ -34,6 +35,7 @@ var picks := Picks.new() ## Who plays which hero.
 var flow := Flow.new() ## The loop round the rounds.
 var lobby := Lobby.new() ## Where a hosted match waits for its people.
 var shop := Shop.new() ## Scrap, items and cards.
+var pings := Pings.new() ## What one of a crew points out to the others.
 var state := {} ## RoundRules.public_state() of this machine's crew, plus "tick".
 var roster := {} ## id -> {name, crew, bot, kills, deaths}
 var my_name := "Player"
@@ -86,6 +88,9 @@ func _ready() -> void:
 	lobby.name = "Lobby"
 	lobby.game = self
 	add_child(lobby)
+	pings.name = "Pings"
+	pings.game = self
+	add_child(pings)
 	Meet.game = self
 	picks.decided.connect(func(id: int, _hero: int) -> void: _wear(id))
 	Session.spawn_point = _spawn
@@ -198,6 +203,7 @@ func reset() -> void:
 	at_house = false
 	picks.reset()
 	flow.reset()
+	pings.reset()
 	rules = null
 	bots = null
 	names = {}
@@ -389,6 +395,8 @@ func _spare_bot() -> int:
 
 func tick(tick_number: int) -> void:
 	now = tick_number
+	if Session.server:
+		pings.step()
 	if not Session.server or not rules or practice: # the tutorial's shop has rules, and no match
 		return
 	_fill()
@@ -399,9 +407,7 @@ func tick(tick_number: int) -> void:
 	rules.cart_body = Session.cart.at(now).origin if here else Vector3.INF
 	for p: Player in Session.players.values():
 		entries.append({"id": p.id, "crew": p.crew, "pos": p.global_position, "alive": p.alive, "bot": p.id < 0,
-				"aboard": here and p.grounded and Cart.carries(p.global_position, Session.cart.at(now)),
-				# under a bell, below ground or unseen they count for nobody
-				"under": Session.things.over(p.global_position, now) != null or p.kit.under > 0 or p.kit.unseen()})
+				"aboard": here and aboard(p, now), "under": hidden(p, now)})
 	rules.step(0.0 if _hold_the_clock() else DT, entries)
 	Session.cart.follow(rules, now)
 	Session.server.charging = rules.phase == RoundRules.Phase.PLAY
@@ -463,7 +469,7 @@ func _on_rule_event(e: Dictionary) -> void:
 			e.next_map = _next_map()
 			e.table = flow.rows()
 			_tell(e)
-		"captured", "stolen", "round_end":
+		"captured", "stolen", "overtime", "round_end":
 			_tell(e)
 
 
@@ -495,6 +501,15 @@ func _cart_meets_things() -> void:
 			Session.things.move(t, t.pos, now)
 
 
+## Under a bell, below ground or unseen they count for nobody, at the point or the cart.
+static func hidden(p: Player, at: int) -> bool:
+	return Session.things.over(p.global_position, at) != null or p.kit.under > 0 or p.kit.unseen()
+
+
+static func aboard(p: Player, at: int) -> bool:
+	return p.grounded and Cart.carries(p.global_position, Session.cart.at(at))
+
+
 ## Where a player appears: the free-est of the five spots the rules offer, never in the cart.
 func _spawn(p: Player) -> Transform3D:
 	var tunnels := rules != null and rules.tunnels_open(p.crew) and Session.rooms.open(p.crew, now)
@@ -513,7 +528,7 @@ func _spawn(p: Player) -> Transform3D:
 	if tunnels:
 		# the way round to the best door
 		var tunnel := rules.respawn_room(p.crew)
-		toward = MapData.room_doors(rules.holder, tunnel)[rules.best_door(p.crew, tunnel)].face
+		toward = MapData.room_doors(rules.tunnel_half(), tunnel)[rules.best_door(p.crew, tunnel)].face
 	else: # the nearer way out of base
 		for door in MapData.doors():
 			var at: Vector3 = door.pose.origin
@@ -568,7 +583,7 @@ func _state_for(crew: int) -> Dictionary:
 
 ## The host every tick; clients 20 times a second, and surely when something changes.
 func _publish(force: bool) -> void:
-	var key := [rules.phase, rules.holder, rules.round_number, rules.scores[0], rules.scores[1], rules.path_crew]
+	var key := [rules.phase, rules.holder, rules.round_number, rules.scores[0], rules.scores[1], rules.path_crew, rules.overtime]
 	var changed := force or key != _key
 	_key = key
 	if Session.local:

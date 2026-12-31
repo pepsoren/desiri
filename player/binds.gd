@@ -50,6 +50,8 @@ const PAD_DEFAULTS := {
 	"move_forward": ["A:1:-1"], "move_back": ["A:1:1"], "move_left": ["A:0:-1"], "move_right": ["A:0:1"],
 	"fire": ["A:5:1"], "ability_1": ["A:4:1"], "ability_2": ["J:10"], "ability_3": ["J:9"], "ultimate": ["J:3"],
 	"jump": ["J:0"], "reload": ["J:2"], "scoreboard": ["J:4", "J:20"], "pause": ["J:6"], "shop": ["J:12"],
+	# D-pad up in play; while a route vote is up it is the vote's
+	"ping": ["J:11"],
 	"vote_1": ["J:11"], "vote_2": ["J:13"], "vote_3": ["J:14"],
 	# one button for both: a match's vote and the practice yard never meet
 	"choose": ["J:7"], "practice_panel": ["J:7"], "abilities": ["J:8"],

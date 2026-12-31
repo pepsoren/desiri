@@ -26,6 +26,7 @@ const Sound := preload("res://ui/sound.gd")
 const Announcer := preload("res://ui/announcer.gd")
 const HeroVoices := preload("res://ui/hero_voices.gd")
 const Foley := preload("res://ui/foley.gd")
+const Music := preload("res://ui/music.gd")
 const Ears := preload("res://ui/ears.gd")
 const Player := preload("res://player/player.gd")
 const Door := preload("res://net/door.gd")
@@ -43,6 +44,7 @@ const FriendsBar := preload("res://ui/friends.gd")
 const Drop := preload("res://ui/drop.gd")
 const Kit := preload("res://abilities/kit.gd")
 const Ability := preload("res://abilities/ability.gd")
+const Pings := preload("res://main/pings.gd")
 
 const ASK_FOR := 3.0 ## Seconds "sure?" waits for the second press.
 const JOIN_PATIENCE := 12.0
@@ -53,6 +55,7 @@ var settings: Settings = Settings.new()
 var sound: Sound
 var announcer: Announcer
 var voices: HeroVoices
+var music := Music.new()
 var capture_mouse := true ## False for scripted runs.
 var port := Session.DEFAULT_PORT ## Where the menu's buttons host and join. Tests use their own.
 var paused := false
@@ -282,7 +285,14 @@ func _ready() -> void:
 	loading.failed.connect(func(why: String) -> void:
 		Session.leave()
 		say(why))
+	music.game = game
+	music.sound = sound
+	music.settings = settings
+	music.hud = hud
+	music.loading = loading
+	add_child(music)
 	var foley := Foley.new()
+	foley.music = music
 	foley.game = game
 	foley.sound = sound
 	foley.hud = hud
@@ -300,6 +310,7 @@ func _ready() -> void:
 	Session.cleared.connect(_on_cleared)
 	Session.left.connect(func(reason: String) -> void: say(reason))
 	game.happened.connect(_on_event)
+	game.pings.shown.connect(func(kind: int) -> void: sound.play("ping_enemy" if kind == Pings.ENEMY else "ping"))
 	multiplayer.peer_connected.connect(func(_id: int) -> void: get_tree().paused = false)
 	apply.all()
 	get_viewport().size_changed.connect(_size_map)
@@ -917,11 +928,16 @@ func _on_event(e: Dictionary) -> void:
 			sound.play("stolen_us" if e.crew == me.crew else "stolen_them")
 		"tunnels":
 			sound.play("tunnels")
+		"overtime":
+			var ours: bool = e.crew == me.crew
+			hud.note("GET IT HOME" if ours else "KEEP THEM OFF THE CART", Look.side(ours))
+			sound.play("count_go")
 		"round_end":
-			if e.reason != "captured": # that one won the match, which is heard next
+			if e.reason != "captured" and not music.tells(): # that one won the match, which is heard next
 				sound.play("round_none" if e.winner < 0 else "round_won" if e.winner == me.crew else "round_lost")
 		"match_end":
-			sound.play("match_won" if e.winner == me.crew else "match_lost")
+			if not music.tells(): # it has ended the last round already
+				sound.play("match_won" if e.winner == me.crew else "match_lost")
 
 
 func _process(dt: float) -> void:
@@ -1097,6 +1113,12 @@ func _yard_screens(me: Player) -> void:
 	hud.camera = me.camera
 
 
+## Marks what you look at for your crew: not from a page over the game, and not while typing.
+func _ping() -> void:
+	if not _screen_up() and not kit_page.visible and not options.up and not get_viewport().gui_get_focus_owner() is LineEdit:
+		game.pings.ask()
+
+
 ## The key that brings the choice back, and puts it away again.
 func _rechoose() -> void:
 	var me: Player = Session.local
@@ -1203,6 +1225,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("abilities") and not event.is_echo():
 		show_kit(not kit_page.up)
+	if event.is_action_pressed("ping") and not event.is_echo():
+		_ping()
 	if game.practice: # no vote, no pick, no scores
 		return
 	if event.is_action_pressed("choose") and not event.is_echo():

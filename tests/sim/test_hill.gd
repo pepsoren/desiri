@@ -130,7 +130,9 @@ func _rooms() -> void:
 				c.that(walk < 75.0, "%s, %.0f%%: %.0f m on foot from %s" % [MapData.route_names()[route], share * 100, walk, door.pose.origin])
 			print("  %s, crew %d hauls: rooms %s" % [MapData.route_names()[route], a, used.keys()])
 			_steal_by(r, b)
-			c.that(not r.tunnels_open(a) and not r.tunnels_open(b), "none while it goes back")
+			c.that(r.tunnels_open(b) and not r.tunnels_open(a), "the thieves keep them while it is still out there")
+			_time_until(r, _escort.bind(r, b), func() -> bool: return r.path_crew == b)
+			c.that(not r.tunnels_open(a) and not r.tunnels_open(b), "shut once it is pushed all the way back")
 	MapData.terrain.rooms_dug = false
 	var r := _new(0, 0)
 	r.debug_set_cart(0, 0.8)

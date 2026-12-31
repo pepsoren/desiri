@@ -4,7 +4,7 @@ extends RefCounted
 const DT := 0.25
 const KEYS := ["phase", "time_left", "round", "scores", "doors_open", "my_votes", "my_route",
 	"enemy_route", "holder", "holder_route", "first_captor", "capture_crew", "capture", "steal",
-	"cart_pos", "cart_xform", "cart_moving", "fought", "path_crew", "progress", "tunnels_open",
+	"cart_pos", "cart_xform", "cart_moving", "fought", "at_cart", "path_crew", "progress", "overtime", "grace", "tunnels_open",
 	"enemy_tunnels_open", "result", "match_winner"]
 
 

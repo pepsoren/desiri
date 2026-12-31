@@ -68,6 +68,12 @@ func _veiled(p: Player) -> bool:
 	return p.track.act & Kit.ACT_WHAT == Kit.ACT_GONE or p.kit.veiled(p.track.shown)
 
 
+## Whether you can make them out on your screen this moment.
+func sees(p: Player) -> bool:
+	return is_instance_valid(camera) and camera.is_inside_tree() and Session.local != null and _there(p) \
+			and camera.is_position_in_frustum(p.view.global_position + Vector3(0, p.hero.body_height * 0.75, 0)) and _in_sight(p)
+
+
 func _in_sight(p: Player) -> bool:
 	var from := camera.global_position
 	var feet: Vector3 = p.view.global_position

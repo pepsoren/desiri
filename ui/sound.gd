@@ -40,7 +40,7 @@ const CHAT := [-3.0, -1.0, -3.0] # and while one of your crew says something
 const SHOUT := [-10.0, -3.0, -4.0] # and while somebody says their ultimate is coming
 const LET_GO := 45.0 # dB a second back up
 const TOLD := ["azza_frost_step", "korda_tied", "korda_caught", "korda_marked", "korda_grey", "mender_opened", "claim", "seen_through", "staggered", "kill", "ult_ready", "held"] # what you must know about yourself
-const FEEDBACK := ["hit", "hit_big", "kill", "ult_ready", "staggered"] # never pushed back by anything, no room on it
+const FEEDBACK := ["hit", "hit_big", "kill", "ult_ready", "staggered", "ping", "ping_enemy"] # never pushed back by anything, no room on it
 const OWN := ["swing_hit", "claw_hit", "bell_throw", "bell_land", "ring_windup", "ring_up", "ring_down", "ines_volley", "rubble_throw", "moda_shotgun", "moda_wall_up", "overload_start", "reva_dash", "reva_bump", "reva_rush", "reva_unseen_windup", "azza_fire_hit", "azza_frost_creep", "azza_drain_hit", "sella_harvest", "sella_sling_throw", "korda_lash_hit", "korda_flip_far", "korda_flip_first", "anka_hit", "anka_hit_built", "anka_magnet_full", "anka_blast", "anka_blast_full", "anka_grab", "anka_slam", "anka_slam_bare", "mender_bound", "bali_leap_hit", "bali_throw", "bali_spear_in", "bali_kick_hit", "bali_flying_kick_hit", "bali_home"]
 const OWN_ULT := ["toll_windup", "toll", "ines_bore_charge", "ines_bore", "cave_start", "cave_drop", "every_light_buzz", "every_light_on", "sail_crack", "sail_open", "moda_rally_roar", "moda_rally_on", "azza_black_windup", "azza_black", "sella_seed_windup", "sella_seed_open", "korda_reel_wind", "korda_reel_open", "anka_restart", "anka_rise", "mender_send", "mender_off", "mender_pounce", "mender_burst", "bali_plant", "bali_rise", "bali_dive", "bali_dive_short", "bali_dive_hit", "bali_dive_ground"]
 ## What you do and what is done to you, on top of the same sound from somebody else, dB.
@@ -466,6 +466,11 @@ func make_room_for(seconds: float, how := TALK) -> void:
 	if now >= _talk_until or how[0] <= _talk[0]:
 		_talk = how
 	_talk_until = maxi(_talk_until, now + int(seconds * 1000.0))
+
+
+## By how many dB the fight steps back for a voice just now. The music does the same (ui/music.gd).
+func talk() -> float:
+	return _talk[0] if Time.get_ticks_msec() < _talk_until else 0.0
 
 
 func _process(dt: float) -> void:

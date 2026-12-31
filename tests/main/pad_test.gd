@@ -420,6 +420,9 @@ func _vote() -> void:
 	await press(JOY_BUTTON_DPAD_LEFT)
 	await wait(0.2)
 	check(main.game.state.my_votes.get(me.id) == 1, "D-pad left changes it from the base")
+	await press(JOY_BUTTON_DPAD_UP)
+	await wait(0.3)
+	check(main.game.state.my_votes.get(me.id) == 0 and main.game.pings.live.is_empty(), "D-pad up is the first way during the vote, not a ping")
 	await press(JOY_BUTTON_LEFT_STICK)
 	await wait(0.3)
 	check(pick.visible and pick.loadout, "L3 brings the loadout back")
@@ -509,6 +512,12 @@ func _playing() -> void:
 	open = _open_ground(me)
 	check(open != Vector3.ZERO, "open ground to try things on (%s)" % open)
 	await _home(me)
+
+	me.look.y = -0.5
+	await wait(0.2)
+	await press(JOY_BUTTON_DPAD_UP)
+	check(main.game.pings.live.has(me.id), "D-pad up pings in play")
+	me.look.y = 0.0
 
 	var from: Vector3 = me.global_position
 	axis(JOY_AXIS_LEFT_Y, -0.15)

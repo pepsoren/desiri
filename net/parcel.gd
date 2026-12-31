@@ -7,7 +7,7 @@ const LONGEST := 800 ## Bytes in one piece.
 const MOST := 1 << 17 ## Bytes of all its pieces.
 ## What every state has, in the order it travels. Whatever else is in one travels with its name.
 const STATE := ["phase", "time_left", "round", "scores", "doors_open", "my_votes", "my_route", "enemy_route", "holder", "holder_route",
-	"first_captor", "capture_crew", "capture", "steal", "cart_pos", "cart_xform", "cart_moving", "fought", "path_crew", "progress",
+	"first_captor", "capture_crew", "capture", "steal", "cart_pos", "cart_xform", "cart_moving", "fought", "at_cart", "path_crew", "progress", "overtime", "grace",
 	"tunnels_open", "enemy_tunnels_open", "result", "match_winner", "tick"]
 
 

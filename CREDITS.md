@@ -657,6 +657,54 @@ Anka's (`audio2/anka.py`), also all CC0 1.0:
 - https://freesound.org/people/kyles/sounds/637987/ by kyles (truck)
 - https://freesound.org/people/newagesoup/sounds/348243/ by newagesoup (truck)
 
+## Music
+
+`music/desiri`: written and played for the game, from these recordings, all CC0 1.0 (public domain). No loops or breaks from records.
+
+Instruments:
+- Cello short bows and plucks: [Karoryfer x bigcat cello](https://github.com/sfzinstruments/karoryfer-bigcat.cello)
+- Bowed double bass inside the moving bass: [D. Smolken double bass](https://github.com/sfzinstruments/dsmolken.double-bass)
+- Solo violin (the tune), cello section, viola section, solo contrabass: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios / Sam Gossner
+- Upright piano (Knight, sampled by Simon Dalzell, Ivy Audio), cymbals, orchestral bass drum, brake drum, anvil: [VCSL](https://github.com/sgossner/VCSL), Versilian Studios
+- Drum kit: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), Versilian Studios and Karoryfer Samples
+- Extra snare rimshots and kick: [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums), Karoryfer Samples
+
+Single recordings from Freesound:
+- room for the drums: [LA Metro Garage IR (Impulse Response)](https://freesound.org/people/djericmark/sounds/724682/) by djericmark
+- hall for strings and bells: [IR_ST_Church_01.wav](https://freesound.org/people/Tim_Verberne/sounds/537629/) by Tim_Verberne
+- tape hiss: [Cassette Tape Hiss](https://freesound.org/people/Robo9418/sounds/871027/) by Robo9418
+- low boom: [Cinematic Boom Long Tail](https://freesound.org/people/Qvantor/sounds/879262/) by Qvantor
+- wind: [Ambiance_Wind_Strong_Warehouse_Loop.wav](https://freesound.org/people/Nox_Sound/sounds/591664/) by Nox_Sound
+- church bell: [Old Church Bell (no noise)](https://freesound.org/people/igroglaz/sounds/633208/) by igroglaz
+- bell big: [temple bell 001.wav](https://freesound.org/people/tec_studio/sounds/668646/) by tec_studio
+- metal groan: [Metallic Groan](https://freesound.org/people/hinchinbrook/sounds/496836/) by hinchinbrook
+- metal groan: [Old_Truck_Metal_Squeaks-Creaks-Rattle-Impact_Small_Squeaks_Noisey.wav](https://freesound.org/people/dilsun/sounds/508277/) by dilsun
+- metal groan: [Old_Truck_Metal_Squeaks-Creaks-Rattle-Impact_Close_Door_Impact.wav](https://freesound.org/people/dilsun/sounds/508275/) by dilsun
+
+Made from nothing: Sub bass, the saw half of the moving bass, the body of the big kick and snare.
+
+`music/haul` and `music/stairs`: the same sources as `music/desiri`, and for the first one also, all CC0 1.0:
+- locker door: [door metal locker or shed close hard slam rattle solid nice.wav](https://freesound.org/s/450792/) by kyles
+- road sign: [Street Sign Gong - 02](https://freesound.org/s/711880/) and [- 03](https://freesound.org/s/711881/) by robin.kaf
+- anvil: [Metallic Slam (Anvil)](https://freesound.org/s/841804/) by OOF9
+
+`music/duduk`: the duduk is built from these recordings. They were cut into single notes, retuned by at most two semitones, filtered and joined into new melodies; the held note under them the same way.
+- "Duduk.wav" by juskiddink, https://freesound.org/people/juskiddink/sounds/180004/ ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), changed as said above
+- "Duduk 2.wav" by juskiddink, https://freesound.org/people/juskiddink/sounds/183454/ ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), changed as said above
+- "Duduk 3.wav" by juskiddink, https://freesound.org/people/juskiddink/sounds/184267/ ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), changed as said above
+- "escala1.mp3" by arakedikian, https://freesound.org/people/arakedikian/sounds/380473/ ([CC BY 3.0](http://creativecommons.org/licenses/by/3.0/)), changed as said above
+- "escala2.mp3" by arakedikian, https://freesound.org/people/arakedikian/sounds/380472/ ([CC BY 3.0](http://creativecommons.org/licenses/by/3.0/)), changed as said above
+- "escala3.mp3" by arakedikian, https://freesound.org/people/arakedikian/sounds/380478/ ([CC BY 3.0](http://creativecommons.org/licenses/by/3.0/)), changed as said above
+- "dinamicas.mp3" by arakedikian, https://freesound.org/people/arakedikian/sounds/380474/ ([CC BY 3.0](http://creativecommons.org/licenses/by/3.0/)), changed as said above
+
+These seven are not CC0: they are also named in the game (`ui/credits.gd`, Settings > Sound > Credits), and have to stay there as long as this track is in it. Everything else in this track comes from the same CC0 sources as `music/desiri`.
+
+`music/wire`: strings, cymbals, bass and drums from the same sources as `music/desiri`; its own sounds, all CC0 1.0:
+- oud: [g2.wav](https://freesound.org/s/172682/) by hammondman; [a2.wav](https://freesound.org/s/172683/) by hammondman; [c3.wav](https://freesound.org/s/172684/) by hammondman; [#2 Oud Motif F#1.wav](https://freesound.org/s/550874/) by tarane468; [#1 Oud Motif D1.wav](https://freesound.org/s/550876/) by tarane468; [#7 Oud Motif D3.wav](https://freesound.org/s/550877/) by tarane468; [#6 Oud Motif A2.wav](https://freesound.org/s/550878/) by tarane468; [#5 Oud Motif F#2.wav](https://freesound.org/s/550879/) by tarane468; [#4 Oud Motif D2.wav](https://freesound.org/s/550880/) by tarane468; [#8 Oud Motif F#3.wav](https://freesound.org/s/550882/) by tarane468
+- bağlama: single notes by fcerim, freesound [717176](https://freesound.org/s/717176/), [717177](https://freesound.org/s/717177/), [717180](https://freesound.org/s/717180/), [717184](https://freesound.org/s/717184/), [717186](https://freesound.org/s/717186/), [717188](https://freesound.org/s/717188/), [717191](https://freesound.org/s/717191/), [717192](https://freesound.org/s/717192/), [717194](https://freesound.org/s/717194/), [717196](https://freesound.org/s/717196/), [717198](https://freesound.org/s/717198/), [717199](https://freesound.org/s/717199/), [717200](https://freesound.org/s/717200/), [717202](https://freesound.org/s/717202/)
+- darbuka: [Dum1.wav](https://freesound.org/s/691748/) by hollandm; [Dum2.wav](https://freesound.org/s/691749/) by hollandm; [Dum3.wav](https://freesound.org/s/691750/) by hollandm; [Tek1.wav](https://freesound.org/s/691751/) by hollandm; [Tek2.wav](https://freesound.org/s/691752/) by hollandm; [Tek3.wav](https://freesound.org/s/691753/) by hollandm; [Flick.wav](https://freesound.org/s/691756/) by hollandm; [Flick2.wav](https://freesound.org/s/691757/) by hollandm; [Doumbek_Doum.wav](https://freesound.org/s/268708/) by gregstullsoundlab
+- light darbuka strokes, frame drum, tambourine: [VCSL](https://github.com/sgossner/VCSL), Versilian Studios
+
 ## Interface
 
 - **Inter** 4.1 (`ui/fonts/inter.ttf`), by The Inter Project Authors, SIL Open Font License 1.1 (`ui/fonts/OFL.txt`). https://github.com/rsms/inter

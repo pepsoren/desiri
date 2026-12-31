@@ -1,0 +1,542 @@
+{
+"build_2_low.ogg": [
+"cb54f7174941a485a5bf4c6e87950696f946b2e0",
+151695
+],
+"build_2_mids.ogg": [
+"fd469a1bfc7bace995bfaed7c1fe1d2cdb189845",
+155867
+],
+"build_2_tops.ogg": [
+"ae410d8c874e74fe81cbc4871fd856a98d171079",
+167981
+],
+"build_2_tune.ogg": [
+"fc92c09a288e842ed24471c1dc52388f1885312e",
+200160
+],
+"build_4_low.ogg": [
+"6e42f4abf371a48cf8cb5e4ff0a7ccbdd17b91db",
+285648
+],
+"build_4_mids.ogg": [
+"864a35a8cd9b277e412b37a28cfd5c6e93e11646",
+294608
+],
+"build_4_tops.ogg": [
+"ab576016c416e3b0561ef86225709fba0b02640a",
+301933
+],
+"build_4_tune.ogg": [
+"b44cbb0a17b21be90855ec26dc54f58cc62a3e1c",
+334112
+],
+"build_8_low.ogg": [
+"8fe9b08a43642dcdfefe3c3489f617424f2acc62",
+553554
+],
+"build_8_mids.ogg": [
+"d4a37e25c7067bcaf2f9324a4730c320b8e6dd8e",
+559358
+],
+"build_8_tops.ogg": [
+"c75e4f5a37ed612447c973223555eb9684eca66f",
+565960
+],
+"build_8_tune.ogg": [
+"8eaf15bc04bdeebcc7aaf596b344d573085a833f",
+602507
+],
+"bye_a_tune.ogg": [
+"682d7f53a3f228a95679e70e880c541f0fd6beb0",
+197957
+],
+"bye_b_tune.ogg": [
+"264f0b96fcf31c3cdb39b208e0e972f69beacada",
+244447
+],
+"calm_bare_low.ogg": [
+"4c291ff01dcf62a3d1f35fc02660c70392af2ad8",
+1063715
+],
+"calm_bare_mids.ogg": [
+"51c068de097218c88a65851d3c364ec53f231bcf",
+1319275
+],
+"calm_bare_tops.ogg": [
+"b355f8d5071436ca053957422e1822bdff10810c",
+1101148
+],
+"calm_bare_tune.ogg": [
+"3bf3adb8608ce3ee75e60c9b11cfb4a0b023cabe",
+0
+],
+"calm_tune_low.ogg": [
+"c7cb9dc6c43bd8662f3520d6480217af548f3d93",
+1078447
+],
+"calm_tune_mids.ogg": [
+"5cc194dcf6930534a8dbaf915410babf41025b47",
+1166103
+],
+"calm_tune_tops.ogg": [
+"d3c289389ecc5abdc07ae011e667176377810938",
+1105605
+],
+"calm_tune_tune.ogg": [
+"eb96ad1cf876ca07d27ba1081e93642b3f354a49",
+1127269
+],
+"calm_walk_low.ogg": [
+"561c455c4db8d5cfbd9531a9cf93e2e6650fab13",
+1078568
+],
+"calm_walk_mids.ogg": [
+"254dd577120efd57ed8e85eccdf77a5b109a38b1",
+1314800
+],
+"calm_walk_tops.ogg": [
+"e82b79b89d10db2ec41b7e78a5018f5a95e485f2",
+1113773
+],
+"calm_walk_tune.ogg": [
+"3bf3adb8608ce3ee75e60c9b11cfb4a0b023cabe",
+0
+],
+"drive_a_tops.ogg": [
+"8a9f99983c80030ca2753a958832f634c550d0a6",
+580989
+],
+"drive_b_tops.ogg": [
+"d7fb2a5b06a49d16686f8f4517d1874766950c1f",
+579924
+],
+"end_lost_low.ogg": [
+"549ee9d3315d9966084c311835f6dfe0a09afddf",
+491845
+],
+"end_lost_mids.ogg": [
+"2c938c717542339f5efdfff98c51fbb848a6dc84",
+511889
+],
+"end_lost_tops.ogg": [
+"1b062266639f11a0bb42a561783330cdc7a4ca98",
+206594
+],
+"end_lost_tune.ogg": [
+"a41340f310704e1bafda00924a846bdfe309c55d",
+281938
+],
+"end_won_low.ogg": [
+"147c462c4b8269dec2ad32a4e4282d56ec4e8ece",
+519265
+],
+"end_won_mids.ogg": [
+"fe05923c666df8bfb02f7eba865d57123452e2f7",
+647511
+],
+"end_won_tops.ogg": [
+"26f7bed25914ecd35b3fa41bdda8b1df4759ecdb",
+445479
+],
+"end_won_tune.ogg": [
+"701828f9a8fc61b2b1b35668a296b72e3cb4858e",
+400490
+],
+"fall_a_tops.ogg": [
+"ebee763dcbc74d72e025cca06a2787a52074553c",
+557742
+],
+"fall_b_tops.ogg": [
+"b19687c3f6f4c70fa8d9ffdd8167a7aeb64eabd5",
+557812
+],
+"fight_half_low.ogg": [
+"1ec550f97333620831fed2799c8df7c61dcd8a64",
+1079878
+],
+"fight_half_mids.ogg": [
+"c3ddf4d5137ad4af82ea7bd4cab73fee075ed094",
+1123045
+],
+"fight_half_tops.ogg": [
+"c6e2992b3e08703c7ac8c33101c32db0302c9e29",
+1114973
+],
+"fight_half_tune.ogg": [
+"fa18ab2f568c711c5e94801e2ffc0f12c4eca641",
+1139910
+],
+"fight_long_low.ogg": [
+"a9c7164667f3640fafdda96ad5c1ee6a2cfd71da",
+1065756
+],
+"fight_long_mids.ogg": [
+"1651e5cd2758574f4ed6c0388f25a64e22a2a04e",
+1123739
+],
+"fight_long_tops.ogg": [
+"a95d57bf5c4fbafbc5a26b9c8680b1cc9b6b4e4a",
+1113422
+],
+"fight_long_tune.ogg": [
+"7f576c007099a5bacdcfb2608fdc27eef14227a2",
+1129594
+],
+"fight_roll_low.ogg": [
+"e3811ac9016ae33aa3da9758ad51b658cea4d567",
+1065759
+],
+"fight_roll_mids.ogg": [
+"32732e7fb6c99ef20d172cc806cb5ba1c98fd222",
+1118810
+],
+"fight_roll_tops.ogg": [
+"b0e8348c31e7ae203a19dda8efb25dd4bb7f4d32",
+1112093
+],
+"fight_roll_tune.ogg": [
+"926cadbde40a089887c9f6d34372da584c5ecee1",
+1115218
+],
+"fight_tune_low.ogg": [
+"dcf0b4337d486c79cdbc0776fd6db4618fb01143",
+1065757
+],
+"fight_tune_mids.ogg": [
+"d39532fb03048b6524bf7e5ae7a91a9154d64a0d",
+1120093
+],
+"fight_tune_tops.ogg": [
+"5a337d85311a5549aa611e5333f676b51e7ed7b5",
+1114925
+],
+"fight_tune_tune.ogg": [
+"891c4964678897ce821cae866252720ebeb41d27",
+1151417
+],
+"fill_bar_low.ogg": [
+"2f03d9e422e28e17a0fcff54f22bfe24a18ce8bb",
+76399
+],
+"fill_bar_mids.ogg": [
+"9cf0b8214ce48086fa68858c37e6f531285f52ad",
+0
+],
+"fill_bar_tops.ogg": [
+"e3dfb4d5a779049ff97280371c2473b065e2c450",
+114269
+],
+"fill_bar_tune.ogg": [
+"524b47997ac7bb68574e67f5f715f5027a8940ba",
+0
+],
+"fill_beat_low.ogg": [
+"53c9efa4fd0327971727286483fcba235c0c520a",
+24737
+],
+"fill_beat_mids.ogg": [
+"5195a9469d0120fca99aa6245cd9eed2fc65cf3c",
+0
+],
+"fill_beat_tops.ogg": [
+"423634782ce01065633ab6698335bd272449560c",
+62954
+],
+"fill_beat_tune.ogg": [
+"eb1dc0e05984a4a9225eaaba603381e7bf7f6a14",
+0
+],
+"fill_half_low.ogg": [
+"77f2abc639fc1657df0508ad6e90259036e46e3a",
+42839
+],
+"fill_half_mids.ogg": [
+"fd4438ad53cd9e4adc4350b32f0cb0a77979e340",
+0
+],
+"fill_half_tops.ogg": [
+"56f92c91a86d2057a680a31bbd78a3d77c5bcdc1",
+79638
+],
+"fill_half_tune.ogg": [
+"6c025532ff4e67d776b3163bc8735f39c41e222a",
+0
+],
+"high_chase_low.ogg": [
+"c3ba4fe331e139e21d43eb556a033a6aa32ea87f",
+1065712
+],
+"high_chase_mids.ogg": [
+"d38feecbcad149493486add8cf4400e190f6e368",
+1074639
+],
+"high_chase_tops.ogg": [
+"6bfd580d34cb2e3f7c833cbbbf78f15b402eb9ab",
+1116403
+],
+"high_chase_tune.ogg": [
+"94cec5a1bca098296bdf186ce53cf79365ea0029",
+1156674
+],
+"high_wall_low.ogg": [
+"2e8b02d08894f44cc1b3bbd00de8cd3d11aa22f9",
+529908
+],
+"high_wall_mids.ogg": [
+"114693380cb8e5e1199946e3b11bca56e31e361e",
+607363
+],
+"high_wall_tops.ogg": [
+"69022e2a7c804b9cee2499498eb652a44ff445e3",
+590767
+],
+"high_wall_tune.ogg": [
+"aacbd3c5870fcffd00760d863ee8d717d880a8da",
+0
+],
+"lift_a_tops.ogg": [
+"0eab80627fe05129a86dec048b26246f0701d7da",
+114633
+],
+"lift_b_tops.ogg": [
+"b2aaeb388f2b4e1fcb6dd7c5f15575419f0d86e6",
+115082
+],
+"menu_answer_low.ogg": [
+"3ca0027f5cc73ba6446d2cf17b56de0f5cea2de5",
+1320613
+],
+"menu_answer_mids.ogg": [
+"2aee2ec764170b29211f8db62cd86c9b0430eb40",
+1314800
+],
+"menu_answer_tops.ogg": [
+"35048b80428f108f3cda97a5debd12f811939942",
+1095804
+],
+"menu_answer_tune.ogg": [
+"30c08a815ac593b98dbcf5941c5046a0d3466f27",
+1121296
+],
+"menu_bare_low.ogg": [
+"9b83e6ee9f91c412f2aa27734a7132d57dd08078",
+1325235
+],
+"menu_bare_mids.ogg": [
+"86edc3a97d882d6aa924c2f5398abb450cd985e7",
+1319090
+],
+"menu_bare_tops.ogg": [
+"fc0223738c50f46dc49bb583ed36710ff017613d",
+0
+],
+"menu_bare_tune.ogg": [
+"3bf3adb8608ce3ee75e60c9b11cfb4a0b023cabe",
+0
+],
+"menu_drum_low.ogg": [
+"099d7634fc5897a186ee198f83b7b62fd9857736",
+1071934
+],
+"menu_drum_mids.ogg": [
+"3f5b7670064c06216adcb9c0baf53223762c3e63",
+1313985
+],
+"menu_drum_tops.ogg": [
+"1be47de7a45b70f81efa13f205e581a02834da14",
+1112157
+],
+"menu_drum_tune.ogg": [
+"e86a44ddbf7e15a1d9c8dbf1408fb35b8bcd2d54",
+1036802
+],
+"menu_fall_low.ogg": [
+"8df194be5d279d7db8fe74be891cc289a997d0d4",
+1318774
+],
+"menu_fall_mids.ogg": [
+"e4da7cabe324ae278c7c568a110e3a1be0c1aa18",
+1314789
+],
+"menu_fall_tops.ogg": [
+"fc0223738c50f46dc49bb583ed36710ff017613d",
+0
+],
+"menu_fall_tune.ogg": [
+"9042708f3e9e3823f8a8ed2a404836a07962d903",
+1127426
+],
+"menu_room_low.ogg": [
+"0e84e1bbd56797fd223fa7717278dfc12577416d",
+1071378
+],
+"menu_room_mids.ogg": [
+"9da8084b67c1e724a0ea763434d23a55993f5f35",
+1319092
+],
+"menu_room_tops.ogg": [
+"fc0223738c50f46dc49bb583ed36710ff017613d",
+0
+],
+"menu_room_tune.ogg": [
+"3bf3adb8608ce3ee75e60c9b11cfb4a0b023cabe",
+0
+],
+"menu_start_low.ogg": [
+"7da5226c613fc91e309ee273995b987a5b99f6db",
+1586679
+],
+"menu_start_mids.ogg": [
+"0a8e8c4e586dfd9bda5839321f6e7711fec9f8f1",
+1580639
+],
+"menu_start_tops.ogg": [
+"f9f3c5c6c0fd300f6e7541496c9dd55faadf1ff8",
+1375555
+],
+"menu_start_tune.ogg": [
+"f0f8d5fd934d208931e1c5188234da95dd26859d",
+1411889
+],
+"menu_strings_low.ogg": [
+"c9ac547de1aba0dac2c99d18ca625d49914a67ea",
+1077731
+],
+"menu_strings_mids.ogg": [
+"c6b26937502e5a9cedb18e93e52b9c9d388c73a1",
+1312239
+],
+"menu_strings_tops.ogg": [
+"147ad8af69fd1a9c65345f73673c43645d908041",
+1103951
+],
+"menu_strings_tune.ogg": [
+"3bf3adb8608ce3ee75e60c9b11cfb4a0b023cabe",
+0
+],
+"pick_low_low.ogg": [
+"2ccb805040c8c1e80d9117888d9270aac2139d34",
+1078676
+],
+"pick_low_mids.ogg": [
+"abfa495b04cd192ebe372949ece5b6b74db7547f",
+1146585
+],
+"pick_low_tops.ogg": [
+"01f175e1c8e9e6466f33c5472dde29220a7d7aba",
+1116335
+],
+"pick_low_tune.ogg": [
+"c0d014e7d0998244b276c78549b82af0b0e676a8",
+1137810
+],
+"pick_wait_low.ogg": [
+"819fd3ce35a6c111012e642c176ded1e2366d926",
+1078897
+],
+"pick_wait_mids.ogg": [
+"ad4a14c36def9a09f6f3cb57864e2f77812eaa21",
+1156808
+],
+"pick_wait_tops.ogg": [
+"3d9861d153e9057b748cea7131ba20ebb3e3104e",
+1119502
+],
+"pick_wait_tune.ogg": [
+"3bf3adb8608ce3ee75e60c9b11cfb4a0b023cabe",
+0
+],
+"pick_walk_low.ogg": [
+"dc51f2c9ed1dfa36ec8850feff4d75475da0d28b",
+1078647
+],
+"pick_walk_mids.ogg": [
+"22eb408be6214667bc94a2a6f71707aee63b9b15",
+1158312
+],
+"pick_walk_tops.ogg": [
+"9fa94a1ba14042e67e69b07a36e6856a83c97e40",
+1110758
+],
+"pick_walk_tune.ogg": [
+"4d6a949af758393f854ce94c311927d1f9c03952",
+1135037
+],
+"run_open_low.ogg": [
+"3721796d257e681d268face2d5a0b0a3222e048d",
+1065713
+],
+"run_open_mids.ogg": [
+"9b979da7b4ed6ce17b7d0fa4046e5b3f4e3445c1",
+1073073
+],
+"run_open_tops.ogg": [
+"ceffc550706592d8157968b335171851054115fd",
+1118961
+],
+"run_open_tune.ogg": [
+"acea24541642ae94034482b7f3b71f2ef0dc167e",
+1154138
+],
+"run_wide_low.ogg": [
+"cd5a6ca4effe9673132885fa66871a4c00e1aa2d",
+1065707
+],
+"run_wide_mids.ogg": [
+"eb9280d90ff8a7c88717ee9d455e4a200bf5d0cb",
+1074640
+],
+"run_wide_tops.ogg": [
+"998f80f0e439c7d51933b97dd9abc05d31de0c46",
+1116820
+],
+"run_wide_tune.ogg": [
+"b48635d4b585862b31860fdd7800eb42eb07f510",
+1148033
+],
+"swell_mids.ogg": [
+"72b100dab087d1a489246f66178bce2611176c62",
+193010
+],
+"tie_b_mids.ogg": [
+"466da8f2cbfd988f527722088e63cb47d920abe0",
+423300
+],
+"tie_cs_mids.ogg": [
+"3a3a50d3e92bf257f273ca7b409d956852b7bd9b",
+416643
+],
+"tie_ds_mids.ogg": [
+"ab07e27d64d1ba86b7d23a4ff9c663832a716925",
+416643
+],
+"tie_e_mids.ogg": [
+"098146ef3b6e5d500abc151562fb5aae275e9560",
+422135
+],
+"tie_fs_mids.ogg": [
+"c4b78b0555fd3b0d3a33b9c005a4b4ee4d08a37f",
+416643
+],
+"tie_gs_mids.ogg": [
+"c7426c6d2f84aa3add541faa41d526d67d7b8c51",
+422135
+],
+"up_fight_a_tune.ogg": [
+"7e60e942b9dbff625f465e3b11f5a236a65ce13f",
+169148
+],
+"up_fight_b_tune.ogg": [
+"f3e5ef90f590fa300ae8d3aa464b34afaf357d3a",
+168444
+],
+"up_high_a_tune.ogg": [
+"88085d1df287605ec62e3b3f6d1c94933aaebaec",
+149690
+],
+"up_high_b_tune.ogg": [
+"19674a10fd2155b7bed037b7bbcaa38f8a2826ac",
+148197
+]
+}

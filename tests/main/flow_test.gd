@@ -6,6 +6,7 @@ extends Node3D
 const Game := preload("res://main/game.gd")
 const Player := preload("res://player/player.gd")
 const MAP := preload("res://map/map.tscn")
+const OVERTIME_LONGEST := 240.0 # seconds: a fight over the cart ends some time
 
 var MATCHES := 20 # fewer: --matches=3
 var SEED := 11 # another: --seed=12
@@ -35,6 +36,9 @@ var end_play_at := 0
 var cut_vote_at := 0
 var theft_until := 0 # while a cart theft is being staged
 var thefts := 0
+var overtimes := 0
+var overtime_from := -1
+var longest_overtime := 0.0
 var most_things := 0
 var wait_left := -1.0
 
@@ -103,6 +107,7 @@ func _ready() -> void:
 	check(hurried > 0, "votes were cut short when every person had chosen (%d)" % hurried)
 	check(rematches > 0, "match ends were cut short when every person said Again (%d)" % rematches)
 	check(thefts > 0, "carts were stolen (%d)" % thefts)
+	print("overtimes: %d, the longest %.0f s" % [overtimes, longest_overtime])
 	check(best_seen.size() == 4, "the best numbers covered all four: %s" % [best_seen.keys()])
 	check(wrong.is_empty(), "nothing went wrong on the way %s" % wrong)
 	check(most_things < 120, "nothing piles up in the world (most things at once %d)" % most_things)
@@ -245,6 +250,14 @@ func _invariants() -> void:
 	var shut := rules.phase == RoundRules.Phase.VOTE
 	note(Session.server.veil.on == shut and map.doors_open != shut, "doors and veil follow the vote")
 	var longest: float = [Tuning.VOTE_TIME, 60.0, Tuning.RESULT_TIME, Tuning.MATCH_END_TIME][rules.phase]
+	if rules.overtime: # the clock ran out on its own with the holders at their cart: the round runs on
+		if overtime_from < 0:
+			overtimes += 1
+			overtime_from = tick
+		longest_overtime = maxf(longest_overtime, (tick - overtime_from) / 60.0)
+		longest += OVERTIME_LONGEST
+	else:
+		overtime_from = -1
 	note((tick - phase_at) / 60.0 <= longest + 1.0, "no phase overstays (%s)" % rules.phase)
 	most_things = maxi(most_things, Session.things.all.size())
 	for crew in 2:

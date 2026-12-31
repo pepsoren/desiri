@@ -499,13 +499,18 @@ func _haul(state: Dictionary, mine: Array[Player]) -> void:
 		rest.append(r.front)
 	while at_cart.size() < 1 and rest:
 		at_cart.append(rest.pop_front())
+	if state.overtime: # a moment with nobody on it ends the round: everybody stays with it
+		at_cart.append_array(rest)
+		rest.clear()
 	for i in at_cart.size():
 		# the cart between them and the others, one at each side
 		var off := -danger * 3.1 + danger.cross(Vector3.UP) * (1.2 if i == 0 else -1.2)
 		if threat == Vector3.INF:
 			off = right * (2.5 if i % 2 == 0 else -2.5) - forward * 0.8
-		job.call(at_cart[i], "escort", _beside(cart, off), 4.5, 0.0)
-		(bots.brains[at_cart[i].id] as Brain).firm = i == 0
+		if state.overtime: # round its far side, and no further off than still counts
+			off = (-danger * 3.0).rotated(Vector3.UP, (i % 5 - 2) * 0.8)
+		job.call(at_cart[i], "escort", _beside(cart, off), 2.0 if state.overtime else 4.5, 0.0)
+		(bots.brains[at_cart[i].id] as Brain).firm = i == 0 or state.overtime
 	var fight: bool = foes > 0 and stopped
 	for p in rest:
 		if p == r.front: # before the others, where they come from
@@ -597,7 +602,7 @@ func _chase(state: Dictionary, mine: Array[Player]) -> void:
 			b.leash = 7.0
 			b.crew_job = "gather"
 			continue
-		b.crew_job = "steal"
+		b.crew_job = "stop" if state.overtime else "steal" # in overtime there is only getting them off it
 		if clear_now or last or on_it < 2 and p == thief: # hands on it: that alone stops it
 			b.send("steal%d" % _goes)
 			b.goal = _beside(cart, _step_off(p, 1.0).normalized() * 3.0)
@@ -624,7 +629,7 @@ func _chase(state: Dictionary, mine: Array[Player]) -> void:
 			b.leash = 8.0
 			b.roam = 1.4
 		else:
-			b.crew_job = "cut off" if _still < 6 and far > 18.0 else "steal"
+			b.crew_job = "cut off" if _still < 6 and far > 18.0 else "stop" if state.overtime else "steal"
 			b.send("shoot%d" % _goes)
 			b.goal = _along(state, 11.0) + _step_off(p, 1.6) if _still < 6 else _beside(cart, from * 9.0 + _step_off(p, 2.0))
 			b.leash = 10.0

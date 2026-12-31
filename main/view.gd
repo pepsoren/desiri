@@ -12,6 +12,7 @@ const MenuStage := preload("res://main/menu_stage.gd")
 const MAP_RED := Color("e83a30")
 const Vfx := preload("res://vfx/vfx.gd")
 const Watch := preload("res://main/watch.gd")
+const CartRing := preload("res://main/cart_ring.gd")
 
 var game: Node
 var ui: CanvasLayer
@@ -28,6 +29,10 @@ func _ready() -> void:
 	cart = CART.instantiate()
 	add_child(cart)
 	_park()
+	var ring := CartRing.new()
+	ring.game = game
+	ring.cart = cart
+	add_child(ring)
 	var things := ThingsView.new()
 	things.ui = ui
 	things.cart = cart

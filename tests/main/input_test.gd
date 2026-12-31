@@ -28,6 +28,31 @@ func tap(action: String) -> void:
 		await get_tree().process_frame
 
 
+func middle_button() -> void:
+	for pressed: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_MIDDLE
+		e.pressed = pressed
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## The middle button marks the ground ahead, but not from the menu.
+func _ping(me) -> void:
+	var pings: Node = main.game.pings
+	me.look.y = -0.5
+	await wait(0.2)
+	await middle_button()
+	check(pings.live.has(me.id), "the middle button pings")
+	pings.reset()
+	await tap("pause")
+	await middle_button()
+	check(pings.live.is_empty(), "not from the menu")
+	await tap("pause")
+	await wait(0.2)
+
+
 ## A real mouse click on the middle of `on`.
 func click(on: Control) -> void:
 	var at: Vector2 = on.get_viewport().get_screen_transform() * (on.get_global_rect().get_center())
@@ -112,6 +137,7 @@ func _ready() -> void:
 	await wait(0.8)
 	Input.action_release("move_left")
 	check(me.global_position.distance_to(from) > 3.0, "the move keys walk (%.1f m)" % me.global_position.distance_to(from))
+	await _ping(me)
 	if me.hero.gun:
 		var ammo: int = me.ammo
 		await tap("fire")
@@ -139,6 +165,7 @@ func _ready() -> void:
 	Session.leave()
 	await wait(0.3)
 	check(main.ui._menu.visible and not main.ui.hud.visible and Session.players.is_empty(), "Leave goes back to the menu")
+	check(main.game.pings.live.is_empty(), "and no ping is left over")
 	main.ui.play(8834)
 	await wait(0.8)
 	check(Session.local != null and Session.players.size() == 10 and main.game.state.scores == [0, 0], "and hosting works a second time")

@@ -17,8 +17,11 @@ A five against five first-person hero shooter that takes its time. Two crews of 
 2. Both fight for the middle.
 3. Whoever takes it hauls the cart home. It only moves while someone is with it.
 4. The other crew can steal it and haul it to their side instead.
+5. If the clock runs out while the cart is on its way home with its crew beside it, play goes on until it is there or they leave it alone for a few seconds.
 
-Taking the middle is one point at once, bringing the cart home makes it two. Stealing it and bringing it home is two for the thieves. First crew to five wins, on the spot. Bots fill the empty places. While you are down you watch one of your crew.
+Taking the middle is one point at once, bringing the cart home makes it two. Stealing it and bringing it home is two for the thieves. First crew to five wins, on the spot. Bots fill the empty places. While you are down you watch one of your crew. The middle mouse button, or up on the D-pad, marks what you look at for your crew.
+
+The music follows the match: slow in the menu, drum and bass once the base doors open, heavier in a fight, calm on the walk back.
 
 Scrap from fighting and hauling buys items between rounds: four slots, twenty items, any mix, and you can sell again.
 
@@ -76,7 +79,7 @@ Left click attacks; right click, Q and E are the abilities, F1 explains them, B 
 |---|---|
 | `net/` `sim/` `player/` | netcode, rules, movement. The server decides everything |
 | `heroes/` `abilities/` `bots/` | what each hero can do, and how bots play them |
-| `motion/` `vfx/` `ui/` `sounds/` | how it moves, looks and sounds |
+| `motion/` `vfx/` `ui/` `sounds/` `music/` | how it moves, looks and sounds |
 | `map/` | the four maps |
 | `tests/` | headless checks, e.g. `godot --headless --fixed-fps 60 res://tests/abilities/rules_test.tscn` |
 | `docs/` | the idea, the heroes, the art rules, concept pictures |
@@ -84,4 +87,4 @@ Left click attacks; right click, Q and E are the abilities, F1 explains them, B 
 
 ## Credits
 
-Sounds are made from CC0 recordings on Freesound. Netcode clock and tick by [netfox](https://github.com/foxssake/netfox) (MIT). Everything is listed in [CREDITS.md](CREDITS.md).
+Sounds are made from CC0 recordings on Freesound. The music is written for the game and played from such recordings too; the duduk comes from recordings by juskiddink (CC BY 4.0) and arakedikian (CC BY 3.0), cut, retuned and joined into new melodies. Netcode clock and tick by [netfox](https://github.com/foxssake/netfox) (MIT). Everything is listed in [CREDITS.md](CREDITS.md).
