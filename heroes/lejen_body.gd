@@ -61,6 +61,7 @@ func _ready() -> void:
 	_make("lejen")
 	if _own:
 		third = Figure.make("lejen_third", true)
+		third.player = player
 		player.head.add_child(third)
 		own = Own.new(figure, third, player)
 	else:
@@ -69,7 +70,7 @@ func _ready() -> void:
 		var m := figure.mover
 		for i in 2:
 			var bone := "handR" if i == 0 else "handL"
-			var one: Node3D = load("res://art/lejen_gun.glb").instantiate()
+			var one: Node3D = load(Figure.worn("res://art/lejen_gun.glb", player)).instantiate()
 			figure.mark(bone).add_child(one)
 			one.transform = Own.in_hand(m.rig, bone, Grips.hold(i), HAND)
 			one.visible = false

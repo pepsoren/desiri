@@ -21,7 +21,11 @@ A five against five first-person hero shooter that takes its time. Two crews of 
 
 Taking the middle is one point at once, bringing the cart home makes it two. Stealing it and bringing it home is two for the thieves. First crew to five wins, on the spot. Bots fill the empty places. While you are down you watch one of your crew. The middle mouse button, or up on the D-pad, marks what you look at for your crew.
 
-The music follows the match: slow in the menu, drum and bass once the base doors open, heavier in a fight, calm on the walk back.
+The music follows the match: quiet in the menu, hard once the base doors open, heavier in a fight, and it dips when somebody walks near you. There are four songs, another one every round.
+
+Before a match both crews choose their heroes side by side. You see what each one can do, what your own crew picks, and how many of the other crew have locked. Away from the fight for five seconds, you start to heal by yourself.
+
+Who plays through [grapple](https://github.com/pepsoren/grapple) gains levels. Every level is a crate with an outfit or a weapon skin in it, never one you already have. Only playing earns them; nothing is for sale.
 
 Scrap from fighting and hauling buys items between rounds: four slots, twenty items, any mix, and you can sell again.
 

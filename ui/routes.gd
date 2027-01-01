@@ -3,7 +3,7 @@ extends Control
 ## and nothing else. A terrain map is its picture, on your side of the page, with the plates beside it. Mouse on a path or its plate, or the keys on the plates.
 
 signal route_chosen(route: int)
-signal hero_wanted ## Your own picture, in the first vote: the way to your cards.
+signal cards_wanted ## Your own picture, in the first vote: the way to your cards.
 
 const Look := preload("res://ui/look.gd")
 const Binds := preload("res://player/binds.gd")
@@ -47,7 +47,7 @@ func _ready() -> void:
 	hero_button = _clear_button()
 	hero_button.position = Vector2(72, 912)
 	hero_button.size = Vector2(172, 140)
-	hero_button.pressed.connect(func() -> void: hero_wanted.emit())
+	hero_button.pressed.connect(func() -> void: cards_wanted.emit())
 
 
 func _clear_button() -> Button:

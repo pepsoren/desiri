@@ -41,6 +41,7 @@ func run(c: RefCounted, _tree: SceneTree) -> void:
 	_bots(c)
 	_roles(c)
 	_cheats(c)
+	_clothes(c)
 	_secret(c)
 	_heroes_md(c)
 
@@ -189,6 +190,27 @@ func _cheats(c: RefCounted) -> void:
 	p.open_vote(9000)
 	c.that(p.picks[1].hero == 0 and not p.picks[1].locked, "a new match: last hero in view, free to change")
 	c.that(p.request(1, 1, true, 9001), "and changed")
+
+
+func _clothes(c: RefCounted) -> void:
+	var p := _full(12)
+	p.skin_there = func(hero: int, part: String, skin: String) -> bool: return skin == "" or hero == 1 and (skin == "winter" or skin == "rain" and part == "outfit")
+	c.that(not p.dress(1, "winter", "", 1), "nothing to wear before they look at anybody")
+	p.request(1, 1, false, 1)
+	c.that(p.dress(1, "winter", "", 1) and p.view(0)[1].slice(3) == ["winter", ""], "an outfit alone")
+	c.that(p.dress(1, "rain", "winter", 1) and p.view(0)[1].slice(3) == ["rain", "winter"], "and with another one's weapon")
+	c.that(not p.dress(1, "winter", "rain", 1) and not p.dress(1, "../x", "", 1) and p.view(0)[1].slice(3) == ["rain", "winter"], "what there is not changes nothing")
+	c.that(not p.dress(3, "", "", 1) and not p.dress(99, "", "", 1), "not for a bot, nor for nobody")
+	p.request(1, 1, true, 2)
+	c.that(p.view(0)[1].slice(3) == ["rain", "winter"] and p.dress(1, "winter", "winter", 3), "locked: still worn, and can still be changed")
+	p.request(2, 1, false, 3)
+	p.dress(2, "winter", "", 3)
+	p.close()
+	c.that(p.picks[2].hero != 1 and p.view(0)[2].slice(3) == ["", ""], "who gets another hero than they wanted wears nothing of the old one's")
+	c.that(not p.dress(1, "", "", 4) and p.view(1)[1].slice(3) == ["winter", "winter"], "afterwards it stays, and everybody sees it")
+	p.add(20, 0, false, 100)
+	p.request(20, 0, false, 101)
+	c.that(p.dress(20, "", "", 101) and not p.dress(20, "", "", 100 + LATE), "a late comer as long as they may choose")
 
 
 func _secret(c: RefCounted) -> void:

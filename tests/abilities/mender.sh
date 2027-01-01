@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The new healer's rules, headless, one process. Name parts to run only those; `ground --map=hill` is the hill.
 # `tests/abilities/mender.sh bots <seed> <city|hill> [seconds]` lets ten bots play with one of them on each crew.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 scene=mender_test
 limit=200

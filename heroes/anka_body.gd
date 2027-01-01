@@ -65,7 +65,7 @@ var _was_rising := false
 
 func _ready() -> void:
 	_make("anka")
-	hammer = Figure.thing("anka", HAMMER, Desiri.FRIEND, _own)
+	hammer = Figure.thing("anka", HAMMER, Desiri.FRIEND, _own, player)
 	for mi: MeshInstance3D in hammer.find_children("*", "MeshInstance3D", true, false):
 		if _own:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

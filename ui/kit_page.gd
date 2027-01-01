@@ -257,11 +257,13 @@ func _draw_row(a: Dictionary, box: Rect2) -> void:
 		Look.caps(_page, Vector2(box.end.x - 28, middle + 8), "Ult", 24, Look.BONE, 1)
 
 
-static func _wrap(text: String, size_of: int, wide: float) -> PackedStringArray:
+static func _wrap(text: String, size_of: int, wide: float, font: Font = null) -> PackedStringArray:
+	if not font:
+		font = Look.font()
 	var out := PackedStringArray([""])
 	for word in text.split(" "):
 		var more := word if out[-1] == "" else out[-1] + " " + word
-		if out[-1] != "" and Look.width(more, size_of) > wide:
+		if out[-1] != "" and font.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of).x > wide:
 			out.append(word)
 		else:
 			out[-1] = more
@@ -269,13 +271,13 @@ static func _wrap(text: String, size_of: int, wide: float) -> PackedStringArray:
 
 
 ## The same, without one lost word on the last line.
-static func _even(text: String, size_of: int, wide: float) -> PackedStringArray:
+static func _even(text: String, size_of: int, wide: float, font: Font = null) -> PackedStringArray:
 	var units := RegEx.create_from_string("(\\d) (s|m)\\b")
 	text = units.sub(text, "$1\u00a0$2", true)
-	var best := _wrap(text, size_of, wide)
+	var best := _wrap(text, size_of, wide, font)
 	while best.size() > 1:
 		wide -= 20.0
-		var narrower := _wrap(text, size_of, wide)
+		var narrower := _wrap(text, size_of, wide, font)
 		if narrower.size() > best.size():
 			break
 		best = narrower

@@ -9,7 +9,7 @@ dir=$(cd "$(dirname "$0")/.." && pwd); run=$(mktemp -d); pidf=$run/pid
 exec 9>/tmp/hero-shooter-models.lock; flock -n 9 || { echo "another window is already running"; exit 3; }
 used=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits)
 [ "$used" -gt 3400 ] && { echo "video memory already at ${used} MB, not starting"; exit 4; }
-printf '#!/usr/bin/env bash\necho $$ > %q\nexec %s --disable-vsync --windowed --resolution 960x540 %s > %q 2>&1\n' "$pidf" "$([ -n "${GAME:-}" ] && printf '%q' "$(realpath "$GAME")" || printf 'godot --path %q' "$dir")" "$(printf '%q ' "$@")" "$log" > "$run/go"; chmod +x "$run/go"
+printf '#!/usr/bin/env bash\necho $$ > %q\nexport XDG_DATA_HOME=/tmp/desiri-tests\nexec %s --disable-vsync --windowed --resolution 960x540 %s > %q 2>&1\n' "$pidf" "$([ -n "${GAME:-}" ] && printf '%q' "$(realpath "$GAME")" || printf 'godot --path %q' "$dir")" "$(printf '%q ' "$@")" "$log" > "$run/go"; chmod +x "$run/go"
 pid=
 stop(){ [ -n "$pid" ] && kill "$pid" 2>/dev/null; sleep 1; [ -n "$pid" ] && kill -9 "$pid" 2>/dev/null; rm -rf "$run"; }
 trap stop EXIT; trap 'exit 130' INT TERM

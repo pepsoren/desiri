@@ -133,9 +133,15 @@ func set_hero(key: String) -> void:
 	var index := Heroes.find(key)
 	if not here() or not Session.local or index < 0:
 		return
+	_dress_as(key)
 	Session.set_hero(Session.local, index)
 	wear()
 	changed.emit()
+
+
+## In what they last wore as that hero.
+func _dress_as(key: String) -> void:
+	Session.local.wear(key, game.locker.wearing(key, "outfit"), game.locker.wearing(key, "weapon"))
 
 
 ## The cards of the preset in use, for the hero stood in. The tutorial teaches without cards.
@@ -330,6 +336,8 @@ func tick(now: int) -> void:
 	if not here():
 		return
 	_publish()
+	if Session.local:
+		_dress_as(Session.local.hero.key)
 	for p: Player in Session.players.values():
 		p.safe_until = 0 # nobody stands protected in a yard
 		var d: Dummy = dummies.get(p.id)

@@ -60,6 +60,7 @@ static func make() -> Hero:
 
 	var toll := Toll.new()
 	toll.title = "Toll"
+	toll.attacks = true
 	toll.windup = Ability.seconds(1.5)
 	toll.recover = Ability.seconds(0.4)
 	toll.cost = Ability.seconds(150)

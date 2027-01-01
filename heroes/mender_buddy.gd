@@ -29,6 +29,7 @@ var _rim_for: Node
 
 func _ready() -> void:
 	top_level = true
+	pinto.player = _owner()
 	add_child(pinto)
 	add_child(Look.under(0.6))
 

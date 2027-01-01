@@ -13,6 +13,7 @@ signal settings_pressed
 signal quit_pressed
 signal leave_pressed ## Out of the crew.
 signal cancel_pressed ## Not to join after all.
+signal crate_pressed ## To the crates not opened yet.
 signal map_chosen(key: String) ## For a match on this machine.
 
 const Look := preload("res://ui/look.gd")
@@ -23,6 +24,7 @@ const PadMenu := preload("res://ui/pad_menu.gd")
 const Door := preload("res://net/door.gd")
 const Version := preload("res://net/version.gd")
 const Binds := preload("res://player/binds.gd")
+const CrateIcon := preload("res://ui/crate/icon.gd")
 
 const WORDS := [["play", 352.0, 150.0, 420.0, 118], ["games", 560.0, 84.0, 360.0, 60], ["solo", 680.0, 84.0, 920.0, 60],
 		["heroes", 800.0, 84.0, 390.0, 60], ["settings", 920.0, 84.0, 440.0, 60]] ## [word, top, height, the pill's length, size]
@@ -90,6 +92,8 @@ var map_list: Drop ## The map for Bots.
 var quit_button: Button
 var leave_button: Button
 var cancel_button: Button
+var crate_button := Button.new() ## Only there while a crate waits.
+var locker: RefCounted ## main/locker.gd: looked at live, since grapple may answer after the menu stands.
 var solo_open := false
 
 var waits_for := "": set = set_waits ## In a crew somebody else leads: their name.
@@ -117,6 +121,7 @@ var _map_in := Glide.new(0.0, 0.2)
 var _slid := Glide.new(0.0, 0.55)
 var _seen := Glide.new(1.0, 0.3)
 var _dim := Glide.new(1.0, 0.5)
+var _crates := [] # what the crate button says: [crates, level, can be opened]
 
 
 func _ready() -> void:
@@ -182,7 +187,15 @@ func _ready() -> void:
 	for s: Signal in [name_button.mouse_entered, name_button.mouse_exited, name_button.focus_entered, name_button.focus_exited]:
 		s.connect(name_button.queue_redraw)
 	_home.add_child(name_button)
-	for b: Button in [quit_button, leave_button, name_button, cancel_button]:
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+		crate_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	crate_button.hide()
+	crate_button.pressed.connect(func() -> void: crate_pressed.emit())
+	crate_button.draw.connect(_draw_crates)
+	for s: Signal in [crate_button.mouse_entered, crate_button.mouse_exited, crate_button.focus_entered, crate_button.focus_exited]:
+		s.connect(crate_button.queue_redraw)
+	_home.add_child(crate_button)
+	for b: Button in [quit_button, leave_button, name_button, cancel_button, crate_button]:
 		b.focus_entered.connect(_point.bind(PLAY))
 
 	name_box.size = Vector2(400, 96)
@@ -256,6 +269,7 @@ func _place() -> void:
 	leave_button.position = Vector2(quit_button.position.x - 52 - leave_button.size.x, quit_button.position.y)
 	message.position = Vector2(98, 513 + down)
 	_place_cancel()
+	_place_crates()
 	_place_name()
 	_tags.queue_redraw()
 	_shade.queue_redraw()
@@ -276,6 +290,45 @@ func _place_name() -> void:
 		name_button.position = Vector2(size.x - 60 - name_button.size.x, 44)
 		name_box.position = Vector2(size.x - 46 - name_box.size.x, 40)
 	name_button.queue_redraw()
+
+
+# ---- crates that wait
+
+func _mind_crates() -> void:
+	var now := [locker.crates, locker.level, locker.can_open()] if locker and locker.on and locker.crates > 0 else []
+	if now == _crates:
+		return
+	_crates = now
+	crate_button.visible = not now.is_empty()
+	if now:
+		crate_button.disabled = not now[2]
+		crate_button.focus_mode = FOCUS_ALL if now[2] else FOCUS_NONE
+		_place_crates()
+	_links()
+
+
+func _crate_words() -> String:
+	return "Level %d" % _crates[1] if _crates[2] else "No new skins yet"
+
+
+func _place_crates() -> void:
+	if _crates:
+		var wide := 88.0 + Shape.text_width(str(_crates[0]), 30, 800) + 18.0 + Shape.text_width(_crate_words(), 22, 700) + 28.0
+		crate_button.size = Vector2(wide, 64)
+		crate_button.position = Vector2(size.x - 46 - wide, size.y - 170)
+		crate_button.queue_redraw()
+
+
+func _draw_crates() -> void:
+	if not _crates:
+		return
+	var lit: bool = PadMenu.marked(crate_button) and _crates[2]
+	var faint := 1.0 if _crates[2] else 0.55
+	Shape.block(crate_button, Rect2(Vector2.ZERO, crate_button.size), Color(Look.FILL if lit else Look.TEAL, 0.95 if lit else 0.816), [32, 32, 32, 32])
+	CrateIcon.draw(crate_button, Rect2(28, 11, 44, 41), faint)
+	var x := 88.0
+	x += Shape.text(crate_button, Vector2(x, 43), str(_crates[0]), 30, Color(Look.WHITE if lit else Look.BONE, faint), 800) + 18.0
+	Shape.text(crate_button, Vector2(x, 40), _crate_words(), 22, Look.BONE if lit else Look.DIM)
 
 
 # ---- the pill
@@ -351,7 +404,10 @@ func _links() -> void:
 			w.focus_neighbor_top = w.get_path_to(_words[i - 1])
 		w.focus_neighbor_bottom = w.get_path_to(_words[i + 1] if i + 1 < _words.size() else quit_button)
 		w.focus_neighbor_left = w.get_path_to(w)
-	quit_button.focus_neighbor_top = quit_button.get_path_to(_settings)
+	quit_button.focus_neighbor_top = quit_button.get_path_to(crate_button if crate_button.visible and not crate_button.disabled else _settings)
+	crate_button.focus_neighbor_top = crate_button.get_path_to(_settings)
+	crate_button.focus_neighbor_left = crate_button.get_path_to(_settings)
+	crate_button.focus_neighbor_bottom = crate_button.get_path_to(quit_button)
 	solo_button.focus_neighbor_right = solo_button.get_path_to(tutorial_button)
 	var row := [solo_button, tutorial_button, practice_button, bots_button, map_list]
 	for i in range(1, row.size()):
@@ -406,6 +462,7 @@ func open_name(yes: bool) -> void:
 	if yes == name_box.visible:
 		return
 	name_box.visible = yes
+	crate_button.modulate.a = 0.0 if yes and social_there else 1.0 # the box opens over it
 	name_button.visible = not yes or social_there
 	if yes:
 		name_field.grab_focus()
@@ -604,6 +661,7 @@ func _notification(what: int) -> void:
 func _process(dt: float) -> void:
 	if not is_visible_in_tree():
 		return
+	_mind_crates()
 	var moved := false
 	for g: Glide in [_pill_top, _pill_tall, _pill_long, _pill_lit]:
 		moved = g.step(dt) or moved

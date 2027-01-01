@@ -34,6 +34,7 @@ const NO_FLOOR := 1 << 15
 
 func _init() -> void:
 	title = "Blackfire"
+	attacks = true
 	windup = seconds(1.3)
 	active = ceili(REACH / SPEED * TICKS) + 1
 	cost = seconds(150)

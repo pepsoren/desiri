@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A track for the game, out of its stems: tools/music/export.sh <folder with blocks.json and the WAVs> <track> [noimport]
-# The first one: tools/music/export.sh ../../music/blocks desiri
+# For example: tools/music/export.sh ../../music8/blocks/beast beast
 [ -n "$2" ] || { sed -n 2,3p "$0"; exit 2; }
 blocks=$(realpath "$1") || exit 2
 cd "$(dirname "$0")/../.." || exit 2

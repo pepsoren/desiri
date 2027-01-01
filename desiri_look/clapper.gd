@@ -10,6 +10,7 @@ const MOST := 90
 const SIZE := 1.25
 
 var own := false
+var player: Node ## Whose it is. Set it before it is added.
 var _links := MultiMeshInstance3D.new()
 var _tail := MultiMeshInstance3D.new() # the few links that hang out of the other side of the fist
 var _tail_end := Springs.Spring.new(2.3, 0.30)
@@ -20,7 +21,7 @@ var _cap := MeshInstance3D.new()
 
 func _ready() -> void:
 	top_level = true
-	var parts := SCENE.instantiate()
+	var parts := (load(Figure.worn(SCENE.resource_path, player)) as PackedScene).instantiate()
 	var iron: Mesh = null
 	for mi: MeshInstance3D in parts.find_children("*", "MeshInstance3D", true, false):
 		if mi.name.begins_with("ClapperHead"):

@@ -10,7 +10,7 @@ const Presets := preload("res://ui/presets.gd")
 const CardFace := preload("res://ui/card_face.gd")
 const KitPage := preload("res://ui/kit_page.gd")
 const Faces := preload("res://ui/faces.gd")
-const Finish := preload("res://ui/finish.gd")
+const FigureStage := preload("res://ui/figure_stage.gd")
 const WallButton := preload("res://ui/wall_button.gd")
 const PadMenu := preload("res://ui/pad_menu.gd")
 
@@ -19,7 +19,6 @@ const RIGHT := 870.0
 const WIDE := 970.0
 const FIGURE := Rect2(330, 122, 510, 658)
 const PRESETS_AT := 372.0
-const STAGE := Vector3(0, 500, 0) # far from any place on the map
 const SURE := 3.0 # seconds "delete" waits for its second press
 
 var game: Node
@@ -39,12 +38,7 @@ var _face := Control.new() # drawn over the buttons
 var _rows: Array = [] # KitPage.rows of this hero
 var _sure := 0.0
 var _scroll := ScrollContainer.new()
-var _view := TextureRect.new()
-var _stage: SubViewport
-var _figures := Node3D.new()
-var _mate: Node3D
-var _body: Node3D
-var _stands := "" # whose figure is built
+var _figure := FigureStage.new()
 var _clock := 0.0
 
 
@@ -57,15 +51,13 @@ func _ready() -> void:
 	backed.connect(close)
 	visibility_changed.connect(func() -> void:
 		if not visible: # not before it has slid away
-			_dismiss())
+			_figure.drop())
 	_page.size = Vector2(1920, 1080)
 	_page.mouse_filter = MOUSE_FILTER_IGNORE # it reaches over the back arrow
 	add_child(_page)
-	_view.position = FIGURE.position
-	_view.size = FIGURE.size
-	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_view.mouse_filter = MOUSE_FILTER_IGNORE
-	_page.add_child(_view)
+	_figure.position = FIGURE.position
+	_figure.size = FIGURE.size
+	_page.add_child(_figure)
 	# small enough that everybody is there at once
 	var rows := ceilf(Heroes.list().size() / 2.0)
 	var tile := (TILE * minf(1.0, (760.0 - 12.0 * (rows - 1.0)) / rows / TILE.y)).floor()
@@ -158,6 +150,7 @@ func _presets() -> Presets:
 func open() -> void:
 	show_up(true)
 	look(hero)
+	_figure.read_ahead(Heroes.list().map(func(h: Dictionary) -> String: return h.key))
 	tiles[hero].grab_focus.call_deferred()
 
 
@@ -175,6 +168,7 @@ func close() -> void:
 func look(key: String) -> void:
 	_renamed()
 	hero = key
+	_figure.want(key)
 	_sure = 0.0
 	_rows = KitPage.rows(Heroes.find(key))
 	for i in abilities.size():
@@ -317,90 +311,10 @@ func _tick(dt: float) -> void:
 		_sure -= dt
 		if _sure <= 0.0:
 			delete_button.word = "delete"
-	_stand()
-	if _body:
-		_body.show_act(-1, 0, 0.0, dt)
-		_mate.view.rotation.y = PI + sin(_clock * 0.45) * 0.35
+	_figure.yaw = PI + sin(_clock * 0.45) * 0.35
+	_figure.step(dt)
+	_figure.visible = _figure.there()
 	_face.queue_redraw()
-
-
-# ---- the figure
-
-func _make_stage() -> void:
-	_stage = SubViewport.new()
-	_stage.size = Vector2i(FIGURE.size)
-	_stage.own_world_3d = true
-	_stage.transparent_bg = true
-	_stage.msaa_3d = Viewport.MSAA_2X
-	add_child(_stage)
-	_view.texture = _stage.get_texture()
-	var Desiri: GDScript = load("res://desiri_look/look.gd")
-	Desiri.setup()
-	var sun: DirectionalLight3D = Desiri.sun()
-	sun.rotation_degrees = Vector3(-38, -34, 0)
-	sun.light_energy = 1.1
-	sun.shadow_enabled = false
-	_stage.add_child(sun)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	var camera := Camera3D.new()
-	camera.environment = env
-	camera.fov = 30
-	camera.position = STAGE + Vector3(0, 1.15, 4.9)
-	_stage.add_child(camera)
-	var ground := StaticBody3D.new() # the feet look for it
-	ground.collision_layer = 1
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(6, 1, 6)
-	shape.shape = box
-	ground.add_child(shape)
-	ground.position = STAGE + Vector3(0, -0.5, 0)
-	_stage.add_child(ground)
-	_stage.add_child(_figures)
-	camera.current = true
-
-
-## The one looked at, as they are in the game.
-func _stand() -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	if _stage:
-		_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	if _stands == hero:
-		return
-	if not _stage:
-		_make_stage()
-	_dismiss()
-	_stands = hero
-	var path := "res://heroes/%s_body.gd" % hero
-	if not ResourceLoader.exists(path):
-		return
-	_mate = Finish.Mate.new()
-	_mate.slot = 100
-	_mate.hero = load("res://heroes/%s.gd" % hero).make()
-	_mate.add_child(_mate.view)
-	_mate.view.add_child(_mate.head)
-	_mate.head.position.y = _mate.hero.eye
-	_mate.position = STAGE
-	_mate.view.rotation.y = PI
-	_figures.add_child(_mate)
-	_body = load(path).new()
-	_body.player = _mate
-	_mate.view.add_child(_body)
-	var Desiri: GDScript = load("res://desiri_look/look.gd")
-	_body.set_rim(Desiri.FRIEND)
-
-
-func _dismiss() -> void:
-	_stands = ""
-	_body = null
-	_mate = null
-	for c in _figures.get_children():
-		c.queue_free()
-	if _stage:
-		_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 # ---- drawing
@@ -420,7 +334,7 @@ func _draw_face() -> void:
 	var info := Heroes.hero(Heroes.find(hero))
 	if not info:
 		return
-	if _stands == "" or not _body:
+	if not _figure.there():
 		Look.portrait(_face, info, Rect2(FIGURE.position + Vector2(55, 40), Vector2(400, 620)), 1.0)
 	var middle := FIGURE.get_center().x
 	Look.wall(_face, Vector2(middle, 830), info.title, 46, Look.BONE, 0, true)

@@ -81,6 +81,11 @@ func _process(dt: float) -> void:
 
 
 func _phase(state: Dictionary) -> void:
+	if state.phase in [RoundRules.Phase.PICK, RoundRules.Phase.GATHER]: # their screens have clocks of their own
+		_key = []
+		left = 0.0
+		hud.counting = false
+		return
 	var now: String = ["doors", "round", "next", "next"][state.phase]
 	var key := [now, state.round, state.phase]
 	if key != _key:

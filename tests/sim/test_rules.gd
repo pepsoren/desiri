@@ -7,7 +7,7 @@ var c: RefCounted
 func run(check: RefCounted, _tree: SceneTree) -> void:
 	c = check
 	for test in [_capture_speeds, _contest_and_drain, _scoring, _escort_and_stop, _steal,
-			_retrace_and_second_steal, _tunnels, _votes, _haul_time, _match]:
+			_retrace_and_second_steal, _tunnels, _votes, _haul_time, _match, _before_it]:
 		c.group = (test as Callable).get_method().trim_prefix("_")
 		(test as Callable).call()
 
@@ -379,3 +379,39 @@ func _match() -> void:
 	last.debug_set_cart(0, 0.9999)
 	last.step(1.0, _escort(last, 0))
 	c.that(last.result.reason == "delivered", "delivery on the last tick counts")
+
+
+func _before_it() -> void:
+	var r := RoundRules.new(3)
+	r.pick_first()
+	r.take_events()
+	c.that(r.phase == RoundRules.Phase.PICK and r.choosing() and not r.public_state(0).doors_open, "heroes first, with the doors shut")
+	r.cast_vote(1, 0, 1)
+	c.that(not r.has_voted(1, 0), "no route yet")
+	r.step(Tuning.PICK_TIME - 1.0, [])
+	c.that(r.phase == RoundRules.Phase.PICK, "for its whole time")
+	r.step(1.0, [])
+	c.that(r.phase == RoundRules.Phase.GATHER and not r.choosing(), "then everybody gathers")
+	r.gathered = true
+	r.step(Tuning.GATHER_LEAST - 0.5, [])
+	c.that(r.phase == RoundRules.Phase.GATHER, "for a moment at least")
+	r.gathered = false
+	r.step(1.0, [])
+	c.that(r.phase == RoundRules.Phase.GATHER, "and until all are there")
+	r.gathered = true
+	r.step(DT, [])
+	c.that(r.phase == RoundRules.Phase.VOTE and is_equal_approx(r.time_left, Tuning.VOTE_TIME) and not r.choosing(), "then the route")
+	c.that(r.take_events().map(func(e: Dictionary) -> String: return e.type) == ["gather_start", "vote_start"], "each said once")
+	r.pick_first()
+	r.hurry(Tuning.PICK_READY_TIME)
+	r.step(Tuning.PICK_READY_TIME, [])
+	r.step(Tuning.GATHER_TIME, [])
+	c.that(r.phase == RoundRules.Phase.VOTE, "sooner if all have chosen, and not for ever if somebody never comes")
+	r.step(Tuning.VOTE_TIME, [])
+	r.scores[0] = Tuning.SCORE_TO_WIN
+	r._end_round(0, 0, "delivered")
+	for i in 400:
+		r.step(0.25, [])
+		if r.phase == RoundRules.Phase.PICK:
+			break
+	c.that(r.phase == RoundRules.Phase.PICK and r.round_number == 1, "the next match begins with it again")

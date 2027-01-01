@@ -153,7 +153,7 @@ func _match(track: Tracks.Track, s: int, loud: bool) -> void:
 	rng.seed = s
 	order.menu(now)
 	_go(rng.randf_range(3, 100))
-	order.new_match()
+	order.new_round()
 	var doors := now + rng.randf_range(20, 45)
 	var picked := now
 	order.open_at(doors, now)
@@ -314,7 +314,7 @@ func _stolen() -> void:
 	_new([real[0]], 13)
 	order.menu(now)
 	_go(3.0)
-	order.new_match()
+	order.new_round()
 	order.walk(now)
 	order.steal(now)
 	_go(12.0 * real[0].bar)
@@ -350,7 +350,7 @@ func _tracks() -> void:
 		_go(6.0, 0.04)
 		fine = order.track == theme
 		for n in 9:
-			order.new_match()
+			order.new_round()
 			var doors := now + 20.3
 			order.open_at(doors, now)
 			_go(24.0, 0.04)
@@ -359,9 +359,8 @@ func _tracks() -> void:
 			_fight(5.0)
 			order.finish(true, now)
 			_go(6.0, 0.04)
-			order.open_at(now + 14.0, now) # a second round
-			_go(16.0, 0.04)
-			order.finish(false, now)
+			if n % 2: # the next round comes right after it, else the match was over
+				continue
 			order.menu(now)
 			_go(12.0, 0.04)
 			fine = fine and order.track.name == had[-1]
@@ -371,14 +370,14 @@ func _tracks() -> void:
 		firsts.sort()
 		fine = fine and firsts == [theme.name, "fourth", "second", "third"]
 		if s == 0 or not fine:
-			check(fine, "nine matches, four tracks: one for a whole match, none twice running, all of them first, the drop on the doors: %s" % [had])
+			check(fine, "nine rounds, four tracks: one for a whole round, none twice running, all of them first, the drop on the doors: %s" % [had])
 		else:
 			passed += 1
 	_new([theme, _second()], 3, [theme.name] as Array[String])
 	check(order.track == theme, "the game opens with its theme, though the last match had it")
 	order.menu(now)
 	_go(6.0, 0.04)
-	order.new_match()
+	order.new_round()
 	order.open_at(now + 20.3, now)
 	_go(24.0, 0.04)
 	check(order.track.name == "second", "but what was heard before the game was closed counts: the match has another")
@@ -403,7 +402,7 @@ func _tracks() -> void:
 	order.menu(now)
 	while not order.plan.any(func(b: Sound) -> bool: return b.last and b.end - 3 * RATE < now * RATE):
 		_go(0.1, 0.05)
-	order.new_match()
+	order.new_round()
 	var asked := now
 	order.open_at(now + 30.0, now)
 	_go(30.5)
@@ -420,7 +419,7 @@ func _poor() -> void:
 		_new([_made("few", 90000, few[what])], 1)
 		order.menu(now)
 		_go(60.0, 0.04)
-		order.new_match()
+		order.new_round()
 		var doors := now + 24.0
 		order.open_at(doors, now)
 		_go(24.0 + 30.0, 0.04)

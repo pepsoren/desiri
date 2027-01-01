@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Lejen's rules, headless, one process. Name parts to run only those; `ground --map=hill` is the hill.
 # `lejen.sh bots <seed> <city|hill> [seconds] [--foe=ines]` lets ten bots play; `lejen.sh duels lejen [seconds] [--foes=…]` one against one.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 scene=lejen_test
 limit=80

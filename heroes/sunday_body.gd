@@ -60,6 +60,7 @@ func _ready() -> void:
 	_make("sunday")
 	clapper = Clapper.new()
 	clapper.own = _own
+	clapper.player = player
 	if _own:
 		_rope.most = 5.0
 		_rope.rub = 3.5

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Strips of Bali's moves without a window, see bali_sheet.gd: tests/motion/bali_sheet.sh <folder> <move,move> [every=3] [from=side,front,three,hands] [cols=8] [size=230x290] [at=0.2-0.6] [cut=0.3: stunned then]
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.."; [ -n "$GATED" ] || GATED=1 exec ../../../tools/gate.sh tests/motion/bali_sheet.sh "$@"
 mkdir -p "$1"; d=$(mktemp); c=8; s=230x290; for a in "$@"; do case $a in cols=*) c=${a#*=};; size=*) s=${a#*=};; esac; done
 timeout 60 godot --headless --path . --script res://tests/motion/bali_sheet.gd -- "$@" dump=$d 2>&1 | grep -E "SCRIPT ERROR|Parse Error|^ +at: .*res://" | head -20

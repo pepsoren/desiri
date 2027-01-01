@@ -146,7 +146,7 @@ func _ready() -> void:
 	Moves.learn()
 	spear = Node3D.new()
 	spear.name = "Spear"
-	make_spear(spear, true)
+	make_spear(spear, player, true)
 	figure.add_child(spear)
 	var m := figure.mover
 	m.style = m.style.duplicate()
@@ -181,8 +181,8 @@ func set_rim(rim: Color) -> void:
 
 ## The real spear, into `into`: its point at the origin and the shaft towards +z, as Basis.looking_at() lays it. With
 ## `upright` it stands the way the body holds it: the butt at the origin, the point along +y.
-static func make_spear(into: Node3D, upright := false) -> Node3D:
-	var thing: Node3D = Figure.thing("bali", SPEAR, Desiri.FRIEND)
+static func make_spear(into: Node3D, whose: Object, upright := false) -> Node3D:
+	var thing: Node3D = Figure.thing("bali", SPEAR, Desiri.FRIEND, false, whose)
 	for mi: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
 		mi.set_instance_shader_parameter("figure", 1.0)
 		if upright:

@@ -72,7 +72,7 @@ func _throw(data: Array) -> void:
 	var own := mine and not rain and not piece
 	var size := RAINED if rain else BIG if big else FLOWN
 	var friend: bool = Session.local != null and Session.local.crew == p.crew
-	var node := Figure.thing("sella", "res://art/sella_pod.glb", Desiri.FRIEND if friend else Desiri.ENEMY)
+	var node := Figure.thing("sella", "res://art/sella_pod.glb", Desiri.FRIEND if friend else Desiri.ENEMY, false, p)
 	node.scale = Vector3.ONE * size
 	node.visible = false
 	for m: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):

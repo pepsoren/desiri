@@ -2,6 +2,7 @@
 # The music: the order of the blocks and the ways between them, the clock and the curves (recorded off the bus), and what
 # it plays for in the real game. Headless, dummy sound card, two at once, about two and a half minutes.
 # More made-up evenings: tests/sound/music_news.sh. On a sound card with real steps: tests/sound/music_card.sh.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 run() { # name, then what godot is given

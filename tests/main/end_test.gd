@@ -73,7 +73,7 @@ func _process(dt: float) -> void:
 		get_viewport().get_texture().get_image().save_png(args.shot)
 	if result.page_for > 7.0 and not result.has("all"):
 		var page: Node = main.ui._finish
-		page._crew = Heroes.list().map(func(h: Dictionary) -> Array: return [0, h.title, h.key]) # each hero there is can stand there
+		page._crew = Heroes.list().map(func(h: Dictionary) -> Array: return [0, h.title, h.key, {}]) # each hero there is can stand there
 		page._stand(0)
 		for mate: Array in page._mates:
 			mate[1].show_act(-1, 0, 0.0, dt)

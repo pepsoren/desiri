@@ -29,6 +29,7 @@ var _owed := {} # server: echo id (not the echo: it holds this ability) -> [dama
 
 func _init() -> void:
 	title = "Playback"
+	attacks = true
 	windup = WINDUP_TICKS
 	wait = seconds(WAIT)
 	needs_view = true

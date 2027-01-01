@@ -4,7 +4,6 @@ extends "res://tests/main/bots_test.gd"
 ## Started by morra_bots.py in this folder.
 
 const Kit := preload("res://abilities/kit.gd")
-const Heroes := preload("res://heroes/list.gd")
 const Kite := preload("res://abilities/morra_kite.gd")
 
 var m := {uses = {}, lives = [], other_lives = [], kills = 0, deaths = 0, seconds = 0.0, bolts = 0, bolt_hits = 0, kite_shot_down = 0,
@@ -65,7 +64,7 @@ func _watch() -> void:
 	for p: Player in Session.players.values():
 		var seat = Session.server._seats[p.id]
 		# health back while they were hurt less than the four seconds before regeneration is the kite's
-		if _health.has(p.id) and p.alive and p.health > _health[p.id] and tick - seat.hurt_at < 230 and tick - seat.hurt_at > 1:
+		if _health.has(p.id) and p.alive and p.health > _health[p.id] and tick - seat.hurt_at < 290 and tick - seat.hurt_at > 1:
 			m.healed += p.health - _health[p.id]
 		_health[p.id] = p.health
 		if not p.alive:

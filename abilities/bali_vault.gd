@@ -47,6 +47,7 @@ var _was := {} # server: slot -> the stage at his last command
 
 func _init() -> void:
 	title = "Vault"
+	attacks = true
 	windup = State.PLANT
 	active = LONGEST
 	cost = seconds(150)

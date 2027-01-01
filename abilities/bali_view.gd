@@ -35,11 +35,13 @@ func _forget(slot: int) -> void:
 
 
 func _draw(p: Node) -> void:
+	if _of.has(p.slot) and _of[p.slot].skins != p.skins:
+		_forget(p.slot)
 	if not _of.has(p.slot):
 		var spear := Node3D.new()
-		Look.make_spear(spear)
+		Look.make_spear(spear, p)
 		add_child(spear)
-		_of[p.slot] = {"seen": State.Watch.new(), "spear": spear, "show": Show.new(p), "by": p}
+		_of[p.slot] = {"seen": State.Watch.new(), "spear": spear, "show": Show.new(p), "by": p, "skins": p.skins.duplicate()}
 	var o: Dictionary = _of[p.slot]
 	var seen: State.Watch = o.seen
 	var now := State.time_of(p)

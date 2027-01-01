@@ -62,11 +62,16 @@ bool too_near(vec2 spot, vec3 feet, vec3 eye, float gone, float whole) {
 	return there < 1.0 && abs(eye.y - feet.y - 1.2) < 1.6 && there <= fract(52.9829189 * fract(dot(spot, vec2(0.06711056, 0.00583715))));
 }
 
+// Whether the light of the place tells anything about a point. The stages of the menus stand far above it: they have their own.
+bool known(vec3 p) {
+	return light_from.w > 0.5 && p.y < light_from.y + 300.0;
+}
+
 // The light that reaches a point from everywhere but the sun and the lamps themselves. `plain`: where nothing is known.
 // `sun`: the most of the sun that gets there: 1 near by, where its sharp shadows tell, and past them what the grid knows.
 vec3 round_light(vec3 p, vec3 eye, vec3 n, float off, vec3 plain, out float sun) {
 	sun = 1.0;
-	if (light_from.w < 0.5) {
+	if (!known(p)) {
 		return plain;
 	}
 	vec3 at = (p + n * off - light_from.xyz) * light_size.xyz;
@@ -91,7 +96,7 @@ vec3 round_light(vec3 p, vec3 eye, vec3 n, float off, vec3 plain, out float sun)
 
 // Clouds pass before the sun: big slow patches with brushed edges, the same on walls, floors and people.
 float cloud(vec3 p) {
-	if (haze_dir.w <= 0.0) {
+	if (haze_dir.w <= 0.0 || p.y > 300.0) { // none over the stages of the menus
 		return 1.0;
 	}
 	vec2 at = p.xz - haze_dir.xz / max(haze_dir.y, 0.2) * p.y; // where this ray of the sun comes from

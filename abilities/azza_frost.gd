@@ -18,6 +18,7 @@ const RISE := 1.2 # how far over or under its floor feet may be
 
 func _init() -> void:
 	title = "Cold field"
+	attacks = true
 	windup = WINDUP_TICKS
 	wait = seconds(12.0)
 	on_release = true

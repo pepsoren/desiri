@@ -240,7 +240,7 @@ func _ready() -> void:
 	arms.pump = 0.012
 	spear = Node3D.new()
 	spear.name = "Spear"
-	Body.make_spear(spear, true)
+	Body.make_spear(spear, player, true)
 	for mi: MeshInstance3D in spear.find_children("*", "MeshInstance3D", true, false):
 		mi.extra_cull_margin = 4.0
 		mi.set_instance_shader_parameter("figure", 0.0)
@@ -307,7 +307,7 @@ func _grow_leg() -> void:
 		return
 	_thigh = MeshInstance3D.new()
 	_thigh.name = "Leg"
-	_thigh.mesh = load(LEG)
+	_thigh.mesh = load(Figure.worn(LEG, player, Figure.Skins.OUTFIT))
 	_thigh.skin = _thigh.mesh.get_meta("skin")
 	_thigh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_thigh.extra_cull_margin = 4.0

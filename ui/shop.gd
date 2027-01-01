@@ -126,7 +126,7 @@ func _notification(what: int) -> void:
 ## Whether cards can be changed now: until a match's doors first open, and for someone still choosing late.
 func cards_open() -> bool:
 	return Session.local != null and not game.state.is_empty() \
-			and (game.state.phase == RoundRules.Phase.VOTE and game.state.round == 1 or game.picks.late_left() > 0.0)
+			and (game.state.phase in [RoundRules.Phase.PICK, RoundRules.Phase.VOTE] and game.state.round == 1 or game.picks.late_left() > 0.0)
 
 
 func open(at := "shop") -> void:

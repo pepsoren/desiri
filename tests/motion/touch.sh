@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Whether what a hero carries goes through their body, headless. tests/motion/touch.sh [hero] [move,move ...]
 # Groups of moves side by side. Needs python with numpy ($PY).
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 hero=${1:-anka}; shift
 PY=${PY:-python3}

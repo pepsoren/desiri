@@ -47,7 +47,7 @@ func _ready() -> void:
 			m.links.add(m.rig, "cloth3" + s, Vector3(0.06 * x, -0.27, 0.10), 0.45, 0.40, 3.8, 0.5, 1.3, 0.05)
 	if not _own:
 		_line_sleeves()
-	_peg = Figure.thing("morra", "res://art/morra_peg.glb", Desiri.FRIEND, _own)
+	_peg = Figure.thing("morra", "res://art/morra_peg.glb", Desiri.FRIEND, _own, player)
 	add_child(_peg)
 	flies = {Kit.TWO: [6.2, 0.0]}
 	_peg.hide()

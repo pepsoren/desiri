@@ -57,6 +57,7 @@ var _struck := {} # server: owner slot -> {victim id: true}, of the rain that is
 
 func _init() -> void:
 	title = "Seed head"
+	attacks = true
 	windup = WINDUP_TICKS
 	active = LAST
 	cost = seconds(150.0)

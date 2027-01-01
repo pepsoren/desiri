@@ -1,6 +1,6 @@
 extends Node
 ## What the game does with the line to grapple (net/grapple.gd): the player's name for those who have chosen none here,
-## a word to friends about what is going on, and the way to a friend. A child of Main while it has a menu.
+## a word to friends about what is going on, the way to a friend, and levels, which only those who come through it have. A child of Main while it has a menu.
 
 const Settings := preload("res://ui/settings.gd")
 const Places := preload("res://net/places.gd")
@@ -38,6 +38,7 @@ func begin() -> void:
 
 
 func _name() -> void:
+	game.locker.on = true # and stays on, should the line drop
 	ui.settings.lent_name = Names.clean(str(Grapple.me.get("name", "")))
 	ui.settings_changed("name")
 

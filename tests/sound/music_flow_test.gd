@@ -1,6 +1,6 @@
 extends SceneTree
 ## Whether ui/music_order.gd does what the rules were written as, to the sample: the same made-up matches as in
-## music_flow.json (tools/music/reference.py), with the same choice of blocks. Every sound, where it begins, and every ramp.
+## music_flow.json (tools/music/reference.py), with the same choice of blocks (of the first track the game had: its list is in tracks/flow). Every sound, where it begins, and every ramp.
 ##   godot --headless --path . -s res://tests/sound/music_flow_test.gd
 
 const Order := preload("res://ui/music_order.gd")
@@ -30,7 +30,7 @@ class Told extends Order: ## Chooses what it is told to.
 
 
 func _initialize() -> void:
-	var track: Tracks.Track = Tracks.read(Tracks.FOLDERS).filter(func(t: Tracks.Track) -> bool: return t.theme)[0]
+	var track: Tracks.Track = Tracks.read(["res://tests/sound/tracks/flow"])[0]
 	var cases: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/sound/music_flow.json"))
 	var failed := 0
 	var sounds := 0

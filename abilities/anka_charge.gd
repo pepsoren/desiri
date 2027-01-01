@@ -40,6 +40,7 @@ var _runs := {} # server: her slot -> {way, victim, life, goal, met: {id}, slamm
 
 func _init() -> void:
 	title = "Charge"
+	attacks = true
 	windup = State.CHARGE_WINDUP
 	active = State.CHARGE_TICKS
 	recover = State.CHARGE_STOPS

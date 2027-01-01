@@ -27,6 +27,12 @@ static func hidden(tree: SceneTree, wanted: Array, pad_menu: Node = null) -> Arr
 		await point(tree, c)
 		var met := c.get_viewport().gui_get_hovered_control()
 		if met != c and not (met and c.is_ancestor_of(met)):
+			await tree.create_timer(0.4).timeout # it may be fading out: what the mouse left may shut behind it
+			if not is_instance_valid(c) or not c.is_visible_in_tree():
+				continue
+			await point(tree, c)
+			met = c.get_viewport().gui_get_hovered_control()
+		if met != c and not (met and c.is_ancestor_of(met)):
 			out.append("%s under %s" % [_named(c), _named(met) if met else "nothing"])
 		for list: Array in lists:
 			list[0].scroll_vertical = list[1]

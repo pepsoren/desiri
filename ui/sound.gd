@@ -72,6 +72,7 @@ signal played(sound: String, who: int, at: Vector3, db: float, metres: float)
 static var forced := false
 
 var enabled := false ## False on a headless run: nothing is loaded or played.
+var hush := false ## A crate is being opened: the music steps back.
 var unknown := {} ## Every name that was asked for and that nobody has made: tests look here.
 var threat := Threat.new()
 var spatial := Spatial.new()
@@ -110,11 +111,11 @@ func _ready() -> void:
 			_load(sound + more, List.VERSIONS[sound][more])
 	for sound: String in List.LOOPS:
 		_load(sound, 1)
-	for pool: Array in [["gun", 4], ["self", 12], ["feedback", 6], ["reload", 1], ["call", 2], ["ui", 2], ["count", 4]]:
+	for pool: Array in [["gun", 4], ["self", 12], ["feedback", 6], ["reload", 1], ["call", 2], ["ui", 2], ["count", 4], ["crate", 5]]:
 		_pools[pool[0]] = []
 		for i: int in pool[1]:
 			var v := AudioStreamPlayer.new()
-			v.bus = {"call": "Calls", "count": "Count", "ui": "Interface", "feedback": "Feedback"}.get(pool[0], "AirOwn")
+			v.bus = {"call": "Calls", "count": "Count", "ui": "Interface", "crate": "Interface", "feedback": "Feedback"}.get(pool[0], "AirOwn")
 			add_child(v)
 			_pools[pool[0]].append(v)
 	_pools.world = []
@@ -204,6 +205,8 @@ func play(sound: String, db := 0.0) -> void:
 		kind = "feedback"
 	elif sound.begins_with("count"):
 		kind = "count"
+	elif sound.begins_with("crate_"):
+		kind = "crate"
 	elif sound in List.CALLS:
 		kind = "call"
 	if kind in ["self", "feedback"] and _again(sound, "me"):
@@ -540,7 +543,7 @@ func looper(owner_node: Node, sound: String, kind := "") -> Node:
 		v.set_meta("kind", kind)
 		_loops.append(v)
 	else:
-		v.bus = "Around" if sound == "ambient" else "AirOwn"
+		v.bus = "Around" if sound == "ambient" else "Interface" if sound == "crate_bed" else "AirOwn"
 	return v
 
 

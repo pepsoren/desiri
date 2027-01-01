@@ -253,7 +253,8 @@ func _rounds(first: String) -> void:
 	await _told("pick", 2.0, "the next vote")
 	rules.time_left = 7.0
 	await _doors("the second round")
-	check(music.deck.on().track.name == first, "still the same track")
+	var second: String = music.deck.on().track.name
+	check(second != first, "with another track: %s, then %s" % [first, second])
 	get_tree().paused = true
 	OS.delay_msec(300)
 	await get_tree().create_timer(1.0, true).timeout
@@ -264,13 +265,13 @@ func _rounds(first: String) -> void:
 	rules.time_left = 0.5
 	await _told("menu", 3.0, "the match is over")
 	await _hears("menu calm", 12.0, "the table")
-	check(_track().name == first, "with the match's track")
+	check(_track().name == second, "with the last round's track")
 	rules.time_left = 0.2
 	await _told("pick", 3.0, "another match")
 	await _wait(0.5)
-	var second: String = _track().name
-	check(second != first, "with another track: %s, then %s" % [first, second])
-	check(main.ui.settings.tracks_heard == "%s,%s" % [first, second], "which is kept for the next time: %s" % main.ui.settings.tracks_heard)
+	var third: String = _track().name
+	check(not third in [first, second], "with a third one: %s" % third)
+	check(main.ui.settings.tracks_heard == ",".join([first, second, third]), "which is kept for the next time: %s" % main.ui.settings.tracks_heard)
 
 	print("  -- leaving, coming late, practising")
 	rules.debug_skip_vote()

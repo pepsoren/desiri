@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Closes the fingers of Bali's own hands round the shaft, see bali_own_grips.gd: tests/motion/bali_own_grips.sh [look]. Each hand by itself.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 for i in 0 1; do

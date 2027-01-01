@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Whether a hero's own arms flow through every move and chain, headless. tests/motion/own_flow.sh <hero> [chain;chain] [table]
 # Three parts side by side, each with its own turn at the gate.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 script=own_flow; parts="0 1 2"; [ "$1" = bali ] && { script=bali_own_flow; parts="0 1 2 3"; } # he is played by his rules, and his spear is looked at too
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT

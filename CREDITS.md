@@ -705,7 +705,7 @@ Anka's (`audio2/anka.py`), also all CC0 1.0:
 
 ## Music
 
-`music/desiri`: written and played for the game, from these recordings, all CC0 1.0 (public domain). No loops or breaks from records.
+Written and played for the game. No loops or breaks from records. All tracks share these recordings, all CC0 1.0 (public domain):
 
 Instruments:
 - Cello short bows and plucks: [Karoryfer x bigcat cello](https://github.com/sfzinstruments/karoryfer-bigcat.cello)
@@ -729,11 +729,6 @@ Single recordings from Freesound:
 
 Made from nothing: Sub bass, the saw half of the moving bass, the body of the big kick and snare.
 
-`music/haul` and `music/stairs`: the same sources as `music/desiri`, and for the first one also, all CC0 1.0:
-- locker door: [door metal locker or shed close hard slam rattle solid nice.wav](https://freesound.org/s/450792/) by kyles
-- road sign: [Street Sign Gong - 02](https://freesound.org/s/711880/) and [- 03](https://freesound.org/s/711881/) by robin.kaf
-- anvil: [Metallic Slam (Anvil)](https://freesound.org/s/841804/) by OOF9
-
 `music/duduk`: the duduk is built from these recordings. They were cut into single notes, retuned by at most two semitones, filtered and joined into new melodies; the held note under them the same way.
 - "Duduk.wav" by juskiddink, https://freesound.org/people/juskiddink/sounds/180004/ ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), changed as said above
 - "Duduk 2.wav" by juskiddink, https://freesound.org/people/juskiddink/sounds/183454/ ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), changed as said above
@@ -743,9 +738,21 @@ Made from nothing: Sub bass, the saw half of the moving bass, the body of the bi
 - "escala3.mp3" by arakedikian, https://freesound.org/people/arakedikian/sounds/380478/ ([CC BY 3.0](http://creativecommons.org/licenses/by/3.0/)), changed as said above
 - "dinamicas.mp3" by arakedikian, https://freesound.org/people/arakedikian/sounds/380474/ ([CC BY 3.0](http://creativecommons.org/licenses/by/3.0/)), changed as said above
 
-These seven are not CC0: they are also named in the game (`ui/credits.gd`, Settings > Sound > Credits), and have to stay there as long as this track is in it. Everything else in this track comes from the same CC0 sources as `music/desiri`.
+These seven are not CC0: they are also named in the game (`ui/credits.gd`, Settings > Sound > Credits), and have to stay there as long as this track is in it. Everything else in this track comes from the shared CC0 sources above.
 
-`music/wire`: strings, cymbals, bass and drums from the same sources as `music/desiri`; its own sounds, all CC0 1.0:
+`music/beast`: from the shared sources above, and also, all CC0 1.0:
+- drum hits in the breaks: [Swirly Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums), Karoryfer Samples
+- locker door (iron slam): [450792](https://freesound.org/people/kyles/sounds/450792/) by kyles
+- hinge squeak: [508273](https://freesound.org/people/dilsun/sounds/508273/) by dilsun
+- low thump: [209661](https://freesound.org/people/Soundscape_Leuphana/sounds/209661/) by Soundscape_Leuphana
+
+`music/machine`: from the shared sources above, and also, all CC0 1.0:
+- iron press and slams: [450792](https://freesound.org/people/kyles/sounds/450792/) by kyles
+- iron drop far away: [703247](https://freesound.org/people/xkeril/sounds/703247/) by xkeril
+- switch: [841804](https://freesound.org/people/OOF9/sounds/841804/) by OOF9
+- old engine: [832098](https://freesound.org/people/pnwheeler/sounds/832098/) by pnwheeler
+
+`music/wire`: strings, cymbals, bass and drums from the shared sources above; its own sounds, all CC0 1.0:
 - oud: [g2.wav](https://freesound.org/s/172682/) by hammondman; [a2.wav](https://freesound.org/s/172683/) by hammondman; [c3.wav](https://freesound.org/s/172684/) by hammondman; [#2 Oud Motif F#1.wav](https://freesound.org/s/550874/) by tarane468; [#1 Oud Motif D1.wav](https://freesound.org/s/550876/) by tarane468; [#7 Oud Motif D3.wav](https://freesound.org/s/550877/) by tarane468; [#6 Oud Motif A2.wav](https://freesound.org/s/550878/) by tarane468; [#5 Oud Motif F#2.wav](https://freesound.org/s/550879/) by tarane468; [#4 Oud Motif D2.wav](https://freesound.org/s/550880/) by tarane468; [#8 Oud Motif F#3.wav](https://freesound.org/s/550882/) by tarane468
 - bağlama: single notes by fcerim, freesound [717176](https://freesound.org/s/717176/), [717177](https://freesound.org/s/717177/), [717180](https://freesound.org/s/717180/), [717184](https://freesound.org/s/717184/), [717186](https://freesound.org/s/717186/), [717188](https://freesound.org/s/717188/), [717191](https://freesound.org/s/717191/), [717192](https://freesound.org/s/717192/), [717194](https://freesound.org/s/717194/), [717196](https://freesound.org/s/717196/), [717198](https://freesound.org/s/717198/), [717199](https://freesound.org/s/717199/), [717200](https://freesound.org/s/717200/), [717202](https://freesound.org/s/717202/)
 - darbuka: [Dum1.wav](https://freesound.org/s/691748/) by hollandm; [Dum2.wav](https://freesound.org/s/691749/) by hollandm; [Dum3.wav](https://freesound.org/s/691750/) by hollandm; [Tek1.wav](https://freesound.org/s/691751/) by hollandm; [Tek2.wav](https://freesound.org/s/691752/) by hollandm; [Tek3.wav](https://freesound.org/s/691753/) by hollandm; [Flick.wav](https://freesound.org/s/691756/) by hollandm; [Flick2.wav](https://freesound.org/s/691757/) by hollandm; [Doumbek_Doum.wav](https://freesound.org/s/268708/) by gregstullsoundlab
@@ -1014,3 +1021,26 @@ In sounds made or made anew since (`audio2/`), Bali's and Jubal's among them, al
 - https://freesound.org/people/xtra1/sounds/858891/ by xtra1 (stake_in)
 - https://freesound.org/people/zembacraftworks/sounds/428337/ by zembacraftworks (kite_up, ride_up, ride_windup, sail_crack, ...)
 - https://freesound.org/people/ZIP.Creates/sounds/726317/ by ZIP.Creates (azza_frost_loop, ines_reel)
+
+Opening a crate (`sounds/crate_*.ogg`), also all CC0 1.0:
+
+- https://freesound.org/people/Abir19/sounds/629507/ by Abir19 (crate_gun, crate_wear)
+- https://freesound.org/people/craigsmith/sounds/438350/ by craigsmith (crate_blow1, crate_burst)
+- https://freesound.org/people/CVLTIV8R/sounds/805779/ by CVLTIV8R (crate_blow3)
+- https://freesound.org/people/dkudos/sounds/213124/ by dkudos (crate_blow1, crate_blow3)
+- https://freesound.org/people/EricsSoundschmiede/sounds/669459/ by EricsSoundschmiede (crate_slam)
+- https://freesound.org/people/Greg_Surr/sounds/590158/ by Greg_Surr (crate_blow4)
+- https://freesound.org/people/harrisonlace/sounds/873248/ by harrisonlace (crate_blow1, crate_blow2, crate_blow3, crate_blow4, crate_burst, crate_slam)
+- https://freesound.org/people/kevinkace/sounds/66774/ by kevinkace (crate_tarp)
+- https://freesound.org/people/kyles/sounds/407326/ by kyles (crate_gun)
+- https://freesound.org/people/Nox_Sound/sounds/555307/ by Nox_Sound (crate_coat, crate_wear)
+- https://freesound.org/people/pushkin/sounds/855038/ by pushkin (crate_slam)
+- https://freesound.org/people/rabbydaw/sounds/504865/ by rabbydaw (crate_slam)
+- https://freesound.org/people/ReflektWave/sounds/843069/ by ReflektWave (crate_bed)
+- https://freesound.org/people/Rudmer_Rotteveel/sounds/506662/ by Rudmer_Rotteveel (crate_blow4)
+- https://freesound.org/people/shtran/sounds/531877/ by shtran (crate_blow2, crate_blow3, crate_blow4, crate_burst, crate_slam)
+- https://freesound.org/people/Sprust/sounds/848983/ by Sprust (crate_blow4)
+- https://freesound.org/people/ValentinPetiteau/sounds/624477/ by ValentinPetiteau (crate_coat, crate_tarp, crate_wear)
+- https://freesound.org/people/zembacraftworks/sounds/428336/ by zembacraftworks (crate_tarp)
+
+`crate_lamp` is `lamp_on` and the last of `crate_gun` is `ines_reload`, both named above.

@@ -466,7 +466,7 @@ func _choose() -> void:
 	if not rules or rules.revision == _picks:
 		return
 	_picks = rules.revision
-	var voting: bool = game.rules.phase == RoundRules.Phase.VOTE
+	var voting: bool = game.rules.choosing()
 	for id: int in _locked.keys():
 		if not rules.picks.has(id) or not rules.picks[id].locked:
 			_locked.erase(id)

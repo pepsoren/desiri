@@ -28,6 +28,7 @@ const PIECE := 2
 
 func _init() -> void:
 	title = "Mycelium sling"
+	attacks = true
 	windup = WINDUP_TICKS
 	recover = seconds(0.25)
 	wait = seconds(12.0)

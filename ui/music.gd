@@ -20,6 +20,7 @@ const IN_MATCH := -9.0 # so in a fight it is some 9 dB under what goes on, by a 
 const DUCK := 0.8 # of what the fight steps back for a voice, this much
 const DUCK_MOST := -5.0
 const CALL_DUCK := [-3.0, 1.2] # dB and seconds, for the calls: captured, stolen
+const HUSH := -14.0 # dB, for what sound.gd asks a hush for
 const DUCK_IN := 40.0 # dB a second
 const DUCK_OUT := 9.0
 const LEVEL_MOVES := 2.5 # dB a second between menu and match
@@ -50,7 +51,7 @@ var fight := Fight.new()
 var told := "" ## What the music plays for: "menu", "yard", "pick", "play", "end", or "" for silence.
 
 var _under_logo := false
-var _in_match := false # the match that is on has its track
+var _in_match := false # what is on was chosen for this match
 var _track_name := ""
 var _gain := 0.0 # dB, its own
 var _heard := "" # by the thread too: see Tracks.heard
@@ -173,7 +174,7 @@ func _follow(dt: float) -> void:
 	var me: Player = Session.local
 	var state: Dictionary = game.state
 	var order := deck.order
-	if not me or state.is_empty() or loading.up:
+	if not me or state.is_empty() or loading.up or state.phase in [RoundRules.Phase.PICK, RoundRules.Phase.GATHER]:
 		_say("menu", order.menu)
 		return
 	if game.practice: # the yard and the tutorial: no match is on
@@ -203,16 +204,17 @@ func _follow(dt: float) -> void:
 func _say(to: String, what: Callable, in_match := false) -> void:
 	if told == to:
 		return
+	# a track for every round: the one before has had its end
+	var fresh := in_match and (not _in_match or to == "pick" and told != "")
 	told = to
 	fight.forget()
 	_calm_down()
-	var fresh := in_match and not _in_match # the first that is heard of a match
 	_in_match = _in_match or in_match
 	var order := deck.order
 	deck.tell(func(now: float) -> void:
 		order.loose = false
 		if fresh:
-			order.new_match()
+			order.new_round()
 		what.call(now)
 		_note(order))
 	_set_high(false)
@@ -341,5 +343,7 @@ func _levels(dt: float) -> void:
 	var want := maxf(DUCK * sound.talk(), DUCK_MOST)
 	if Time.get_ticks_msec() < _call_until:
 		want = minf(want, CALL_DUCK[0])
+	if sound.hush:
+		want = HUSH
 	_duck = move_toward(_duck, want, (DUCK_IN if want < _duck else DUCK_OUT) * dt)
 	_amp.volume_db = _low + _duck

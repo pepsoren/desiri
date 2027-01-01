@@ -36,6 +36,7 @@ static func make() -> Hero:
 
 	var overload := Overload.new()
 	overload.title = "Overload"
+	overload.attacks = true
 	overload.windup = Ability.seconds(0.8)
 	overload.wait = Ability.seconds(10.0)
 	overload.sound = "overload_start"

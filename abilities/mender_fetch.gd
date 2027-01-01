@@ -29,6 +29,7 @@ var _aim := CaveIn.new()
 
 func _init() -> void:
 	title = "Fetch"
+	attacks = true
 	windup = seconds(0.5)
 	active = seconds(5.0) # in truth until it is back
 	cost = seconds(150)

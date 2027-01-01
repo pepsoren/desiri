@@ -15,6 +15,7 @@ class Mate extends Node3D:
 	var slot := 0 # none of a real player, so that nothing in the match is taken for theirs
 	var crew := 0
 	var hero: RefCounted
+	var skins := {"outfit": "", "weapon": ""} ## Set it before its body is added.
 	var alive := true
 	var grounded := true
 	var velocity := Vector3.ZERO
@@ -33,6 +34,7 @@ const Heroes := preload("res://main/heroes_link.gd")
 const Faces := preload("res://ui/faces.gd")
 const Player := preload("res://player/player.gd")
 const Table := preload("res://ui/finish_table.gd")
+const Level := preload("res://ui/finish_level.gd")
 
 const LINE := Rect2(160, 268, 1600, 470) # where your crew stands
 const SPACING := 1.85 # metres between two of them
@@ -47,6 +49,8 @@ var leave: WallButton
 var crew_tab: WallButton
 var stats_tab: WallButton
 var stats := false ## The page with the table is up.
+var level := Level.new() ## What it brought, at the foot of both pages.
+var covered := false ## A crate is being opened over it: it waits.
 
 var _page := Control.new() # 1920x1080, centred
 var _stage: SubViewport
@@ -54,7 +58,7 @@ var _view := TextureRect.new()
 var _camera := Camera3D.new()
 var _figures := Node3D.new()
 var _mates: Array = [] # [Mate, body]
-var _crew: Array = [] # [id, name, hero key], in the order they stand
+var _crew: Array = [] # [id, name, hero key, skins], in the order they stand
 var _built := ""
 var _age := 0.0
 var _said := false
@@ -90,6 +94,9 @@ func _ready() -> void:
 	leave.focus_mode = FOCUS_NONE
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
 	_page.add_child(leave)
+	level.game = game
+	level.position = Vector2(340, 944)
+	_page.add_child(level)
 
 
 func _notification(what: int) -> void:
@@ -154,7 +161,12 @@ func _process(dt: float) -> void:
 		if _stage:
 			_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
+	if covered:
+		if _stage:
+			_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
 	_age += dt
+	level.mind(dt)
 	_since += dt
 	var table: Array = game.flow.table
 	if _age > TURNS and not _picked and table and not stats:
@@ -181,8 +193,8 @@ func _gather(me: Player) -> void:
 	var line: Array = mates.slice(0, 4)
 	line.insert(line.size() / 2, me)
 	_crew = line.map(func(p: Player) -> Array:
-		return [p.id, "You" if p == me else game.roster.get(p.id, {}).get("name", ""), p.hero.key])
-	var key := str(_crew.map(func(c: Array) -> Array: return [c[0], c[2]]))
+		return [p.id, "You" if p == me else game.roster.get(p.id, {}).get("name", ""), p.hero.key, p.skins.duplicate()])
+	var key := str(_crew.map(func(c: Array) -> Array: return [c[0], c[2], c[3]]))
 	if _stage:
 		_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if key == _built:
@@ -241,6 +253,7 @@ func _stand(crew: int) -> void:
 		mate.crew = crew
 		mate.slot = 100 + i
 		mate.hero = load("res://heroes/%s.gd" % key).make()
+		mate.skins = _crew[i][3]
 		mate.add_child(mate.view)
 		mate.view.add_child(mate.head)
 		mate.head.position.y = mate.hero.eye

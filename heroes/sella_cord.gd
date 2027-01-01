@@ -34,12 +34,12 @@ var _swell := 0.0
 var _hung := Vector3.DOWN
 
 
-func _init(own: bool, rim: Color) -> void:
+func _init(own: bool, rim: Color, whose: Object = null) -> void:
 	_own = own
 	_size = 0.42 if own else 1.5
 	_far = 0.25 if own else 0.62
 	_wide = 0.0034 if own else 0.011
-	pod = Figure.thing("sella", "res://art/sella_pod.glb", rim, own)
+	pod = Figure.thing("sella", "res://art/sella_pod.glb", rim, own, whose)
 	add_child(pod)
 	for m: MeshInstance3D in pod.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

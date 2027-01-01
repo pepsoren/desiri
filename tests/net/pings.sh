@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # A ping reaches the pinger's crew and nobody else, over the network. A dedicated server and three people.
 # Headless, about 25 s.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 run() { nice -n 19 timeout 70 godot --headless --path . res://tests/net/pings_test.tscn -- --role="$1" > "$dir/$1" 2>&1 & }

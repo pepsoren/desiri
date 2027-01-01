@@ -66,6 +66,7 @@ class Seat:
 	var packets := 0
 	var hp := float(T.HEALTH)
 	var hurt_at := -100000
+	var fought_at := -100000 # the last tick they used a weapon or an attack, or hurt someone with anything
 	var hurt_by := 0 # by someone of the other crew, 0 nobody
 	var pains := {} # by whom -> [health they took lately, tick]: what the one who fell is shown
 	var most := 0 # their full health when last looked: Stew changes it
@@ -220,7 +221,10 @@ func _run(p: Node, s: Seat, c: Command) -> void:
 	p.kit.charging = charging
 	var in_air: bool = not p.grounded
 	if p.step(c):
+		s.fought_at = _now
 		_judge(p, c, muzzle)
+	elif p.alive and p.kit.fights():
+		s.fought_at = _now
 	if in_air and p.grounded and p.alive:
 		s.landed_at = _now
 	if p.kit.moments:
@@ -383,6 +387,7 @@ func hurt_thing(t: RefCounted, amount: int, by: Node) -> void:
 	amount = roundi(amount * by.kit.mods.against_things())
 	_session.things.hurt(t, amount, _now)
 	if by.crew != t.crew:
+		_seats[by.id].fought_at = _now
 		deeds.broke(by, was - t.health)
 	var owner: Node = _session.by_slot(t.owner)
 	if owner and by.crew != t.crew and (t.ability.thing_solid or t.ability.thing_screen): # what a bell or a screen keeps off its owner
@@ -453,6 +458,7 @@ func damage(p: Node, amount: int, by := 0, area := false, weapon := false, at_mo
 	var taken := maxf(0.0, minf(dealt, s.hp + soaked))
 	harmed.emit(by, p.id, taken)
 	if foe:
+		_seats[foe.id].fought_at = _now
 		_drink(foe, p, clampf(dealt - soaked, 0.0, s.hp), area, weapon)
 	s.hp -= dealt - soaked
 	s.hurt_at = _now
@@ -657,7 +663,7 @@ func _care(p: Node, s: Seat) -> void:
 	if not p.alive:
 		if auto_respawn and _now >= s.respawn_at and not p.kit.rises():
 			respawn(p)
-	elif s.hp < s.most and _now - s.hurt_at >= T.REGEN_DELAY * Gun.TICKS \
+	elif s.hp < s.most and _now - maxi(s.hurt_at, s.fought_at) >= T.REGEN_DELAY * Gun.TICKS \
 			and (p.protected or not inside): # no healing in a room that is shut
 		s.hp = minf(s.most, s.hp + T.REGEN_PER_SECOND / float(Gun.TICKS))
 		p.health = ceili(s.hp)

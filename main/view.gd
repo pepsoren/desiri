@@ -86,6 +86,7 @@ func _open_stage() -> void:
 	if _stage or Session.local:
 		return
 	_stage = MenuStage.new(_camera)
+	_stage.wearing = game.locker.wearing
 	add_child(_stage)
 	if ui:
 		_stage.own = ui.settings.hero
@@ -151,6 +152,7 @@ func _process(dt: float) -> void:
 			_stage.own = ui.settings.hero
 			_stage.aim(ui.backdrop())
 			_stage.crew(ui.stage_crew())
+		_stage.look_again()
 		_stage.step(dt)
 		if ui:
 			ui.show_tags(_stage.tags())

@@ -59,6 +59,7 @@ class Pose:
 		return p
 
 
+var player: Node ## Whose he is. Set it before he is added.
 var rig: Rig
 var there := 1.0 ## how much of his quills has grown back
 var gone_quill := -1 ## one that has just been pulled out
@@ -80,7 +81,7 @@ func _init(for_own := false) -> void:
 
 
 func _ready() -> void:
-	var body: Node3D = load(MODEL).instantiate()
+	var body: Node3D = load(Figure.worn(MODEL, player)).instantiate()
 	add_child(body)
 	var sk: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
 	for a: AnimationPlayer in body.find_children("*", "AnimationPlayer", true, false):

@@ -27,7 +27,7 @@ func near(a: float, b: float, by: float) -> bool:
 
 
 func _ready() -> void:
-	get_tree().create_timer(32).timeout.connect(get_tree().quit)
+	get_tree().create_timer(62).timeout.connect(get_tree().quit)
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(200, 1, 200)
 	var collision := CollisionShape3D.new()
@@ -103,12 +103,32 @@ func _ready() -> void:
 
 	# regeneration
 	Session.server.damage(b, 90)
-	await wait(3.9)
-	check(b.health == 110, "no healing for 4 s")
+	await wait(4.9)
+	check(b.health == 110, "no healing for 5 s")
 	await wait(1.1)
-	check(near(b.health, 140, 2), "then 30 a second (%d after 5 s)" % b.health)
+	check(near(b.health, 140, 2), "then 30 a second (%d after 6 s)" % b.health)
 	await wait(2.2)
 	check(b.health == 200, "up to full")
+	Session.server.damage(b, 90)
+	b.brain = func(_p: Node, c: Command) -> void: c.buttons = Command.FORWARD if NetworkTime.tick % 120 < 60 else 0
+	await wait(5.9)
+	check(b.health > 120, "walking about does not keep it away (%d)" % b.health)
+	b.brain = func(_p: Node, c: Command) -> void: c.buttons = Command.FIRE
+	await wait(0.2)
+	var had := b.health
+	await wait(4.0)
+	check(b.health == had, "shooting does, at nobody too (%d, %d)" % [had, b.health])
+	b.brain = still
+	await wait(4.5)
+	check(b.health == had, "and for 5 s after the last shot")
+	await wait(1.5)
+	check(b.health > had + 15, "then it comes (%d)" % b.health)
+	had = b.health
+	Session.server.damage(a, 10, b.id)
+	await wait(4.5)
+	check(b.health <= had + 1, "hurting somebody by any means keeps it away as well")
+	Session.server.heal(b, 200.0)
+	Session.server.heal(a, 200.0)
 
 	# packing
 	var sent: Array = []

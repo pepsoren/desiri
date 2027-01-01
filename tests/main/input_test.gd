@@ -90,7 +90,7 @@ func _ready() -> void:
 	Engine.max_fps = 120
 	main = MAIN.instantiate()
 	main.process_mode = Node.PROCESS_MODE_PAUSABLE
-	main.options = {"map": "city", "name": "Tester"}
+	main.options = {"map": "city", "name": "Tester", "no-pick": "1"} # champ select: tests/main/champ_test.gd
 	add_child(main)
 	main.ui.settings.keep = false
 	Meet.web = "" # a test never talks to the real meeting point
@@ -248,15 +248,13 @@ func _pick(me) -> void:
 	check(picks.hero_of(me.id) == 1 and not picks.locked(me.id), "a click on a door looks at that hero")
 	await click(pick.doors[3])
 	check(picks.hero_of(me.id) == 3, "another click looks at another")
-	await click(pick.role_button)
-	check(pick.roles.visible, "the roles drop down")
-	pick.roles.index_pressed.emit(4) # support
-	pick.roles.hide()
+	check(pick.doors.size() == HeroesLink.list().size(), "every hero is there to click")
+	await click(pick.cards)
 	await wait(0.2)
-	check(pick.doors.keys() == [3, 4, 11], "and filter the doors (%s)" % [pick.doors.keys()])
-	pick.roles.index_pressed.emit(0)
+	check(main.ui.shop.visible and main.ui.shop.tab == "cards", "the cards button opens their whole page")
+	await tap("pause")
 	await wait(0.2)
-	check(pick.doors.size() == HeroesLink.list().size(), "all roles again")
+	check(not main.ui.shop.visible and pick.visible and not main.ui.paused, "Esc goes back to the heroes")
 	await click(pick.lock)
 	await wait(0.2)
 	check(picks.locked(me.id) and picks.hero_of(me.id) == 3, "LOCK takes it")
@@ -279,24 +277,11 @@ func _way_home(me) -> void:
 	await wait(0.2)
 	await key(KEY_H, 104)
 	await wait(0.2)
-	check(ui._vote.visible and ui._vote.has_route and ui._wants_pointer() and not Session.keyboard.enabled, "H brings the heroes back")
-	check(ui._vote.loadout, "as the loadout: your hero is taken for the match")
-	await click(ui._vote.doors[0])
-	check(picks.hero_of(me.id) == 3 and ui._vote.looking == 3 and picks.locked(me.id), "another door does nothing")
-	await click(ui._vote.lock)
-	await wait(0.3)
-	check(picks.hero_of(me.id) == 3 and not ui._screen_up(), "BACK closes it")
+	check(ui.shop.visible and ui.shop.tab == "cards" and not ui._vote.visible and ui._wants_pointer() and not Session.keyboard.enabled,
+			"H opens the cards: your hero is taken for the match")
 	await key(KEY_H, 104)
 	await wait(0.2)
-	await click(ui._vote.route_tab)
-	await wait(0.2)
-	check(ui._routes.visible and not ui._vote.visible, "the route tab leads to the map")
-	await click(ui._routes.hero_button)
-	await wait(0.2)
-	check(ui._vote.visible, "and your picture back to the loadout")
-	await click(ui._vote.lock)
-	await wait(0.3)
-	check(not ui._screen_up(), "and back again")
+	check(picks.hero_of(me.id) == 3 and not ui._screen_up(), "and H puts them away")
 	await key(KEY_H, 104)
 	await wait(0.2)
 	await tap("pause")

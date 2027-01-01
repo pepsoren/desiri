@@ -50,7 +50,7 @@ func _ready() -> void:
 	_palm = Node3D.new()
 	(figure.hands.rig if _own else figure.mover.rig).mark("handR").add_child(_palm)
 	_palm.position = (figure.hands.rig if _own else figure.mover.rig).on_hand(0, PALM)
-	_held = Figure.thing("merjensy", LANTERN, Desiri.FRIEND, _own)
+	_held = Figure.thing("merjensy", LANTERN, Desiri.FRIEND, _own, player)
 	add_child(_held)
 	_held.hide()
 	_learn()

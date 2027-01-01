@@ -16,6 +16,7 @@ const Desiri := preload("res://desiri_look/look.gd")
 const RevealsView := preload("res://abilities/reveals_view.gd")
 const Player := preload("res://player/player.gd")
 const Heroes := preload("res://heroes/list.gd")
+const Skins := preload("res://main/skins.gd")
 
 const FALL := 12 # ticks the bell is seen coming down
 const FALL_FROM := 9.0 # metres
@@ -32,7 +33,7 @@ const Warm := preload("res://vfx/warm.gd")
 var ui: CanvasLayer # for its sounds
 var cart: Node3D # as it is drawn
 
-var _drawn := {} # thing id -> [Thing, Node3D, {parts}, {sounds played}]
+var _drawn := {} # Thing -> [Node3D, {parts}, {sounds played}, the skin it was made in]
 var stage := Stage.new() # draws every effect, see VFX.md
 var _aim: Stage.Piece # where a bell would land
 var _own: Stage.Piece # the own marker until the server's arrives
@@ -82,19 +83,37 @@ func _process(_dt: float) -> void:
 	var there := {}
 	for t: Things.Thing in Session.things.all:
 		there[t] = true
+		var skin := _skin(t)
 		if not _drawn.has(t):
-			_drawn[t] = _make(t)
+			_drawn[t] = _make(t) + [skin]
+		elif skin != _drawn[t][3]: # it stood here before this machine heard what they wear
+			var heard: Dictionary = _drawn[t][2]
+			_undraw(t)
+			_drawn[t] = _make(t) + [skin]
+			_drawn[t][2] = heard
 		_draw_thing(t, _drawn[t], at)
 	for t: Things.Thing in _drawn.keys():
 		if not there.has(t):
-			if _drawn[t][1].has("view"):
-				_drawn[t][1].view.thing_drop(_drawn[t][1])
-			_let_go(_drawn[t][1])
-			_drawn[t][0].queue_free()
-			_drawn.erase(t)
+			_undraw(t)
 	_draw_aim(at)
 	_listen()
 	_draw_flights(at)
+
+
+func _undraw(t: Things.Thing) -> void:
+	if _drawn[t][1].has("view"):
+		_drawn[t][1].view.thing_drop(_drawn[t][1])
+	_let_go(_drawn[t][1])
+	_drawn[t][0].queue_free()
+	_drawn.erase(t)
+
+
+## What its owner wears for a weapon; what it was made in once they are gone or play somebody else.
+func _skin(t: Things.Thing) -> String:
+	var owner: Player = Session.by_slot(t.owner)
+	if owner and owner.hero.index == t.hero:
+		return owner.skins[Skins.WEAPON]
+	return _drawn[t][3] if _drawn.has(t) else ""
 
 
 func _color(crew: int) -> Color:
@@ -120,7 +139,7 @@ func _make(t: Things.Thing) -> Array:
 		parts.metal.cull_mode = BaseMaterial3D.CULL_DISABLED
 		parts.metal.emission_enabled = true
 		parts.metal.emission = Ink.SUNDAY
-		parts.bell = Bell.make(node, t.ability.thing_radius, t.ability.thing_height, Desiri.FRIEND if Session.local and Session.local.crew == t.crew else Desiri.ENEMY)
+		parts.bell = Bell.make(node, t.ability.thing_radius, t.ability.thing_height, Desiri.FRIEND if Session.local and Session.local.crew == t.crew else Desiri.ENEMY, Session.by_slot(t.owner))
 		parts.back = Parts.box(node, Vector3(1.5, 0.16, 0.02), Vector3(0, 3.35, 0), Parts.light(Look.INK))
 		parts.bar = Parts.box(node, Vector3(1.44, 0.1, 0.04), Vector3(0, 3.35, 0), Parts.light(color))
 	elif t.ability is Toll:

@@ -23,7 +23,7 @@ static func thing_make(view: Node3D, node: Node3D, t: Things.Thing, parts: Dicti
 	parts.stage = view.stage
 	var friend: bool = Session.local != null and Session.local.crew == t.crew
 	var rim: Color = Desiri.FRIEND if friend else Desiri.ENEMY
-	var model := Figure.thing("sella", POD, rim)
+	var model := Figure.thing("sella", POD, rim, false, Session.by_slot(t.owner))
 	var holder := Node3D.new()
 	node.add_child(holder)
 	holder.add_child(model)

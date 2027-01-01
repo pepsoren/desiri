@@ -59,9 +59,13 @@ func tick() -> void:
 	var server: RefCounted = Session.server
 	if server != _server:
 		_listen(server)
-	Session.set_veil(rules.phase == RoundRules.Phase.VOTE)
-	_dress_the_undecided(rules.phase == RoundRules.Phase.VOTE)
+	Session.set_veil(RoundRules.is_shut(rules.phase))
+	if rules.phase != RoundRules.Phase.PICK: # nobody sees anybody yet
+		_dress_the_undecided(rules.choosing())
 	match rules.phase:
+		RoundRules.Phase.PICK:
+			if everyone_locked():
+				rules.hurry(Tuning.PICK_READY_TIME)
 		RoundRules.Phase.VOTE:
 			if everyone_chose():
 				rules.hurry(Tuning.FIRST_READY_TIME if rules.round_number == 1 else Tuning.READY_TIME)
@@ -112,6 +116,11 @@ func everyone_chose() -> bool:
 		if not picks.picks.get(id, {}).get("locked", false) or not game.rules.has_voted(id, p.crew):
 			return false
 	return not people.is_empty()
+
+
+func everyone_locked() -> bool:
+	var people := _people()
+	return not people.is_empty() and people.all(func(id: int) -> bool: return game.picks.rules.picks.get(id, {}).get("locked", false))
 
 
 func _people() -> Array:

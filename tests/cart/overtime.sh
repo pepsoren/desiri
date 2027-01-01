@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Ten bots play overtime out, headless, one process a map, about a minute each. Name maps to run only those.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 out=$(mktemp); trap 'rm -f "$out"' EXIT
 code=0

@@ -136,12 +136,14 @@ func _evening(seed_value: int, tracks: Array[Tracks.Track]) -> void:
 
 
 func _a_match(m: int) -> void:
-	order.new_match()
+	order.new_round()
 	if rng.randf() < 0.2:
 		_tell("late", order.walk)
 		_fights(rng.randf_range(5, 40))
 	else:
 		for round_ in rng.randi_range(1, 2):
+			if round_:
+				order.new_round()
 			if not _vote(round_):
 				break
 			_fights(rng.randf_range(3, 60))

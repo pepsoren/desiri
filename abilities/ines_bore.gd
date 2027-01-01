@@ -23,6 +23,7 @@ var damage := 150
 
 func _init() -> void:
 	title = "Full Bore"
+	attacks = true
 	windup = FIRST
 	active = NEXT * (SHOTS - 1) + 1 # the last one goes off a tick before it is over
 	cost = seconds(150)

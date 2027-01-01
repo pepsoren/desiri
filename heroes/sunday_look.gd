@@ -68,7 +68,7 @@ func _draw_bell(now: float, dt: float) -> void:
 		_toss = 0.0
 		Vfx.play("bell_throw", global_position + Vector3(0, 1.4, 0), {"side": _show.side, "way": -global_basis.z})
 		if _tossed == null:
-			_tossed = Bell.make(self, 0.4, 0.86, Desiri.rim(player.friendly))
+			_tossed = Bell.make(self, 0.4, 0.86, Desiri.rim(player.friendly), player)
 	_was_home = home
 	_body.bell_home = home
 	_toss = minf(1.0, _toss + dt / TOSS)

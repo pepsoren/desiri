@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Draws one hand with the fingers given: tests/motion/hand_look.sh <picture.jpg> <hero> left|right "12 numbers;12 numbers"
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.."; [ -n "$GATED" ] || GATED=1 exec ../../../tools/gate.sh tests/motion/hand_look.sh "$@"
 d=$(mktemp); o=$(mktemp -d)
 timeout 60 godot --headless --path . --script res://tests/motion/hand_look.gd -- $d "$2" "$3" "$4" 2>&1 | grep -A2 -E "SCRIPT ERROR|Parse Error" | head

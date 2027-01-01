@@ -144,7 +144,7 @@ func _menus() -> void:
 	pick.doors[Shown.find("lejen" if "lejen" in OS.get_cmdline_user_args() else "azza")].pressed.emit()
 	await _ticks(30)
 	await _save("pick_01_doors")
-	pick.abilities_wanted.emit()
+	main.ui.show_kit(true)
 	await _ticks(60)
 	await _save("pick_02_abilities")
 	main.ui.show_kit(false)

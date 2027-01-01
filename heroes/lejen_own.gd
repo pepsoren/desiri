@@ -86,7 +86,7 @@ func _init(figure: Node3D, other: Node3D, player: Node) -> void:
 	_gun = other.hold("res://art/lejen_gun.glb")
 	_wheels.append(wheel(_gun))
 	for i in 2:
-		var one: Node3D = load("res://art/lejen_gun.glb").instantiate()
+		var one: Node3D = load(other.worn("res://art/lejen_gun.glb", player)).instantiate()
 		figure.mark("handR" if i == 0 else "handL").add_child(one)
 		one.transform = in_hand(pair.rig, "handR" if i == 0 else "handL", Grips.hold(i))
 		one.visible = false

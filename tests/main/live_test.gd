@@ -27,7 +27,7 @@ var _next := 0.0
 
 # the pick: when each person does what (seconds of their own life), for live.py's `picks`
 const PICK_PLAN := {
-	Ana = [[7.0, "taken", 2, true], [8.0, "high", 99, true], [8.5, "low", -3, true], [15.0, "freed", 2, true], [17.0, "locked", 0, true], [48.0, "playing", 1, true]],
+	Ana = [[7.0, "taken", 2, true], [8.0, "high", 99, true], [8.5, "low", -3, true], [15.0, "freed", 2, true], [17.0, "locked", 0, true], [64.0, "playing", 1, true]],
 	Bo = [[6.0, "look", 3, false]],
 	Cy = [[5.0, "first", 2, true]],
 	Di = [[8.0, "other_crew", 2, true]],
@@ -55,6 +55,8 @@ func _ready() -> void:
 	main.options = {"map": "city", "server": "1", "port": args.port, "test": "1"} if args.role == "server" else {"scripted": "1", "name": args.role}
 	if args.has("host"):
 		main.options.map = "city"
+	if args.plan in ["net", "perf"]:
+		main.options["no-pick"] = "1" # these are about the match; champ_test.gd and `picks` are about what comes before it
 	# where the real game has it, so messages find the same node on a real server
 	get_tree().root.add_child.call_deferred(main)
 	await main.ready
@@ -172,6 +174,9 @@ func _serve() -> void:
 		"net": _net_plan(game, rules)
 		"perf": _perf_plan(rules)
 		"flow": _flow_server(rules)
+		"picks": # the choosing takes its real time, the vote after it does not matter here
+			if rules.phase == RoundRules.Phase.VOTE:
+				rules.time_left = minf(rules.time_left, 2.0)
 
 
 func _once(key: String) -> bool:
@@ -194,10 +199,10 @@ func _flow_plan(p: Player, state: Dictionary) -> void:
 	var steps: Array = result.get_or_add("steps", [])
 	if steps.is_empty() or steps[-1] != seen:
 		steps.append(seen)
+	if age > 4.0 and step == "hero" and not _done_at.has("hero"):
+		_done_at.hero = age
+		ui.lock_hero(want[0])
 	if state.phase == RoundRules.Phase.VOTE:
-		if age > 4.0 and step == "hero" and not _done_at.has("hero"):
-			_done_at.hero = age
-			ui.lock_hero(want[0])
 		if age > 5.5 and step == "route" and not _done_at.has("route%d" % state.round):
 			_done_at["route%d" % state.round] = age
 			ui.choose(want[1])
@@ -226,7 +231,7 @@ func _flow_plan(p: Player, state: Dictionary) -> void:
 
 func _flow_server(rules: RoundRules) -> void:
 	# when each second really ends here, to set the clients' ticks against
-	var kind: String = ["doors", "round", "next", "next"][rules.phase]
+	var kind: String = ["doors", "round", "next", "next", "hero", "load"][rules.phase]
 	var n := ceili(rules.time_left)
 	if n < ceili(_server_left) or rules.phase != done.get("phase", -1):
 		result.get_or_add("seconds", []).append([kind, n, rules.round_number, Time.get_unix_time_from_system()])

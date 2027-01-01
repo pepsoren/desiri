@@ -63,6 +63,7 @@ func _ready() -> void:
 	_learn()
 	_make("mender")
 	pinto = Pinto.new(_own)
+	pinto.player = player
 	if _own:
 		player.head.add_child(pinto)
 		own = Own.new(self, figure, player, pinto)

@@ -211,6 +211,9 @@ func _attack(name: String) -> void:
 					game.rpc_id(1, "_vote", odd)
 					game.rpc_id(1, "_hello", odd)
 					game.picks.rpc_id(1, "_ask", odd, odd)
+					game.picks.rpc_id(1, "_dress", odd, odd)
+					game.rpc_id(1, "_far_now", odd)
+					game.rpc_id(1, "_here", odd)
 					game.rpc_id(1, "_vote", odd, odd, odd)
 					game.shop.rpc_id(1, "_buy", odd)
 					game.shop.rpc_id(1, "_sell", odd)
@@ -248,6 +251,9 @@ func _attack(name: String) -> void:
 				await _for(2.0, func(i: int) -> void:
 					game._vote.rpc_id(1, i % 3)
 					game.picks._ask.rpc_id(1, i % 5, false)
+					game.picks._dress.rpc_id(1, ["winter", "../../x", "y".repeat(5000), ""][i % 4], "winter")
+					game._here.rpc_id(1)
+					game._far_now.rpc_id(1, i - 50)
 					game._hello.rpc_id(1, "n%d" % i))
 			"commands":
 				await _for(2.0, func(i: int) -> void:

@@ -178,7 +178,7 @@ static func _echo(node: Node3D, t: Things.Thing, parts: Dictionary) -> void:
 		key = "korda_far"
 	var body: Node3D
 	if Figure.BODY.has(key):
-		body = load(Figure.BODY[key]).instantiate()
+		body = load(Figure.worn(Figure.BODY[key], p, Figure.Skins.OUTFIT)).instantiate()
 		node.add_child(body)
 	else: # the plain one has no figure: its own shape
 		body = Node3D.new()

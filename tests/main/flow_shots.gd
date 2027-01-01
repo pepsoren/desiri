@@ -50,17 +50,10 @@ func _run() -> void:
 	rules.time_left = 24.0
 	await _wait(0.2)
 	await _save("04_base_corner_5")
-	main.ui._reopened = "route"
-	await _wait(0.4)
-	await _save("05_route_5")
-	main.ui._reopened = "hero"
-	await _wait(0.4)
-	await _save("05_loadout")
 	main.ui.shop.open("cards")
 	await _wait(0.4)
-	await _save("05_loadout_cards")
+	await _save("05_cards")
 	main.ui.shop.close()
-	main.ui._reopened = ""
 
 	if where != "city":
 		await _hill(me)

@@ -10,6 +10,7 @@ const Shop := preload("res://main/shop.gd")
 const HeroesLink := preload("res://main/heroes_link.gd")
 const Flow := preload("res://main/flow.gd")
 const Lobby := preload("res://main/lobby.gd")
+const Locker := preload("res://main/locker.gd")
 const Pings := preload("res://main/pings.gd")
 const Talk := preload("res://main/talk.gd")
 const Cart := preload("res://sim/cart.gd")
@@ -20,6 +21,7 @@ const TerrainMap := preload("res://map/terrain_map.gd")
 const YardMap := preload("res://map/yard/yard_map.gd")
 
 const LOAD_PATIENCE := 45 * 60 # ticks the first clock waits, at most, for those still loading
+const HERE_PATIENCE := 20 * 60 # and the choosing of heroes, for those still on their way in
 const STATE_EVERY := 3 # ticks: 20 a second
 const DT := 1.0 / 60.0
 const BOT_NAMES := ["Rusk", "Vale", "Moss", "Kettle", "Brin", "Ash", "Pike", "Dover", "Tarn", "Quill", "Sable", "Wren"]
@@ -38,6 +40,8 @@ var lobby := Lobby.new() ## Where a hosted match waits for its people.
 var shop := Shop.new() ## Scrap, items and cards.
 var pings := Pings.new() ## What one of a crew points out to the others.
 var talk := Talk.new() ## What the heroes say to each other.
+var locker := Locker.new() ## What this machine's player has earned: levels, crates, skins.
+var earned := {} ## By the match just ended: {points, levels}. Empty before it has.
 var state := {} ## RoundRules.public_state() of this machine's crew, plus "tick".
 var roster := {} ## id -> {name, crew, bot, kills, deaths}
 var my_name := "Player"
@@ -49,6 +53,7 @@ var take_hero := "" ## Asked for as soon as this machine's player is in.
 var rules: RoundRules
 var names := {} ## id -> what they were called in the lobby.
 var bots: Bots
+var champ_select := false ## Matches begin with the choosing of heroes, before anybody stands in the map. The game itself sets it (main/main.gd).
 var bot_heroes := true ## Bots wear what they pick. Off, tests give them heroes by hand.
 var bot_count := Tuning.TEAM_SIZE * 2 ## As many as there is room for.
 var bot_level := "normal": ## One of bots/level.gd's NAMES. Counts at once, on the machine that hosts.
@@ -63,6 +68,7 @@ var now := 0
 var loading_here := false ## The loading screen is up on this machine (ui/loading.gd).
 var _loading := {} # peer id -> true: has not said it is ready yet
 var _held := 0 # ticks the first clock has waited, this match
+var _far := {} # server: peer id -> how far their loading is, 0..100, during GATHER
 
 var keep_record := false ## Tests: remember everything the server sends.
 var record: Array = []
@@ -96,8 +102,10 @@ func _ready() -> void:
 	talk.name = "Talk"
 	talk.game = self
 	add_child(talk)
+	happened.connect(_earn)
 	Meet.game = self
 	picks.decided.connect(func(id: int, _hero: int) -> void: _wear(id))
+	picks.changed.connect(_dress_all)
 	Session.spawn_point = _spawn
 	NetworkTime.on_tick.connect(func(_dt: float, at: int) -> void: tick(at))
 	Session.player_added.connect(_on_added)
@@ -176,6 +184,8 @@ func prepare() -> void:
 		for key in MapData.MAPS:
 			ready_map(key)
 	rules = RoundRules.new(seed_value)
+	if champ_select:
+		rules.pick_first()
 	picks.start(seed_value)
 	Session.rooms.reset(false)
 	Session.cart.clear()
@@ -206,6 +216,7 @@ func join_link(port: int) -> Error:
 
 func reset() -> void:
 	at_house = false
+	earned = {}
 	picks.reset()
 	flow.reset()
 	pings.reset()
@@ -217,6 +228,7 @@ func reset() -> void:
 	roster = {}
 	_pending = {}
 	_loading = {}
+	_far = {}
 	_held = 0
 	_tunnels = [false, false]
 	_key = []
@@ -224,6 +236,19 @@ func reset() -> void:
 	_bot_votes = {}
 	if map:
 		map.doors_open = true
+
+
+## A match played to its end is worth something, on the machine of whoever played it.
+func _earn(e: Dictionary) -> void:
+	if e.type == "match_start":
+		earned = {}
+	if e.type != "match_end" or not Session.local or practice or not locker.on:
+		return
+	for row: Dictionary in e.get("table", []):
+		if row.id == Session.local.id:
+			var amount := Locker.worth(row, e.winner == row.crew)
+			earned = {"points": amount, "levels": locker.earn(amount)}
+			locker.save()
 
 
 func vote(route: int) -> void:
@@ -244,6 +269,8 @@ func _wear(id: int, again := false) -> void:
 		return
 	var p: Player = Session.players.get(id)
 	var pick: Dictionary = picks.rules.picks.get(id, {})
+	if rules.phase == RoundRules.Phase.PICK: # once it is over they all put it on
+		return
 	if not p or pick.is_empty() or pick.hero < 0 or p.id < 0 and not bot_heroes:
 		return
 	if not Session.server._seats.has(id): # still being added: once it has a seat
@@ -251,6 +278,19 @@ func _wear(id: int, again := false) -> void:
 			_wear.call_deferred(id, true)
 		return
 	Session.set_hero(p, HeroesLink.game_index(pick.hero))
+
+
+func _dress_all() -> void:
+	for p: Player in Session.players.values():
+		_dress(p)
+
+
+## Every machine: puts on `p` what the pick says they wear. Not while nobody is seen: a body takes time to build.
+func _dress(p: Player) -> void:
+	if practice or state.get("phase", -1) == RoundRules.Phase.PICK:
+		return
+	if picks.view.has(p.id): # during a vote nothing is said of the other crew
+		p.wear(HeroesLink.hero(picks.hero_of(p.id)).get("key", ""), picks.skin_of(p.id, "outfit"), picks.skin_of(p.id, "weapon"))
 
 
 ## --hero=key: take it as soon as this machine's player is in.
@@ -279,10 +319,29 @@ func loaded() -> void:
 		_ready_to_play.rpc_id(1)
 
 
+## This machine shows the choosing of heroes: the server is told, and waits for it no longer.
+func seated() -> void:
+	loading_here = false
+	if Session.client and not Session.server and Session.local:
+		_here.rpc_id(1)
+
+
+## How far this machine's loading is, for everybody's screen: 0..1.
+func loading_far(share: float) -> void:
+	var far := clampi(roundi(share * 100.0), 0, 100)
+	if Session.server:
+		if Session.local:
+			_far[Session.local.id] = far
+	elif Session.client and Session.local:
+		_far_now.rpc_id(1, far)
+
+
 ## The clock of a match's first closed doors waits for the slow ones, so nobody misses their pick. Not for ever:
-## a machine that never says so costs the others LOAD_PATIENCE, once.
+## a machine that never says so costs the others LOAD_PATIENCE, once. So does the choosing of heroes for those who
+## are not in yet; where that comes first, the doors have nobody left to wait for.
 func _hold_the_clock() -> bool:
-	if rules.phase != RoundRules.Phase.VOTE or rules.round_number != 1 or _held >= LOAD_PATIENCE or test.has("skip_vote"):
+	if rules.phase != (RoundRules.Phase.PICK if rules.picking else RoundRules.Phase.VOTE) or rules.round_number != 1 \
+			or _held >= (HERE_PATIENCE if rules.picking else LOAD_PATIENCE) or test.has("skip_vote"):
 		return false
 	if not (Session.local and loading_here) and not _people().any(still_loading):
 		return false
@@ -293,6 +352,19 @@ func _hold_the_clock() -> bool:
 func _is_in(id: int) -> void:
 	if picks.rules:
 		picks.rules.ready(id, now)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _here() -> void:
+	if Session.allow() and rules and rules.phase == RoundRules.Phase.PICK:
+		_loading.erase(multiplayer.get_remote_sender_id())
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _far_now(percent: int) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if Session.allow() and Session.players.has(id):
+		_far[id] = clampi(percent, 0, 100)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -314,6 +386,7 @@ func _on_peer(id: int, fill := true) -> void:
 
 
 func _on_added(p: Player) -> void:
+	_dress(p)
 	if Session.server:
 		var bot := p.id < 0
 		_pending.erase(p.id)
@@ -415,6 +488,7 @@ func tick(tick_number: int) -> void:
 	for p: Player in Session.players.values():
 		entries.append({"id": p.id, "crew": p.crew, "pos": p.global_position, "alive": p.alive, "bot": p.id < 0,
 				"aboard": here and aboard(p, now), "under": hidden(p, now)})
+	rules.gathered = not loading_here and not _people().any(still_loading)
 	rules.step(0.0 if _hold_the_clock() else DT, entries)
 	Session.cart.follow(rules, now)
 	Session.server.charging = rules.phase == RoundRules.Phase.PLAY
@@ -433,7 +507,7 @@ func tick(tick_number: int) -> void:
 		if open and not _tunnels[crew]:
 			_tell({"type": "tunnels", "crew": crew})
 		_tunnels[crew] = open
-	var doors := rules.phase != RoundRules.Phase.VOTE
+	var doors := not RoundRules.is_shut(rules.phase)
 	if map.doors_open != doors:
 		map.doors_open = doors
 	for id: int in _bot_votes.keys():
@@ -450,7 +524,11 @@ func tick(tick_number: int) -> void:
 
 func _on_rule_event(e: Dictionary) -> void:
 	match e.type:
-		"vote_start": # everyone home, whole again, ultimates empty
+		"gather_start": # every machine makes the map ready now, and says so
+			_far = {}
+			for id: int in _people():
+				_loading[id] = true
+		"vote_start", "pick_start": # everyone home, whole again, ultimates empty
 			Session.things.clear(-1, now)
 			Session.server.flying.clear()
 			Session.server.flights.clear()
@@ -458,6 +536,8 @@ func _on_rule_event(e: Dictionary) -> void:
 				p.kit.reset()
 				Session.server.respawn(p)
 			_bot_votes.clear()
+			if e.type == "pick_start":
+				return
 			for id: int in bots.brains:
 				_bot_votes[id] = now + _rng.randi_range(60, 420)
 		"match_start":
@@ -560,7 +640,7 @@ func _on_died(victim: int, killer: int) -> void:
 
 
 func _apply_test() -> void:
-	if test.get("skip_vote") and rules.phase == RoundRules.Phase.VOTE and rules.time_left < Tuning.VOTE_TIME - 1.0:
+	if test.get("skip_vote") and RoundRules.is_shut(rules.phase) and rules.round_number == 1 and rules.time_left < (Tuning.PICK_TIME if rules.picking else Tuning.VOTE_TIME) - 1.0:
 		rules.debug_skip_vote()
 	if test.has("cart") and rules.phase == RoundRules.Phase.PLAY:
 		rules.debug_set_cart(test.cart[0], test.cart[1])
@@ -584,6 +664,13 @@ func _people() -> Array:
 func _state_for(crew: int) -> Dictionary:
 	var out := rules.public_state(crew)
 	out.tick = now
+	if rules.phase == RoundRules.Phase.GATHER: # id -> how far they are, for the screen everybody looks at
+		var far := {}
+		for id: int in Session.players:
+			far[id] = 100 if id < 0 or not still_loading(id) else mini(99, _far.get(id, 0))
+		out.far = far
+	if rules.choosing() and picks.rules: # of the other crew only how many have locked
+		out.foes_locked = picks.rules.picks.values().filter(func(pick: Dictionary) -> bool: return pick.locked and pick.crew != crew).size()
 	flow.decorate(out)
 	return out
 
@@ -627,7 +714,10 @@ func _say(id: int, kind: String, what: Variant) -> void:
 func _apply(s: Dictionary) -> void:
 	if state and s.tick < state.tick and state.tick - s.tick < 600:
 		return
+	var choosing: bool = state.get("phase", -1) == RoundRules.Phase.PICK
 	state = s
+	if choosing:
+		_dress_all()
 	if not rules and map and map.doors_open != s.doors_open:
 		map.doors_open = s.doors_open
 	state_changed.emit()

@@ -16,6 +16,7 @@ const UNDER := 2.0 # feet this far below its floor are still inside
 
 func _init() -> void:
 	title = "Last reel"
+	attacks = true
 	windup = WINDUP_TICKS
 	active = LASTS
 	cost = seconds(150)

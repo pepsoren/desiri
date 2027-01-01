@@ -9,6 +9,7 @@ const Pod := preload("res://abilities/sella_pod.gd")
 
 func _init() -> void:
 	title = "Harvest"
+	attacks = true
 	recover = 12
 	wait = seconds(8.0)
 	sound = "sella_harvest"

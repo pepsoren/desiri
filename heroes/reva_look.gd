@@ -75,7 +75,7 @@ func _ready() -> void:
 	_world.add_child(_flying)
 	_flying.add_child(_spin)
 	# the same boomerang as the one in the hand, flat and spinning round its middle
-	_blade_model = Figure.thing("reva", Body.MODEL, Desiri.rim(player.friendly))
+	_blade_model = Figure.thing("reva", Body.MODEL, Desiri.rim(player.friendly), false, player)
 	for m: MeshInstance3D in _blade_model.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_spin.add_child(_blade_model)

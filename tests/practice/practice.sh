@@ -3,6 +3,7 @@
 # the switches, the climb, no way out, and a normal match afterwards; then the tutorial (all of it by input,
 # doing nothing, and leaving halfway). Name parts to run only those, "tutorial" for the tutorial; with no names
 # everything runs, side by side.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 

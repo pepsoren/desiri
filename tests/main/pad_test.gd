@@ -188,8 +188,10 @@ func _ready() -> void:
 	UnderMouse.wide(get_tree())
 	main = MAIN.instantiate()
 	main.process_mode = Node.PROCESS_MODE_PAUSABLE
-	main.options = {"map": "city", "name": "Tester"}
+	main.options = {"map": "city", "name": "Tester", "no-pick": "1"} # champ select: tests/main/champ_test.gd
 	add_child(main)
+	main.game.shop.file = "user://pad_test_presets.json"
+	main.game.shop.load_file()
 	Meet.web = "" # a test never talks to the real meeting point
 	ui = main.ui
 	ui.settings.keep = true
@@ -286,7 +288,8 @@ func _menu() -> void:
 	check(menu.solo_open and PadMenu.picked == menu.solo_button, "B goes back onto Solo (%s)" % named(PadMenu.picked))
 	await press(JOY_BUTTON_B)
 	await wait(0.6)
-	check(not menu.solo_open and not menu.solo_box.visible and PadMenu.picked == menu.play_button, "and B again shuts it, on Play (%s)" % named(PadMenu.picked))
+	check(not menu.solo_open and not menu.solo_box.visible and PadMenu.picked == (menu.games_button if menu.play_button.disabled else menu.play_button),
+			"and B again shuts it, on Play, or the next word while the shared server is away (%s)" % named(PadMenu.picked))
 	await take(menu.name_button)
 	await frames(6)
 	check(menu.name_box.visible and PadMenu.picked == menu.name_field, "the name box")
@@ -416,10 +419,20 @@ func _vote() -> void:
 	await whole("heroes of a match")
 	await take(pick.doors[3])
 	await wait(0.2)
-	check(main.game.picks.hero_of(me.id) == 3 and PadMenu.picked == pick.lock, "A looks at a hero and moves on to Lock")
+	check(main.game.picks.hero_of(me.id) == 3 and PadMenu.picked == pick.doors[3] and not main.game.picks.locked(me.id), "A looks at a hero")
+	await go(pick.cards)
 	await press(JOY_BUTTON_A)
+	await wait(0.3)
+	check(ui.shop.visible and ui.shop.tab == "cards", "the cards button is reached and opens their page")
+	await press(JOY_BUTTON_B)
+	await wait(0.3)
+	check(not ui.shop.visible and pick.visible, "B comes back")
+	await go(pick.lock)
+	check(PadMenu.picked == pick.lock, "LOCK is reached")
+	await go(pick.doors[3])
+	await press(JOY_BUTTON_X)
 	await wait(0.4)
-	check(main.game.picks.locked(me.id) and ui._routes.visible and is_instance_valid(PadMenu.picked), "locked, and the way home")
+	check(main.game.picks.locked(me.id) and ui._routes.visible and is_instance_valid(PadMenu.picked), "X locks from anywhere: then the way home")
 	main.game.rules.time_left = 60.0
 	await whole("routes")
 	await press(JOY_BUTTON_DPAD_RIGHT)
@@ -434,19 +447,14 @@ func _vote() -> void:
 	check(main.game.state.my_votes.get(me.id) == 0 and main.game.pings.live.is_empty(), "D-pad up is the first way during the vote, not a ping")
 	await press(JOY_BUTTON_LEFT_STICK)
 	await wait(0.3)
-	check(pick.visible and pick.loadout, "L3 brings the loadout back")
-	await whole("loadout")
-	await take(pick.route_tab)
-	await wait(0.3)
-	check(ui._routes.visible, "its route tab leads to the map")
-	await take(ui._routes.buttons[0])
-	await wait(0.3)
-	check(main.game.state.my_votes.get(me.id) == 0 and not ui._screen_up(), "A on a way votes for it")
-	await press(JOY_BUTTON_LEFT_STICK)
-	await wait(0.2)
+	check(ui.shop.visible and ui.shop.tab == "cards", "L3 brings the cards back")
+	await whole("cards")
 	await press(JOY_BUTTON_B)
 	await wait(0.2)
-	check(not ui._screen_up(), "B puts the loadout away")
+	check(not ui._screen_up(), "B puts them away")
+	main.game.rules.time_left = 60.0
+	await press(JOY_BUTTON_DPAD_LEFT)
+	await wait(0.2)
 
 
 func _shop_and_pause() -> void:

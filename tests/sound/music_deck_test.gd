@@ -100,7 +100,7 @@ func _run() -> void:
 	await _wait(7.0)
 	var doors := [0.0]
 	deck.tell(func(now: float) -> void:
-		order.new_match()
+		order.new_round()
 		doors[0] = now + 14.337
 		order.open_at(doors[0], now))
 	await _wait(4.5)

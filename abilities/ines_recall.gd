@@ -11,6 +11,7 @@ var most := 3 # hits on one person
 
 func _init() -> void:
 	title = "Recall"
+	attacks = true
 	windup = seconds(0.6)
 	wait = seconds(8.0)
 	needs_view = true

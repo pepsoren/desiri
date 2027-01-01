@@ -19,6 +19,7 @@ const PALM := Vector3(0.049, 0.0105, 0.001)
 const POD_SCALE := 0.21
 const POD_TURN := Basis(Vector3(0, 0, 1), 0.22) # its pink top a little towards her
 const POD := "res://art/sella_pod.glb"
+const ROUND := Vector3(0.065, 1.33, -0.235) # clear of what grows on her head, as she is modelled: where a stem goes by
 const BONE := Color("e6e1d8") # the stalks she hangs from
 const GRASP := Vector2(0.030, 0.0140) # where one lies in her fist: along her fingers, off her palm
 const GRASP_SEEN := Vector2(0.060, 0.020) # and as others see her
@@ -39,6 +40,7 @@ var floating := false ## Under the seed head.
 var filling := false
 var own: Own ## What does her own hands, in her own view.
 var held: Node3D ## The seed in her own hand.
+var fork: MeshInstance3D ## The stem she hangs from instead of stalks, if her seed head has one: heroes/sella_fork.gd.
 var cord: Cord ## The sling she whirls.
 var hangs := 0.0 ## Radians she hangs over to a side, for her own eyes.
 
@@ -67,7 +69,7 @@ var _grips := [Quaternion.IDENTITY, Quaternion.IDENTITY] # how her hands are tur
 func _ready() -> void:
 	_make("sella")
 	if _own:
-		held = Figure.thing("sella", POD, Desiri.FRIEND, true)
+		held = Figure.thing("sella", POD, Desiri.FRIEND, true, player)
 		own = Own.new(self, figure, player) # first: what hangs on a bone hangs on the arms that move it
 		figure.mark("handR").add_child(held)
 		var rig: RefCounted = own.arms.rig
@@ -85,10 +87,10 @@ func _ready() -> void:
 			stalk.hide()
 			figure.add_child(stalk)
 			_stalks.append(stalk)
-		cord = Cord.new(true, Desiri.FRIEND)
+		cord = Cord.new(true, Desiri.FRIEND, player)
 		figure.add_child(cord)
 	else:
-		cord = Cord.new(false, Desiri.FRIEND) # its rim is set with hers
+		cord = Cord.new(false, Desiri.FRIEND, player) # its rim is set with hers
 		figure.add_child(cord)
 		var m := figure.mover
 		if m.rig.id.has("coral"): # the coral sways a little late
@@ -249,6 +251,24 @@ func _grasp(rig: RefCounted, i: int, how: Vector2) -> Vector3:
 	return rig.at[bone] + palm.x * how.x + palm.y * how.y
 
 
+## The branches of the stem, into her fists as they are now.
+func hold_fork() -> void:
+	var rig: RefCounted = own.arms.rig if _own else figure.mover.rig
+	var fists := []
+	for i in 2:
+		var at := _grasp(rig, i, GRASP if _own else GRASP_SEEN)
+		var way := _over_her(i) - at
+		if not _own: # through her fist as that is turned
+			way = Basis(rig.bent[rig.id["hand" + "RL"[i]]] as Quaternion) * (rig.palm(i) as Basis).z
+			way *= signf(way.y)
+		fists.append([figure.global_transform * at, (figure.global_basis * way).normalized()])
+		if not _own:
+			var head: int = rig.id.get("coral", rig.id.head)
+			var front := ROUND * Vector3(1 - 2 * i, 1, 1) - (rig.home[head] as Vector3)
+			fists[i].append(figure.global_transform * (rig.at[head] + Basis(rig.bent[head] as Quaternion) * front))
+	fork.step(fists)
+
+
 func _sling(into: float, dt: float) -> void:
 	var rig: RefCounted = own.arms.rig if _own else figure.mover.rig
 	var how := GRASP if _own else GRASP_SEEN
@@ -357,16 +377,22 @@ func let_go(big := false) -> Transform3D:
 func _hang_on(dt: float) -> void:
 	_hold = move_toward(_hold, 1.0 if floating else 0.0, dt * (4.5 if floating else 3.2))
 	var rig: RefCounted = own.arms.rig
+	if fork: # see hold_fork()
+		return
 	for i in 2:
 		var stalk := _stalks[i]
 		stalk.visible = _hold > 0.0
 		if not stalk.visible:
 			continue
 		var at := _grasp(rig, i, GRASP)
-		var over := Vector3((0.05 - 0.10 * i) - hangs * 0.5, player.hero.eye + 0.62, -0.26)
-		var way := (over - at).normalized()
+		var way := (_over_her(i) - at).normalized()
 		var side := (Basis(rig.bent[rig.id["hand" + "RL"[i]]] as Quaternion) * _palm(rig, i)).x.cross(way).normalized()
 		stalk.transform = Transform3D(Basis(way.cross(side), way, side), at + way * 0.55 * (1.0 - smoothstep(0.0, 1.0, _hold)))
+
+
+## Where what hangs in hand `i` comes from, for her own eyes.
+func _over_her(i: int) -> Vector3:
+	return Vector3((0.05 - 0.10 * i) - hangs * 0.5, player.hero.eye + 0.62, -0.26)
 
 
 ## Hanging under the seed head she swings after it: behind as it gathers way, on past it as it stops. `v` is how

@@ -26,6 +26,7 @@ const CHEST := 0.4 # metres under the eye
 
 func _init() -> void:
 	title = "Leap thrust"
+	attacks = true
 	windup = State.SINK
 	active = State.FLIES
 	wait = seconds(WAIT)

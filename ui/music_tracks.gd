@@ -1,7 +1,7 @@
 extends RefCounted
 ## The tracks there are, and which one is next. A track is a folder with a blocks.json (written by tools/music/export.sh)
 ## and its files: nothing in the game knows a tempo or the name of a block.
-## One track lasts from the pick to the end of a match. The next match has another one, and none comes back before
+## One track lasts from the pick to the end of a round. The next round has another one, and none comes back before
 ## all of them were heard. Each machine chooses for itself. The game always opens with the one that is its theme.
 
 const FOLDERS: Array[String] = ["res://music"]
@@ -38,8 +38,8 @@ class Track:
 static var extra: Array[String] = [] ## More folders of tracks: tests.
 
 var all: Array[Track] = []
-var heard: Array[String] = [] ## In matches, since all of them had been; the latest last.
-var _next: Track # for the next match
+var heard: Array[String] = [] ## In rounds, since all of them had been; the latest last.
+var _next: Track # for the next round
 var _rng: RandomNumberGenerator
 
 
@@ -101,8 +101,8 @@ static func _lines(b: Dictionary) -> Array:
 	return range(1, bars).map(func(i: int) -> String: return "held" if i % 4 == 0 else "note" if i % 2 == 0 else "mid")
 
 
-## A new match: what it is played with. `on` is what the menu has just now: it goes on if it may.
-func for_match(on: Track) -> Track:
+## A new round: what it is played with. `on` is what the menu has just now: it goes on if it may.
+func for_round(on: Track) -> Track:
 	var track := on if on in _free() else _next
 	if heard.size() >= all.size():
 		heard = heard.slice(-1)
@@ -113,7 +113,7 @@ func for_match(on: Track) -> Track:
 	return track
 
 
-## What the menu begins with: the theme, or without one what the next match will have, so that it leads into it.
+## What the menu begins with: the theme, or without one what the next round will have, so that it leads into it.
 func for_menu() -> Track:
 	for t in all:
 		if t.theme:
@@ -128,7 +128,7 @@ func after(on: Track) -> Track:
 	return _any(all.filter(func(t: Track) -> bool: return t != on)) if all.size() > 1 else on
 
 
-## Those the next match may have.
+## Those the next round may have.
 func _free() -> Array:
 	var out := all.filter(func(t: Track) -> bool: return not t.name in heard)
 	if out:

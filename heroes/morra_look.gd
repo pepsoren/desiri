@@ -117,7 +117,7 @@ func _ready() -> void:
 
 
 func _thing(on: Node3D, path: String, called: String) -> Node3D:
-	var node := Figure.thing("morra", path, Desiri.FRIEND)
+	var node := Figure.thing("morra", path, Desiri.FRIEND, false, player)
 	node.name = called
 	on.add_child(node)
 	return node

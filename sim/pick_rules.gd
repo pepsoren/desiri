@@ -1,6 +1,6 @@
 extends RefCounted
 ## Who plays which hero. No nodes; the server steps it with its tick number.
-## During a match's first vote everyone looks (live to their crew) and locks; a locked hero is that person's
+## Before a match, or during its first vote, everyone looks (live to their crew) and locks; a locked hero is that person's
 ## alone on their crew, and theirs for the whole match. When the vote ends whoever has not locked gets what they last looked at, or a free one.
 ## Bots only lock once every person on their crew has, and give way to a person who wants theirs.
 
@@ -16,7 +16,8 @@ var roles: Array = [] ## Each hero's role, for the bots: they fill up a crew ins
 var late_ticks := 0 ## For someone arriving after the vote.
 var open := false ## The vote is on.
 var revision := 0 ## Goes up whenever a view may have changed.
-var picks := {} ## id -> {hero (-1 none), locked, bot, crew, until, at}
+var picks := {} ## id -> {hero (-1 none), locked, bot, crew, until, at, outfit, weapon (skins of that hero, "" its own look)}
+var skin_there := func(_hero: int, _part: String, skin: String) -> bool: return skin == "" ## Whether a hero has that skin for "outfit" or "weapon".
 
 var _rng := RandomNumberGenerator.new()
 
@@ -50,13 +51,13 @@ func close() -> void:
 	for id: int in waiting:
 		var p: Dictionary = picks[id]
 		if p.hero < 0 or holder(p.crew, p.hero, id) != 0:
-			p.hero = _free(p.crew, id)
+			_give(id)
 		_lock(id)
 
 
 ## `hold`: ticks more for someone whose machine is still loading, see ready().
 func add(id: int, crew: int, bot: bool, now: int, hold := 0) -> void:
-	var p := {"hero": -1, "locked": false, "bot": bot, "crew": crew, "until": 0, "at": now + _rng.randi_range(TICKS, 7 * TICKS)}
+	var p := {"hero": -1, "locked": false, "bot": bot, "crew": crew, "until": 0, "at": now + _rng.randi_range(TICKS, 7 * TICKS), "outfit": "", "weapon": ""}
 	picks[id] = p
 	revision += 1
 	if open:
@@ -96,11 +97,28 @@ func request(id: int, hero: int, lock: bool, now: int) -> bool:
 		return false
 	var changed: bool = p.hero != hero
 	p.hero = hero
+	if changed:
+		p.outfit = ""
+		p.weapon = ""
 	revision += 1
 	if lock:
 		_lock(id)
 	elif changed and not open and held == 0:
 		decided.emit(id, hero)
+	return true
+
+
+## What a person wants to wear as the hero they look at or have. Until the match, and later as long as they may choose.
+func dress(id: int, outfit: String, weapon: String, now: int) -> bool:
+	var p: Variant = picks.get(id)
+	if p == null or p.bot or p.hero < 0 or not open and (p.locked or now >= p.until):
+		return false
+	if not skin_there.call(p.hero, "outfit", outfit) or not skin_there.call(p.hero, "weapon", weapon):
+		return false
+	if p.outfit != outfit or p.weapon != weapon:
+		p.outfit = outfit
+		p.weapon = weapon
+		revision += 1
 	return true
 
 
@@ -110,7 +128,7 @@ func step(now: int) -> void:
 		if not open:
 			if not p.locked and p.until > 0 and now >= p.until:
 				if p.hero < 0 or holder(p.crew, p.hero, id) != 0:
-					p.hero = _free(p.crew, id)
+					_give(id)
 				_lock(id)
 		elif p.bot and now >= p.at and not p.locked:
 			if p.hero < 0 or _wanted_by_a_person(p.crew, p.hero) or holder(p.crew, p.hero, id) != 0:
@@ -135,15 +153,23 @@ func holder(crew: int, hero: int, except := 0) -> int:
 
 
 ## What `crew` may be told: during the vote only its own people, afterwards everyone.
-## id -> [hero, locked, tick until which a late comer may still choose]
+## id -> [hero, locked, tick until which a late comer may still choose, outfit, weapon]
 func view(crew: int) -> Dictionary:
 	var out := {}
 	for id: int in picks:
 		var p: Dictionary = picks[id]
 		if not open or p.crew == crew:
 			# a late comer's own window is nobody else's business
-			out[id] = [p.hero, p.locked, p.until if p.crew == crew else 0]
+			out[id] = [p.hero, p.locked, p.until if p.crew == crew else 0, p.outfit, p.weapon]
 	return out
+
+
+## Another hero than they wanted, so nothing they chose to wear.
+func _give(id: int) -> void:
+	var p: Dictionary = picks[id]
+	p.hero = _free(p.crew, id)
+	p.outfit = ""
+	p.weapon = ""
 
 
 func _lock(id: int) -> void:

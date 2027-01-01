@@ -252,7 +252,7 @@ def rules():
     os.makedirs(LOGS, exist_ok=True)
     with Guard() as guard:
         guard.room_for(1)
-        guard.godot(GAME, log, "res://tests/net/rules_test.tscn").wait(40)
+        guard.godot(GAME, log, "res://tests/net/rules_test.tscn").wait(70)
     r, errors = result(log)
     print("\n== rules, with bots on one server")
     for text, ok in r["checks"]:

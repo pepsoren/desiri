@@ -14,6 +14,7 @@ const Shape := preload("res://abilities/shape.gd")
 const Rooms := preload("res://sim/rooms.gd")
 const Cart := preload("res://sim/cart.gd")
 const Ground := preload("res://abilities/ground.gd")
+const Skins := preload("res://main/skins.gd")
 
 const GROUND_ACCEL := 70.0 # full speed in a tenth of a second
 const AIR_ACCEL := 20.0
@@ -47,6 +48,7 @@ var friendly := false # on the crew of whoever sits at this machine
 ## func(player, command) fills in the command each tick. For bots and tests; people use the keyboard.
 var brain := Callable()
 var hero: Hero = Heroes.all()[0] # change it with set_hero()
+var skins := {"outfit": "", "weapon": ""} ## What is seen of wear(): only ever skins of `hero`.
 var kit := Kit.new() # abilities and status effects, also part of the state below
 var things: Things # what abilities have put in the world, shared by all
 var rooms: Rooms # whether the tunnel rooms are open, shared by all
@@ -89,6 +91,7 @@ var _before := Vector3.ZERO # position one command earlier, for drawing between 
 var reloading_seen := false # others' machines are only told that much
 var _smooth := Vector3.ZERO # leftover of the last correction, fades out
 
+var _wears := ["", "", ""] # hero, outfit, weapon as last told
 var _look: Node3D # draws the hero, null for the plain body
 var _bare: Array[Node] = [] # what the head carries without a hero
 
@@ -128,6 +131,7 @@ func set_hero(index: int) -> void:
 	if index == hero.index or index < 0 or index >= Heroes.all().size():
 		return
 	hero = Heroes.all()[index]
+	skins = _fitting()
 	kit.set_hero(hero)
 	pull_off()
 	ammo = hero.gun.mag if hero.gun else 0
@@ -135,6 +139,25 @@ func set_hero(index: int) -> void:
 	health = hero.health
 	if is_node_ready():
 		_dress()
+
+
+## What they wear as the hero `key`. It shows while they are that hero; a name that is no skin of theirs does nothing.
+func wear(key: String, outfit: String, weapon: String) -> void:
+	_wears = [key, outfit, weapon]
+	var now := _fitting()
+	if now == skins:
+		return
+	skins = now
+	if is_node_ready():
+		_dress()
+
+
+func _fitting() -> Dictionary:
+	var out := {}
+	for i in Skins.PARTS.size():
+		var skin: String = _wears[i + 1]
+		out[Skins.PARTS[i]] = skin if hero.key == _wears[0] and Skins.exists(hero.key, Skins.PARTS[i], skin) else ""
+	return out
 
 
 ## Swaps the plain body for the hero's own.

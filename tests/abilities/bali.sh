@@ -2,6 +2,7 @@
 # Bali's rules, headless, one process. Name parts to run only those; `ground --map=hill` is the hill.
 # `tests/abilities/bali.sh bots <seed> <city|hill> [seconds] [--foe=koshen]` lets ten bots play, he on one crew.
 # `tests/abilities/bali.sh duels <hero> [seconds] [--foes=…] [--map=hill] [--seed=2]` sets bots on each other, one against one or two.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 scene=bali_test
 limit=200

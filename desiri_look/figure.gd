@@ -6,6 +6,7 @@ extends Node3D
 const Look := preload("res://desiri_look/look.gd")
 const Mover := preload("res://motion/mover.gd")
 const Hands := preload("res://motion/own.gd")
+const Skins := preload("res://main/skins.gd")
 const BODY := {
 	"sunday": "res://art/sunday_rigged.glb", "ines": "res://art/ines_rigged.glb", "koshen": "res://art/koshen_rigged.glb",
 	"merjensy": "res://art/merjensy_rigged.glb", "morra": "res://art/morra_rigged.glb",
@@ -15,12 +16,15 @@ const BODY := {
 	"anka": "res://art/anka_rigged.glb", "mender": "res://art/mender_rigged.glb", "bali": "res://art/bali_rigged.glb",
 	"lejen": "res://art/lejen_rigged.glb", "lejen_third": "res://art/lejen_third_rigged.glb", # the second only as an arm, for his own eyes
 }
+const CARRIED := { ## What of a hero's weapon hangs on their body, by its bones: it goes with the weapon's skin.
+	"merjensy": ["lamp_a", "lamp_b", "lamp_c"], "sunday": ["bell"], "koshen": ["sign"],
+}
 const LIGHT := {"glow_wick": Color("8dffb0"), "glow_charge": Color("c8ebfc")} # Merjensy's lanterns burn green: amber is the cart's
 const OWN_SHADE := Color("7d79a4")
 
 var key := ""
 var own := false
-var player: Node ## whose figure it is, if anyone's
+var player: Node ## whose figure it is, if anyone's. Set it first: what they wear is read as it is added.
 var mover: Mover ## moves the whole figure
 var hands: Hands ## or, of the player's own, the arms
 var skeleton: Skeleton3D
@@ -30,6 +34,11 @@ var _meshes: Array[MeshInstance3D] = []
 var _marks := {}
 
 static var _paints := {}
+
+
+## The file `path` stands for when it is `of`'s: what they wear decides, see main/skins.gd.
+static func worn(path: String, of: Object, part := Skins.WEAPON) -> String:
+	return Skins.file(path, part, Skins.worn(of))
 
 
 static func make(hero: String, for_own := false) -> Node3D:
@@ -44,8 +53,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var path: String = BODY[key]
-	var body: Node3D = load(path.replace("_rigged", "_arms") if own else path).instantiate()
+	var path: String = BODY[key].replace("_rigged", "_arms") if own else BODY[key]
+	var body: Node3D = load(worn(path, player, Skins.OUTFIT)).instantiate()
 	add_child(body)
 	skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 	_clips = body.find_children("*", "AnimationPlayer", true, false)[0] # only read: motion/ moves the bones
@@ -57,6 +66,8 @@ func _ready() -> void:
 			mi.extra_cull_margin = 4.0
 		else:
 			mi.set_instance_shader_parameter("figure", 1.0)
+	if CARRIED.has(key) and not own:
+		_carry(worn(path, player, Skins.OUTFIT), worn(path, player))
 	if key == "sella" and not own:
 		_grow_coral()
 	if key.begins_with("lejen"):
@@ -69,6 +80,63 @@ func _ready() -> void:
 		mover = Mover.new(self, key)
 		mover.learn_fists(clip("ready"), clip("idle"))
 	set_rim(Look.FRIEND)
+
+
+## The weapon on the body out of the file of its own skin, where the outfit is another's.
+func _carry(outfit: String, weapon: String) -> void:
+	if outfit == weapon:
+		return
+	for mi in _meshes:
+		mi.mesh = _cut(mi, CARRIED[key], false)
+	var other: Node3D = load(weapon).instantiate()
+	for mi: MeshInstance3D in other.find_children("*", "MeshInstance3D", true, false):
+		mi.mesh = _cut(mi, CARRIED[key], true)
+		mi.owner = null
+		mi.get_parent().remove_child(mi)
+		skeleton.add_child(mi)
+		mi.skeleton = NodePath("..")
+		mi.set_instance_shader_parameter("figure", 1.0)
+		_meshes.append(mi)
+	other.free()
+
+
+static var _cuts := {} # [a model's mesh, whether it is the part on the bones] -> the mesh
+
+
+## Of the mesh only what hangs on `bones`, or only the rest.
+static func _cut(mi: MeshInstance3D, bones: Array, on: bool) -> ArrayMesh:
+	var id := [mi.mesh, on]
+	if _cuts.has(id):
+		return _cuts[id]
+	var binds := {}
+	var sk := mi.get_node(mi.skeleton) as Skeleton3D
+	for i in mi.skin.get_bind_count():
+		var bone := mi.skin.get_bind_bone(i)
+		if (str(mi.skin.get_bind_name(i)) if bone < 0 else sk.get_bone_name(bone)) in bones:
+			binds[i] = true
+	var mesh := ArrayMesh.new()
+	for s in mi.mesh.get_surface_count():
+		var arrays := mi.mesh.surface_get_arrays(s)
+		var of: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var per := of.size() / (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var kept := PackedInt32Array()
+		for i in range(0, all.size(), 3):
+			var share := 0.0
+			for k in per:
+				if binds.has(of[all[i] * per + k]):
+					share += weights[all[i] * per + k]
+			if (share > 0.5) == on:
+				kept.append_array([all[i], all[i + 1], all[i + 2]])
+		if kept.is_empty():
+			continue
+		arrays[Mesh.ARRAY_INDEX] = kept
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+				(mi.mesh as ArrayMesh).surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, mi.mesh.surface_get_material(s))
+	_cuts[id] = mesh
+	return mesh
 
 
 static var _coral := {} # the model's mesh -> [mesh, skin] with the coral on a bone of its own
@@ -180,7 +248,7 @@ func mark(bone: String) -> Node3D:
 
 ## Puts a weapon in the hands: it goes where the "weapon" bone goes, forward is -z.
 func hold(path: String) -> Node3D:
-	var thing: Node3D = load(path).instantiate()
+	var thing: Node3D = load(worn(path, player)).instantiate()
 	mark("weapon").add_child(thing)
 	thing.transform = Transform3D(skeleton.get_bone_global_rest(skeleton.find_bone("weapon")).basis.inverse(), Vector3.ZERO)
 	for mi: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
@@ -193,9 +261,10 @@ func hold(path: String) -> Node3D:
 	return thing
 
 
-## A thing of a hero's on its own in the world, painted like them. Glowing parts are listed under "glows".
-static func thing(hero: String, path: String, rim: Color, for_own := false) -> Node3D:
-	var node: Node3D = load(path).instantiate()
+## A thing of a hero's on its own in the world, painted like them and as `of` wears it. Glowing parts are listed
+## under "glows".
+static func thing(hero: String, path: String, rim: Color, for_own := false, of: Object = null) -> Node3D:
+	var node: Node3D = load(worn(path, of)).instantiate()
 	rim_thing(hero, node, rim, for_own)
 	return node
 

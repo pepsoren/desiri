@@ -57,14 +57,14 @@ func _ready() -> void:
 			_own.set("seen", seen)
 		else:
 			_own = Node3D.new()
-			make_spear(_own)
+			make_spear(_own, player)
 		_own.visible = false
 		player.head.add_child(_own)
 
 
 ## The real spear, into `into`: its point at the origin, the shaft towards +z. For whoever draws it out of his hands.
-static func make_spear(into: Node3D) -> void:
-	Body.make_spear(into)
+static func make_spear(into: Node3D, whose: Object) -> void:
+	Body.make_spear(into, whose)
 
 
 func _exit_tree() -> void:

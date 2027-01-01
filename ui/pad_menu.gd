@@ -34,7 +34,6 @@ var _page: Control # the one picked belongs to
 var _age := 0 # frames on it
 var _at := Vector2.ZERO # where the picked one was, for a page built anew
 var _last := {} # page -> what was picked when it was left
-var _after: Control # to move on to as soon as it can be pressed
 var _held := Vector2i.ZERO # the way held, to go on stepping
 var _wait := 0.0
 var _key_page: Control # the menu page the keys are on
@@ -95,6 +94,8 @@ func _switched() -> void:
 func page() -> Control:
 	if ui.loading.up:
 		return ui.loading
+	if ui.crate.up:
+		return ui.crate
 	if Drop.open_one and Drop.open_one.catcher() and Session.local == null:
 		return Drop.open_one.catcher()
 	if ui.options.up:
@@ -176,12 +177,14 @@ func _first(on: Control) -> Control:
 		wanted = [ui.friends.first()]
 	elif Drop.open_one and on == Drop.open_one.catcher():
 		wanted = [Drop.open_one.rows[Drop.open_one.selected]]
+	elif on == ui.crate:
+		wanted = [ui.crate.wear_button, ui.crate.next_button]
 	elif on == ui.options:
 		wanted = [ui.options.tabs.get(ui.options.section)]
 	elif on == ui.heroes_page:
 		wanted = [ui.heroes_page.tiles.get(ui.heroes_page.hero)]
 	elif on == ui._vote:
-		wanted = [ui._vote.lock if ui._vote.loadout else ui._vote.doors.get(ui._vote.looking)]
+		wanted = [ui._vote.doors.get(ui._vote.looking)]
 	elif on == ui._routes:
 		var mine: int = ui.game.state.get("my_votes", {}).get(Session.local.id, 0)
 		wanted = [ui._routes.buttons[mine]]
@@ -230,14 +233,10 @@ func _process(dt: float) -> void:
 		_age = 0
 		_pick(null)
 		_held = Vector2i.ZERO
-		_after = null
 	_age += 1
 	# nothing to choose on the loading screen: an impatient second press must not cancel
 	if on and on != ui.loading and not (is_instance_valid(picked) and picked in targets(on)):
 		_place(on)
-	if is_instance_valid(_after) and on and _after in targets(on):
-		_pick(_after)
-		_after = null
 	if is_instance_valid(picked):
 		# a list built anew is not laid out yet when its row is picked
 		var list := _scroller(picked)
@@ -404,7 +403,6 @@ func _stick() -> void:
 
 
 func _start(way: Vector2i) -> void:
-	_after = null
 	_held = way
 	_wait = FIRST_REPEAT
 	_go(way)
@@ -444,6 +442,8 @@ func _button(e: InputEventJoypadButton) -> void:
 		_take(e)
 		if on == ui.kit_page:
 			ui.show_kit(false)
+		elif on == ui.crate and not (ui.crate.stage and ui.crate.stage.done):
+			ui.crate.press()
 		elif is_instance_valid(picked) and picked in targets(on):
 			_accept(picked)
 		elif on != ui.loading:
@@ -454,6 +454,10 @@ func _button(e: InputEventJoypadButton) -> void:
 	elif button in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
 		_take(e)
 		_turn(on, 1 if button == JOY_BUTTON_RIGHT_SHOULDER else -1)
+	elif button == JOY_BUTTON_X and on == ui._vote: # LOCK from wherever one is on that page
+		_take(e)
+		if not ui._vote.lock.disabled:
+			ui._vote.lock.pressed.emit()
 	elif button == JOY_BUTTON_X and is_instance_valid(picked) and picked.has_meta("pad_x"):
 		_take(e)
 		picked.get_meta("pad_x").call()
@@ -472,9 +476,6 @@ func _accept(c: Control) -> void:
 		if c.toggle_mode:
 			c.button_pressed = not c.button_pressed
 		c.pressed.emit()
-		# a hero taken: on to the button that keeps them, once the server has said so
-		if _page == ui._vote and c in ui._vote.doors.values():
-			_after = ui._vote.lock
 	elif c is LineEdit: # for a keyboard, the Deck's or a real one; B leaves it as it was
 		c.grab_focus()
 		c.caret_column = c.text.length()
@@ -490,6 +491,8 @@ func _back(on: Control) -> void:
 			return
 	if on == ui.loading:
 		ui.loading.cancel()
+	elif on == ui.crate:
+		ui.crate.close()
 	elif Drop.open_one and on == Drop.open_one.catcher():
 		Drop.open_one.show_list(false)
 	elif ui.friends and on == ui.friends.bar():
@@ -522,11 +525,8 @@ func _back(on: Control) -> void:
 		_pick(ui._finish.leave)
 	elif on == ui._lobby:
 		_pick(ui._lobby.leave_button)
-	elif on == ui._vote or on == ui._routes:
-		if ui._reopened != "":
-			ui._reopened = ""
-		elif on == ui._vote and ui._vote.doors.has(ui._vote.looking):
-			_pick(ui._vote.doors[ui._vote.looking])
+	elif on == ui._vote and ui._vote.doors.has(ui._vote.looking):
+		_pick(ui._vote.doors[ui._vote.looking])
 
 
 ## The bumpers.

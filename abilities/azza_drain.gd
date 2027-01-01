@@ -24,6 +24,7 @@ const LONGEST := 600 # ticks the light may be under way
 
 func _init() -> void:
 	title = "Drain"
+	attacks = true
 	windup = WINDUP_TICKS
 	wait = seconds(10.0)
 	sound = "azza_drain_windup"

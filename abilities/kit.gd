@@ -311,6 +311,15 @@ func _weapon(slot: int) -> bool:
 	return slot == WEAPON or hero.abilities[slot].weapon
 
 
+## Whether this command was fighting: the weapon at work, or an attack begun or landed, whatever it met.
+func fights() -> bool:
+	for slot: int in hero.used:
+		if _weapon(slot) and (phase[slot] == Phase.WINDUP or phase[slot] == Phase.ACTIVE):
+			return true
+	return moments.any(func(m: Array) -> bool:
+		return m[1] != Moment.END and m[1] != Moment.BREAK and (_weapon(m[0]) or hero.abilities[m[0]].attacks))
+
+
 func _busy(slot: int) -> bool:
 	return phase[slot] == Phase.WINDUP or phase[slot] == Phase.RECOVER \
 			or phase[slot] == Phase.ACTIVE and not hero.abilities[slot].free_hands

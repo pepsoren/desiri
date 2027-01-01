@@ -72,7 +72,7 @@ var _meshes: Array[MeshInstance3D] = []
 
 func _ready() -> void:
 	_make("reva")
-	held = Figure.thing("reva", MODEL, Desiri.FRIEND, _own)
+	held = Figure.thing("reva", MODEL, Desiri.FRIEND, _own, player)
 	if _own: # first: what hangs on a bone hangs on the arms that move it
 		own = Own.new(self, figure, player)
 	figure.mark("handR").add_child(held)

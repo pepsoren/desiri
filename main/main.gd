@@ -16,6 +16,8 @@ extends Node3D
 ##       --meet=ws://127.0.0.1:8811/desiri --stars=IP:PORT,IP:PORT   that is the meeting point, and who tells the address outside
 ##   --test              with --server or --host, then also:
 ##       --skip-vote --bots=N --cart=CREW:FRACTION --tp=X,Y,Z
+##       --levels        levels, crates and skins without grapple
+##       --no-pick       no choosing of heroes before the match: it is done behind the doors
 ##       --end=SECONDS   a match is won so long after its doors open
 ##       --idle=SECONDS  a room's lobby may stand still so long
 
@@ -62,6 +64,7 @@ func _ready() -> void:
 		Meet.web = str(options.get("meet", ""))
 		Meet.stars = Array(str(options.get("stars", "")).split(",", false))
 	_test_help()
+	game.champ_select = not options.has("no-pick")
 	if options.has("bots") and not str(options.bots).is_valid_int(): # --bots=easy, normal or hard
 		game.bot_level = str(options.bots)
 
@@ -76,7 +79,10 @@ func _ready() -> void:
 		ui.capture_mouse = false
 		ui.settings.keep = false
 		game.shop.file = ""
+		game.locker.path = ""
+	game.locker.on = options.has("scripted") or options.has("levels") # with_grapple.gd turns it on for the others
 	game.shop.load_file()
+	game.locker.load_file()
 	view = View.new()
 	view.name = "View"
 	view.game = game

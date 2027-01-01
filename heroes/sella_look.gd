@@ -13,8 +13,10 @@ const Figure := preload("res://desiri_look/figure.gd")
 const Vfx := preload("res://vfx/vfx.gd")
 const Eyes := preload("res://motion/eyes.gd")
 const Look := preload("res://ui/look.gd")
+const Fork := preload("res://heroes/sella_fork.gd")
 
 const HEAD := "res://art/sella_seed.glb"
+const CAP := "res://art/sella_rain_seed.glb" # with a stem as thick as her fist, which she has to have hold of
 const OVER := 1.46 # metres over her feet where the foot of the seed head is, just over her coral
 
 var player: Node
@@ -22,6 +24,7 @@ var player: Node
 var _body := Body.new()
 var _eyes := Eyes.new()
 var _head := Node3D.new() # the seed head, in the world
+var _fork: Fork # the stem of a cap, down into her hands
 var _side := Color.WHITE
 var _slot := -1
 var _phase := 0
@@ -39,12 +42,18 @@ var _planted := {} # thing id -> born, those already looked after
 func _ready() -> void:
 	name = "ShowSella"
 	_body.player = player
+	if Figure.worn(HEAD, player) == CAP:
+		_fork = Fork.new(Body.BONE, Desiri.rim(player.friendly), player.is_local)
+		_fork.hide()
+		_body.fork = _fork
 	add_child(_body)
 	add_child(_head)
 	_head.top_level = true
-	var model := Figure.thing("sella", HEAD, Desiri.rim(player.friendly), player.is_local)
+	var model := Figure.thing("sella", HEAD, Desiri.rim(player.friendly), player.is_local, player)
 	_head.add_child(model)
 	_head.hide()
+	if _fork:
+		add_child(_fork)
 	player.hurt.connect(_on_hurt)
 	set_crew(_side)
 
@@ -57,6 +66,8 @@ func set_crew(color: Color) -> void:
 	if _body.cord and not player.is_local:
 		_body.cord.set_rim(Desiri.rim(player.friendly))
 	Figure.rim_thing("sella", _head.get_child(0), Desiri.rim(player.friendly), player.is_local)
+	if _fork:
+		_fork.paint(Figure.paint("sella", Body.BONE, Desiri.rim(player.friendly), player.is_local))
 
 
 ## Where her right hand is, or the `big` pod in her sling: what leaves it starts there.
@@ -182,6 +193,9 @@ func _seed_head(bits: int, now: float, dt: float, own: bool, gone: bool) -> void
 	if bits & Seed.SHOWN_TORN:
 		_open = 0.0
 	_head.visible = _open > 0.0
+	if _fork and not _head.visible:
+		_fork.open = 0.0
+		_fork.hide()
 	if not _head.visible:
 		_last = Vector3.INF
 		_lean = Vector3.ZERO
@@ -197,6 +211,10 @@ func _seed_head(bits: int, now: float, dt: float, own: bool, gone: bool) -> void
 	_lean = _lean.lerp(Vector3(v.z, 0, -v.x) * 0.050, 1.0 - exp(-3.5 * dt))
 	_head.rotation = Vector3(sin(now * 0.031) * 0.07, now * 0.008, sin(now * 0.043) * 0.07)
 	_head.basis = Basis.from_euler(_lean) * _head.basis
+	if _fork:
+		_fork.foot = _head.global_position
+		_fork.open = smoothstep(0.0, 1.0, _open)
+		_body.hold_fork()
 	if up:
 		if int(now / 6.0) != int((now - dt * 60.0) / 6.0):
 			Vfx.play("sella_seed_drift", at + Vector3(0, 0.6, 0), {"own": own})

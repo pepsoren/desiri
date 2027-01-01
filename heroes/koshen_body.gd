@@ -33,7 +33,7 @@ func _ready() -> void:
 	else:
 		var m := figure.mover
 		m.links.add(m.rig, "sign", Vector3(0, -0.42, 0.10), 2.9, 0.6, 0.4, 2.2, 0.36, -0.10) # heavy iron: it claps, it does not flap
-	planted = Figure.thing("koshen", "res://art/koshen_sign.glb", Desiri.FRIEND, _own)
+	planted = Figure.thing("koshen", "res://art/koshen_sign.glb", Desiri.FRIEND, _own, player)
 	add_child(planted)
 	planted.position = OWN_STAND if _own else Vector3(0.62, 0, -0.42)
 	planted.rotation_degrees.y = OWN_YAW if _own else 0.0

@@ -40,6 +40,7 @@ var _cart: AudioStreamPlayer3D
 var _cart_kind := "cart" # whose sounds: the wooden wagon's, or on Danton those of the steel truck
 var _point: AudioStreamPlayer3D
 var _wind: AudioStreamPlayer
+var _hushed := 0.0
 var _airs := 0.0 # dB of the wind just now
 var _cart_was := Vector3.INF
 var _cart_on := 0.0
@@ -75,7 +76,8 @@ func _process(dt: float) -> void:
 	var passed := _clock
 	_clock = 0.0
 	_airs = move_toward(_airs, WIND_UNDER if music and music.plays() else 0.0, passed * 4.0)
-	sound.run(_wind, 1.0, _airs)
+	_hushed = move_toward(_hushed, -10.0 if sound.hush else 0.0, 30.0 * passed) # a crate brings its own yard
+	sound.run(_wind, 1.0, _airs + _hushed)
 	if not Session.local or game.state.is_empty():
 		_feet.clear()
 		_cart.stop()

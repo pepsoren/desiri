@@ -26,6 +26,7 @@ var needs_view := false # LAND is judged against the picture the player had: sen
 var cost := 0 # ultimate charge, in ticks of play
 var passive := false # no key starts it: it only lives in serve() and its Thing
 var weapon := false # counts as a weapon, like slot 0: no stagger takes it away, other keys may drop it
+var attacks := false # using it is fighting, whether it hits or not: no health comes back by itself for a while
 var shield := 0.0 # metres: while active, enemy shots from further out stop here
 var catches := false # held up, it takes the other crew's ranged basic attacks out of the air: see catching()
 var takes_along := false # while active it takes one of the other crew along with its user: see carrying()

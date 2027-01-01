@@ -13,7 +13,7 @@ var failed := 0
 
 func _ready() -> void:
 	main = MAIN.instantiate()
-	main.options = {"map": "city", "scripted": "1", "name": "You", "hero": "ines", "bots": "easy"}
+	main.options = {"map": "city", "scripted": "1", "name": "You", "hero": "ines", "bots": "easy", "no-pick": "1"}
 	Session.local_brain = func(_p: Node, _c: RefCounted) -> void: pass
 	add_child(main)
 	await wait(1.0)
@@ -29,6 +29,8 @@ func _ready() -> void:
 	await wait(1.0)
 	check("not while you stand", not watch.on and me.camera.current)
 
+	while me.is_safe(me._tick): # out of the care the match begins with
+		await get_tree().physics_frame
 	die()
 	await wait(0.7)
 	check("first the place you fell", not me.alive and not watch.on and me.camera.current)

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Works out heroes/bali_own_elbows.gd, see bali_own_elbows.gd: tests/motion/bali_own_elbows.sh [move ...]. Each arm by itself, half a minute.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 for i in 0 1; do

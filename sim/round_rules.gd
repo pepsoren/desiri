@@ -1,15 +1,18 @@
 class_name RoundRules
 extends RefCounted
-## The whole round, vote to match end. No nodes, no timers; the caller steps it.
+## The whole round, vote to match end, and before a match the choosing of heroes (PICK) and the wait until every
+## machine is ready for the map (GATHER), if it is to have them: see pick_first(). No nodes, no timers; the caller steps it.
 ## players entries: {id, crew, pos (feet), alive, bot (optional, default false),
 ## aboard (optional, default false): stands on the cart, so they are at it however it tilts,
 ## under (optional, default false): shut in under a bell, so they count for nobody at the point or the cart}
 
-enum Phase { VOTE, PLAY, RESULT, MATCH_END }
+enum Phase { VOTE, PLAY, RESULT, MATCH_END, PICK, GATHER }
 const EPS := 0.00001
 
 var phase: Phase = Phase.VOTE
 var time_left := Tuning.VOTE_TIME
+var picking := false ## Matches begin with PICK and GATHER.
+var gathered := false ## The caller says so during GATHER: every machine is ready.
 var round_number := 1
 var scores: Array[int] = [0, 0]
 
@@ -52,6 +55,22 @@ func _init(seed_value: int = -1) -> void:
 	_start_vote()
 
 
+## From now on every match begins with the choosing of heroes, this one too.
+func pick_first() -> void:
+	picking = true
+	_start_match()
+
+
+## Nobody is out yet: the doors are shut and one crew knows little of the other.
+static func is_shut(at: int) -> bool:
+	return at == Phase.VOTE or at == Phase.PICK or at == Phase.GATHER
+
+
+## Heroes are being chosen: before the match, or where that is left out during its first vote.
+func choosing() -> bool:
+	return phase == Phase.PICK or phase == Phase.VOTE and not picking
+
+
 func take_events() -> Array[Dictionary]:
 	var out := events.duplicate()
 	events.clear()
@@ -67,7 +86,7 @@ func cast_vote(id: int, crew: int, route: int, bot := false) -> void:
 
 ## Everyone who has a say has had it: no more than `seconds` to go of a vote or of a match's end.
 func hurry(seconds: float) -> void:
-	if phase == Phase.VOTE or phase == Phase.MATCH_END:
+	if phase in [Phase.VOTE, Phase.PICK, Phase.MATCH_END]:
 		time_left = minf(time_left, seconds)
 
 
@@ -82,6 +101,15 @@ func step(dt: float, players: Array) -> void:
 	time_left = maxf(time_left - t, 0.0)
 	var expired := time_left <= EPS
 	match phase:
+		Phase.PICK:
+			if expired:
+				phase = Phase.GATHER
+				time_left = Tuning.GATHER_TIME
+				gathered = false
+				events.append({"type": "gather_start"})
+		Phase.GATHER:
+			if expired or gathered and time_left <= Tuning.GATHER_TIME - Tuning.GATHER_LEAST:
+				_start_vote()
 		Phase.VOTE:
 			if expired:
 				_start_play()
@@ -112,7 +140,7 @@ func step(dt: float, players: Array) -> void:
 				match_winner = -1
 				round_number = 1
 				events.append({"type": "match_start"})
-				_start_vote()
+				_start_match()
 
 
 func respawn_points(crew: int) -> PackedVector3Array:
@@ -192,7 +220,7 @@ func public_state(crew: int) -> Dictionary:
 		"time_left": time_left,
 		"round": round_number,
 		"scores": scores.duplicate(),
-		"doors_open": phase != Phase.VOTE,
+		"doors_open": not is_shut(phase),
 		"my_votes": my_votes,
 		"my_route": routes[crew],
 		"enemy_route": routes[enemy] if _revealed[enemy] else -1,
@@ -221,7 +249,7 @@ func public_state(crew: int) -> Dictionary:
 # --- test help (server started with --test) ---
 
 func debug_skip_vote() -> void:
-	if phase == Phase.VOTE:
+	if is_shut(phase):
 		_start_play()
 
 
@@ -245,9 +273,24 @@ func _length(crew: int) -> float:
 	return MapData.route_length(routes[crew])
 
 
+func _start_match() -> void:
+	if not picking:
+		_start_vote()
+		return
+	_clear_round()
+	phase = Phase.PICK
+	time_left = Tuning.PICK_TIME
+	events.append({"type": "pick_start"})
+
+
 func _start_vote() -> void:
+	_clear_round()
 	phase = Phase.VOTE
 	time_left = Tuning.VOTE_TIME if round_number == 1 else Tuning.VOTE_TIME_LATER
+	events.append({"type": "vote_start"})
+
+
+func _clear_round() -> void:
 	routes = [-1, -1]
 	_revealed = [false, false]
 	_votes = [{}, {}]
@@ -263,7 +306,6 @@ func _start_vote() -> void:
 	cart_s = 0.0
 	cart_pos = Vector3(0, MapData.point_y(), 0)
 	result = {}
-	events.append({"type": "vote_start"})
 
 
 func _start_play() -> void:

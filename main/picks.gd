@@ -4,13 +4,14 @@ extends Node
 
 const Rules := preload("res://sim/pick_rules.gd")
 const Heroes := preload("res://main/heroes_link.gd")
+const Skins := preload("res://main/skins.gd")
 
 signal changed ## `view` is new.
 signal decided(id: int, hero: int) ## Server: put this hero on that player.
 
 var game: Node
 var rules: Rules ## Server only.
-var view := {} ## id -> [hero, locked, until], what this machine's crew knows.
+var view := {} ## id -> [hero, locked, until, outfit, weapon], what this machine's crew knows.
 
 var _sent := {} # peer -> the view last sent
 var _published := -1 # the rules' revision the views were made from
@@ -33,6 +34,7 @@ func start(seed_value: int) -> void:
 	for i in all.size():
 		if all[i].many:
 			rules.many[i] = true
+	rules.skin_there = func(hero: int, part: String, skin: String) -> bool: return Skins.exists(Heroes.hero(hero).get("key", ""), part, skin)
 	rules.decided.connect(func(id: int, hero: int) -> void: decided.emit(id, hero))
 
 
@@ -56,9 +58,9 @@ func step() -> void:
 	_publish()
 
 
-## The vote opens and closes with the round's.
+## It opens and closes with the round's choosing.
 func _follow() -> void:
-	var voting: bool = game.rules.phase == RoundRules.Phase.VOTE
+	var voting: bool = game.rules.choosing()
 	if voting and not rules.open:
 		rules.open_vote(game.now, game.rules.round_number > 1)
 	elif not voting and rules.open:
@@ -75,6 +77,22 @@ func ask(hero: int, lock: bool) -> void:
 			_take(Session.local.id, hero, lock)
 	elif Session.client and Session.local:
 		_ask.rpc_id(1, hero, lock)
+
+
+## What this machine's player wants to wear as the hero they look at or have: skins of main/skins.gd, "" for none.
+## Whether they have won them is their own machine's business.
+func dress(outfit: String, weapon: String) -> void:
+	if rules:
+		if Session.local:
+			_put_on(Session.local.id, outfit, weapon)
+	elif Session.client and Session.local:
+		_dress.rpc_id(1, outfit, weapon)
+
+
+func _put_on(id: int, outfit: String, weapon: String) -> void:
+	_follow()
+	if rules.dress(id, outfit, weapon, game.now):
+		_publish()
 
 
 func _take(id: int, hero: int, lock: bool) -> void:
@@ -109,6 +127,13 @@ func _ask(hero: int, lock: bool) -> void:
 		_take(id, hero, lock)
 
 
+@rpc("any_peer", "call_remote", "reliable")
+func _dress(outfit: String, weapon: String) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if Session.allow() and rules and Session.players.has(id):
+		_put_on(id, outfit, weapon)
+
+
 @rpc("authority", "call_remote", "reliable")
 func _show(v: Dictionary) -> void:
 	if game.keep_record:
@@ -125,6 +150,23 @@ func hero_of(id: int) -> int:
 
 func locked(id: int) -> bool:
 	return view.get(id, [-1, false])[1]
+
+
+## The skin `id` wears for "outfit" or "weapon", "" for none.
+func skin_of(id: int, part: String) -> String:
+	var row: Array = view.get(id, [])
+	var skin: Variant = row[3 if part == Skins.OUTFIT else 4] if row.size() > 4 else ""
+	return skin if skin is String else "" # the server may be a stranger's computer
+
+
+## The files of the skins in this match, beside the heroes' own.
+func scenes() -> Array[String]:
+	var out: Array[String] = []
+	for id: int in view:
+		for path in Skins.scenes(Heroes.hero(hero_of(id)).get("key", ""), {Skins.OUTFIT: skin_of(id, Skins.OUTFIT), Skins.WEAPON: skin_of(id, Skins.WEAPON)}):
+			if not path in out:
+				out.append(path)
+	return out
 
 
 ## The crew mate (or anyone, after the vote) of `crew` who has `hero` locked, 0 nobody.

@@ -36,7 +36,7 @@ func _ready() -> void:
 	Session.local_brain = _brain
 	saved = OS.get_cache_dir().path_join("desiri_tutorial_%d.cfg" % OS.get_process_id())
 	main = Main.new()
-	main.options = {"scripted": "1", "map": "hill", "tutorial": "1"}
+	main.options = {"scripted": "1", "map": "hill", "tutorial": "1", "no-pick": "1"} # champ select: tests/main/champ_test.gd
 	add_child(main)
 	game = main.game
 	for i in 6:

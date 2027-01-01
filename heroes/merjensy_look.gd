@@ -54,7 +54,7 @@ func _ready() -> void:
 	add_child(_show)
 	_effects.name = "Effects"
 	add_child(_effects)
-	_ghost = _lantern(_effects, Desiri.FRIEND)
+	_ghost = _lantern(_effects, Desiri.FRIEND, player)
 	_ghost.name = "ThrowGhost"
 	_ghost.top_level = true
 	_ghost.hide()
@@ -68,8 +68,8 @@ func _exit_tree() -> void:
 
 
 ## The lantern, 33 cm, standing on its foot.
-static func _lantern(parent: Node, rim: Color) -> Node3D:
-	var node := Figure.thing("merjensy", Body.LANTERN, rim)
+static func _lantern(parent: Node, rim: Color, whose: Object = null) -> Node3D:
+	var node := Figure.thing("merjensy", Body.LANTERN, rim, false, whose)
 	parent.add_child(node)
 	return node
 
@@ -213,13 +213,13 @@ static func thing_make(view: Node3D, node: Node3D, t: Things.Thing, parts: Dicti
 	parts.lamp.name = "Shape"
 	node.add_child(parts.lamp)
 	var rim: Color = Desiri.rim(color == Look.BLUE)
-	parts.lantern = _lantern(parts.lamp, rim)
+	var owner: Node = Session.by_slot(t.owner)
+	parts.lantern = _lantern(parts.lamp, rim, owner)
 	parts.lantern.scale = Vector3.ONE * TALL
 	Parts.torus(parts.lamp, 0.2, 0.025, Vector3(0, 0.03, 0), parts.crew)
-	parts.flight = _lantern(view, rim)
+	parts.flight = _lantern(view, rim, owner)
 	parts.flight.hide()
 	parts.from = t.pos
-	var owner: Node = Session.by_slot(t.owner)
 	if owner:
 		parts.from = owner.view.global_position + Vector3(0, 1.3, 0)
 	parts.glow = Glow.new(node, color) # its light and the warning before it bursts

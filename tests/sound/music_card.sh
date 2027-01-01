@@ -2,6 +2,7 @@
 # Something on a sound card that takes its sound in steps of 10 ms, as real ones do (the dummy's are 92 ms), which nobody
 # hears: a pulseaudio of its own with nothing but a sink that leads nowhere. About a minute for the usual test.
 #   tests/sound/music_card.sh [what godot is given instead of the deck's test]
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 [ $# -gt 0 ] || set -- res://tests/sound/music_deck_test.tscn -- --calm=1
 r=$(mktemp -d); mkdir "$r/home"

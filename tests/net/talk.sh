@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Friends hear the same words at the same moment, and nothing the other crew says but its ultimates. A dedicated
 # server with a match going on and three people. Headless, about 70 s.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 run() { nice -n 19 timeout 115 godot --headless --audio-driver Dummy --path . res://tests/net/talk_test.tscn -- --role="$1" > "$dir/$1" 2>&1 & }

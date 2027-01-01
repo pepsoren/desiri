@@ -102,10 +102,15 @@ func _members() -> void:
 		if not rules.purses.has(p.id):
 			rules.add(p.id, p.crew, p.id < 0)
 			_worn[p.id] = {"hero": "", "cards": Cards.ready_made(""), "posted": [], "since": game.now, "heard": false,
-					"late": game.rules.phase != RoundRules.Phase.VOTE or game.rules.round_number > 1}
+					"late": not _before_a_match()}
 			if p.is_local:
 				for hero: String in sets:
 					rules.set_cards(p.id, hero, sets[hero])
+
+
+## Nobody has been out yet in this match.
+func _before_a_match() -> bool:
+	return RoundRules.is_shut(game.rules.phase) and game.rules.round_number == 1
 
 
 func _trickle() -> void:
@@ -174,14 +179,14 @@ static func at_home(p: Player) -> bool:
 
 ## The hero someone plays, or during the vote the one they are looking at.
 func _hero_of(p: Player) -> String:
-	if game.rules.phase == RoundRules.Phase.VOTE and game.picks.rules and game.picks.rules.picks.has(p.id):
+	if game.rules.choosing() and game.picks.rules and game.picks.rules.picks.has(p.id):
 		return Heroes.hero(game.picks.rules.picks[p.id].hero).get("key", p.hero.key)
 	return p.hero.key
 
 
 ## Whether a bot's hero is settled: what is bought for the one it was only looking at would be wasted.
 func _chosen(p: Player, phase: int) -> bool:
-	return phase != RoundRules.Phase.VOTE or not game.picks.rules or game.picks.rules.picks.get(p.id, {}).get("locked", true)
+	return not game.rules.choosing() or not game.picks.rules or game.picks.rules.picks.get(p.id, {}).get("locked", true)
 
 
 ## The hero keys of the other crew, as they play them now.
@@ -219,7 +224,7 @@ func _dress(p: Player, phase: int) -> void:
 func _loadout_open(p: Player) -> bool:
 	if not _worn.has(p.id):
 		return false
-	if game.rules.phase == RoundRules.Phase.VOTE and game.rules.round_number == 1:
+	if _before_a_match():
 		return true
 	var worn: Dictionary = _worn[p.id]
 	if not worn.late:
@@ -253,7 +258,7 @@ func _view_for(crew: int, id: int) -> Dictionary:
 
 
 func _publish() -> void:
-	if game.rules.phase != RoundRules.Phase.VOTE:
+	if not RoundRules.is_shut(game.rules.phase):
 		for id: int in Session.players:
 			_known[id] = [rules.purses[id].items.duplicate(), _worn[id].cards]
 	var scrap_too: bool = game.now % SCRAP_EVERY == 0

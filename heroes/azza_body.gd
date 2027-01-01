@@ -79,8 +79,8 @@ var _topple := {} # the staff on its way down, once nobody holds it
 
 func _ready() -> void:
 	_make("azza")
-	_staff = Figure.thing("azza", STAFF, Desiri.FRIEND, _own)
-	_fire = Figure.thing("azza", FLAME, Desiri.FRIEND, _own)
+	_staff = Figure.thing("azza", STAFF, Desiri.FRIEND, _own, player)
+	_fire = Figure.thing("azza", FLAME, Desiri.FRIEND, _own, player)
 	_fire.position.y = FLAME_AT
 	_heart = Node3D.new()
 	_heart.position.y = FLAME_AT + HEART

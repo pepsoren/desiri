@@ -48,13 +48,14 @@ const OVER := {"sella": 0.5, "anka": 0.62, "bali": 0.25, "lejen": 0.42} # metres
 const USUAL_OVER := 0.32
 
 var shot := {}
+var wearing := Callable() ## func(hero, part) -> the skin you last wore. What others wear is not known here.
 var own := "" ## Your hero, who is among them when you are alone.
 var middle := Glide.new(0.64, 0.75)
 var near := Glide.new(1.0, 0.75)
 var _camera: Camera3D
 var _fill := DirectionalLight3D.new()
-var _here: Array = [] # {hero, seat, id, name, you, mate, body, look, shown}
-var _coming: Array = [] # {hero, seat, id, name, you}, not built yet
+var _here: Array = [] # {hero, seat, id, name, you, skins, mate, body, look, shown}
+var _coming: Array = [] # {hero, seat, id, name, you, skins}, not built yet
 var _asked := {} # the bodies asked for off the disk and not taken up yet
 var _solo: Array[String] = [] # who is there when you are alone
 var _crew: Array = [] # as last asked: [{id, name, hero, you}]
@@ -112,6 +113,12 @@ func crew(people: Array) -> void:
 		_cast()
 
 
+## You may have put on something else.
+func look_again() -> void:
+	if shot and (_here + _coming).any(func(one: Dictionary) -> bool: return not one.get("gone", false) and (one.you or not _crew) and one.skins != _skins(one.hero)):
+		_cast()
+
+
 ## The picture moves to where a page leaves room for it: "home", "page" or "social".
 func aim(view: String) -> void:
 	middle.to(VIEWS[view][0])
@@ -122,14 +129,18 @@ static func _built(key: String) -> bool:
 	return key != "" and ResourceLoader.exists("res://heroes/%s_body.gd" % key) # nobody in a stand-in body
 
 
-## Who is to be at which place: [{hero, seat, id, name, you}].
+func _skins(key: String) -> Dictionary:
+	return {"outfit": wearing.call(key, "outfit"), "weapon": wearing.call(key, "weapon")} if wearing.is_valid() else {}
+
+
+## Who is to be at which place: [{hero, seat, id, name, you, skins}]. With nobody else there, all of them are yours.
 func _parts() -> Array:
 	var out := []
 	if not _crew:
 		var keys := _solo.duplicate()
 		keys.sort_custom(func(a: String, b: String) -> bool: return _eye(a) < _eye(b))
 		for i in keys.size():
-			out.append({"hero": keys[i], "seat": i, "id": -1 - i, "name": "", "you": false})
+			out.append({"hero": keys[i], "seat": i, "id": -1 - i, "name": "", "you": false, "skins": _skins(keys[i])})
 		return out
 	var free := SEATS.duplicate()
 	var taken := {}
@@ -147,7 +158,7 @@ func _parts() -> Array:
 				free.push_front(seat)
 				free.erase(0)
 				seat = 0
-		out.append({"hero": key, "seat": seat, "id": person.id, "name": person.name, "you": person.you})
+		out.append({"hero": key, "seat": seat, "id": person.id, "name": person.name, "you": person.you, "skins": _skins(key) if person.you else {}})
 	return out
 
 
@@ -157,7 +168,7 @@ func _cast() -> void:
 	_coming.clear()
 	var kept := []
 	for one: Dictionary in _here:
-		var still: Array = wanted.filter(func(p: Dictionary) -> bool: return p.hero == one.hero and p.seat == one.seat)
+		var still: Array = wanted.filter(func(p: Dictionary) -> bool: return p.hero == one.hero and p.seat == one.seat and p.skins == one.skins)
 		if still and not one.gone:
 			one.merge(still[0], true)
 			wanted.erase(still[0])
@@ -204,6 +215,7 @@ func _add(part: Dictionary) -> void:
 	var mate := Finish.Mate.new()
 	mate.slot = 100 + part.seat
 	mate.hero = load("res://heroes/%s.gd" % part.hero).make()
+	mate.skins = part.skins
 	mate.add_child(mate.view)
 	mate.view.add_child(mate.head)
 	mate.head.position.y = mate.hero.eye

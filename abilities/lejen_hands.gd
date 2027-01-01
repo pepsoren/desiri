@@ -11,6 +11,7 @@ const LOWERS := 14 # ticks after the last click until the guns go down
 
 func _init() -> void:
 	title = "All hands"
+	attacks = true
 	windup = seconds(0.6)
 	windup_holds_fire = true
 	active = seconds(12.0) # at most: usually the last click ends it

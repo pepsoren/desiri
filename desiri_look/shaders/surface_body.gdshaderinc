@@ -107,7 +107,7 @@ void fragment() {
 	vec3 round_ = round_light(wpos, CAMERA_POSITION_WORLD, n, 0.3, plain, sun);
 	sunny = sun;
 	// people and things keep some of their own shade: a colour one knows them by must not drown
-	EMISSION = col * mix(round_ * (0.6 + shade.rgb), plain, light_from.w < 0.5 ? 1.0 : own_shade);
+	EMISSION = col * mix(round_ * (0.6 + shade.rgb), plain, known(wpos) ? own_shade : 1.0);
 #ifdef HEATS
 	// its own light, so it reads in shade: in two bands, the side you look straight at the brighter
 	float facing = step(0.55 + (fine - 0.5) * 0.3, dot(n, normalize(CAMERA_POSITION_WORLD - wpos)));

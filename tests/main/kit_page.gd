@@ -45,9 +45,8 @@ func _run() -> void:
 	await _wait(0.6)
 	await _save("pick")
 	check(main.ui._vote.visible and not page.visible, "the pick page first")
-	main.ui._vote.abilities_button.pressed.emit()
-	await _wait(0.2)
-	check(page.visible and page.index == 0 and page.mouse_filter == Control.MOUSE_FILTER_STOP, "a click on the abilities opens it")
+	await _tap("abilities")
+	check(page.visible and page.index == 0 and page.mouse_filter == Control.MOUSE_FILTER_STOP, "the key opens it")
 	for i in Heroes.list().size():
 		main.ui.look_at_hero(i)
 		await _wait(0.3)
@@ -60,13 +59,17 @@ func _run() -> void:
 	await _wait(0.2)
 	check(not page.visible and main.ui._vote.visible, "a click closes it, and you are back with the heroes")
 	await _tap("abilities")
-	check(page.visible, "so does the key open it")
+	check(page.visible, "and again")
 	await _tap("pause")
 	check(not page.visible and not main.ui.paused, "and Esc closes it, not opening the menu")
 	main.ui.lock_hero(4)
 	main.ui.choose(1)
 	await _wait(0.5)
-	rules.time_left = 0.2
+	for i in 60: # the choosing, the screen with all ten, the vote
+		if rules.phase == RoundRules.Phase.PLAY:
+			break
+		rules.time_left = minf(rules.time_left, 0.2)
+		await _wait(0.5)
 	await _wait(1.0)
 	await _tap("abilities")
 	check(page.visible and Heroes.hero(page.index).key == me.hero.key, "in the match: your own hero")

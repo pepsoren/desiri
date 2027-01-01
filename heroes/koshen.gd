@@ -79,6 +79,7 @@ static func make() -> Hero:
 
 	var cave := CaveIn.new()
 	cave.title = "Cave-in"
+	cave.attacks = true
 	cave.windup = Ability.seconds(2.0) # the cracking: it can be stopped, at half the charge
 	cave.recover = Ability.seconds(0.4)
 	cave.cost = Ability.seconds(150)

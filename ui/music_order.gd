@@ -63,7 +63,7 @@ var _last := -NEVER
 var _stolen := false # the cart, just now
 var _build := {} # {name, at}: the last bars before the doors
 var _breath := {} # {old, made, new}: the way to the build, while it can be called off
-var _fresh := false # a new match has begun: with the next block comes its track
+var _fresh := false # a new round has begun: with the next block comes its track
 var _stays := 0
 var _taken := {} # what was before this track, in case it is taken back
 
@@ -80,8 +80,8 @@ func _init(all: Array[Tracks.Track], heard: Array[String] = [], seed_value := -1
 
 # ---- what the game says
 
-## Another match than the one before begins with what is said next.
-func new_match() -> void:
+## Another round than the one before begins with what is said next.
+func new_round() -> void:
 	_fresh = true
 
 
@@ -802,7 +802,7 @@ func _call_off_build(now: int, to := "pick") -> bool:
 		_restore(breath.old, breath.made, now)
 		return false
 	breath.old.end = mini(breath.old.end, breath.line)
-	if to == "pick" and breath.tie.stems and doors < breath.at + 2 * track.long: # there is no more room than for holding on
+	if to == "pick" and breath.tie.stems and doors < breath.at + 2 * track.long and doors <= breath.tie.end: # there is no more room than for holding on, and it can be held that long
 		breath.tie.ramp(["mids"], _next_beat(now), maxi(_beat(), doors - _next_beat(now)), breath.loud)
 		breath.tie.ramp(["mids"], doors, track.long, 0.0)
 		breath.tie.out = doors + track.long
@@ -818,13 +818,13 @@ func _call_off_build(now: int, to := "pick") -> bool:
 
 # ---- another track
 
-## Whether this is a new match with another track. It is then the one from here on.
+## Whether this is a new round with another track. It is then the one from here on.
 func _changes(now: int) -> bool:
 	if not _fresh:
 		return false
 	_fresh = false
 	_cut_after(now + _margin()) # it may have been about to change by itself
-	var next := tracks.for_match(track)
+	var next := tracks.for_round(track)
 	if next == track:
 		if _newest():
 			_newest().last = false
@@ -850,7 +850,7 @@ func _take(next: Tracks.Track, at: int) -> void:
 	_say(at, "TRACK " + track.name)
 
 
-## The pick of a match with another track: the old one ends a phrase and is gone, then the new one begins on its own grid.
+## The pick of a round with another track: the old one ends a phrase and is gone, then the new one begins on its own grid.
 func _pick_other(now: int, before: Tracks.Track) -> void:
 	var soon := _next_beat(now)
 	var at := _best_grid(now, soon, track, before.long)

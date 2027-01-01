@@ -13,6 +13,7 @@ const MAG := 6
 
 func _init() -> void:
 	title = "Empty the gun"
+	attacks = true
 	windup = 8
 	windup_holds_fire = true
 	active = 90 # at most: it is over with the last shot

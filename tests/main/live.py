@@ -200,13 +200,13 @@ def flow():
     try:
         with Guard() as guard:
             guard.room_for(len(logs))
-            ps = [guard.godot(GAME, logs[0], SCENE, "--", "--role=server", "--port=8720", "--plan=flow", "--life=50")]
+            ps = [guard.godot(GAME, logs[0], SCENE, "--", "--role=server", "--port=8720", "--plan=flow", "--life=66")]
             time.sleep(1.0)
             for i, name in enumerate(["Ana", "Bo", "Cy"]):
-                ps.append(guard.godot(GAME, logs[i + 1], SCENE, "--", f"--role={name}", "--port=8721", "--plan=flow", "--life=55", f"--wait={0.5 + i * 0.3}"))
+                ps.append(guard.godot(GAME, logs[i + 1], SCENE, "--", f"--role={name}", "--port=8721", "--plan=flow", "--life=72", f"--wait={0.5 + i * 0.3}"))
                 time.sleep(0.3)
             for p in ps:
-                p.wait(90)
+                p.wait(110)
     finally:
         proxy.close()
     out, errors = [], []
@@ -220,13 +220,14 @@ def flow():
     check(ana["crew"] == cy["crew"] != bo["crew"], f"crews {[ana['crew'], bo['crew'], cy['crew']]}")
     # the choosing: hero, then route, then the base, then the game; the second round asks only for the route
     for name, c in zip(["Ana", "Bo", "Cy"], out[1:]):
+        check("hero" in [s[2] for s in c["steps"] if s[1] == 4], f"{name}: first everybody chooses a hero")
         first = [s[2] for s in c["steps"] if s[0] == 1 and s[1] == 0]
         first = [s for i, s in enumerate(first) if i == 0 or first[i - 1] != s]
-        check(first == ["hero", "route", "corner"], f"{name}: round 1 goes hero, route, then nothing but the corner {first}")
+        check(first in (["route", "corner"], ["corner", "route", "corner"]), f"{name}: in the base it goes route, then nothing but the corner {first}")
         second = [s[2] for s in c["steps"] if s[0] == 2 and s[1] == 0]
         second = [s for i, s in enumerate(second) if i == 0 or second[i - 1] != s]
         check(second[:2] == ["route", "corner"], f"{name}: round 2 asks only for the route {second}")
-    check(22 < server["play_at"] < 32, f"everyone had chosen, so the doors opened early ({server['play_at']:.1f} s of 45)")
+    check(26 < server["play_at"] < 42, f"everyone had chosen, so the doors opened early ({server['play_at']:.1f} s)")
     # the veil
     ana_hero, bo_hero = ana["mine"], bo["mine"]
     a, b = str(ana["id"]), str(bo["id"])
@@ -348,7 +349,7 @@ def end():
             r, errors = result(log)
             how = f"{who}, {'against each other' if extra else 'together'}"
             check(not errors, f"{how}: no script errors {errors[:2]}")
-            check(r["phases"] == [0, 1, 2, 3] and sorted(r["scores"]) == [4, 5], f"{how}: the capture ended the match {r.get('scores')}")
+            check(r["phases"] == [4, 1, 2, 3] and sorted(r["scores"]) == [4, 5], f"{how}: the capture ended the match {r.get('scores')}")
             check(r["won"] == (who == "host" or not extra), f"{how}: won {r['won']}")
             check(r["page"] and r["page_for"] > 7 and r["stand"] == 5 and r["all"], f"{how}: the last page with the crew on it")
             check(r["turned"], f"{how}: and it turned to the numbers")
@@ -376,8 +377,8 @@ def join():
 
 def picks():
     # join order sets the crews: Ana and Cy on one, Bo and Di on the other
-    server, clients = play("picks", 8835, "picks", 58, [("Ana", ["--wait=0.5"]), ("Bo", ["--wait=0.7"]), ("Cy", ["--wait=0.9", "--life=10"]),
-                                                       ("Di", ["--wait=1.1"]), ("Ed", ["--wait=45", "--life=58"])])
+    server, clients = play("picks", 8835, "picks", 76, [("Ana", ["--wait=0.5"]), ("Bo", ["--wait=0.7"]), ("Cy", ["--wait=0.9", "--life=10"]),
+                                                       ("Di", ["--wait=1.1"]), ("Ed", ["--wait=60", "--life=76"])])
     ana, bo, cy, di, ed = clients
     check(server["art"] == [], f"the headless server loaded no interface art {server['art'][:5]}")
     check(ana["crew"] == cy["crew"] != bo["crew"] == di["crew"], f"crews {[c['crew'] for c in clients]}")
@@ -399,10 +400,10 @@ def picks():
     check(got(ed, "taken")[0] != 2 and got(ed, "keep") == [ed["dealt"][0], True] and got(ed, "again") == [ed["dealt"][0], True],
           f"late: taken refused, lock once {got(ed, 'taken')} {got(ed, 'keep')} {got(ed, 'again')}")
     for name, c in zip(["Ana", "Bo", "Di"], [ana, bo, di]):
-        # the one message that may name the enemy is the whole table, locked, sent as the vote closes;
+        # the one message that may name the enemy is the whole table, locked, sent as the choosing ends;
         # it can overtake the first state that says so, by a tick or two
         record = c["record"]
-        play_at = next(i for i, (k, m) in enumerate(record) if k == "state" and m["phase"] == 1)
+        play_at = next(i for i, (k, m) in enumerate(record) if k == "state" and m["phase"] == 5)
         roster, leaked, seen, reveals = {}, [], 0, 0
         for i, (kind, m) in enumerate(record[:play_at]):
             if kind == "roster":
@@ -416,8 +417,8 @@ def picks():
                 elif enemy:
                     leaked += enemy
         check(seen > 2 and not leaked and reveals <= 1,
-              f"{name}: {seen} pick messages before play, {len(leaked)} told of the enemy {leaked[:4]}")
-        check(len(last(c)) == 10, f"{name}: all ten known once play starts ({len(last(c))})")
+              f"{name}: {seen} pick messages while choosing, {len(leaked)} told of the enemy {leaked[:4]}")
+        check(len(last(c)) == 10, f"{name}: all ten known once it is over ({len(last(c))})")
     roster = {}
     for kind, m in ana["record"]:
         if kind == "roster":

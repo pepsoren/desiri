@@ -3,10 +3,14 @@ extends RefCounted
 ## Every tunable number in one place. Metres and seconds.
 
 # Round
-const VOTE_TIME := 45.0 # locked in base before a match's first round: a hero, its cards, a route
+const PICK_TIME := 45.0 # choosing heroes before a match, when nobody stands in the map yet
+const PICK_READY_TIME := 3.0 # what is left of that once every person has locked
+const GATHER_TIME := 45.0 # the longest the loading screen with everybody on it waits for the slow ones
+const GATHER_LEAST := 5.0 # and the shortest, to see who plays whom
+const VOTE_TIME := 30.0 # locked in base before a match's first round: a route, cards, the shop
 const VOTE_TIME_LATER := 20.0 # before the other rounds: only a route
 const READY_TIME := 10.0 # what is left of a later vote once every person has chosen
-const FIRST_READY_TIME := 20.0 # and of the first, the only time cards can still be changed
+const FIRST_READY_TIME := 15.0 # and of the first, the only time cards can still be changed
 const LATE_PICK_TIME := 20.0 # to pick a hero for someone who joins after the vote
 const PLAY_TIME := 360.0 # capture, haul and steal
 const RESULT_TIME := 6.0 # round result on screen
@@ -56,7 +60,7 @@ const WALL_JUMP_SPEED := 9.43 # moving into a wall as you jump: half as high aga
 const WALL_REACH := 0.35 # metres from the body to that wall
 const GRAVITY := 22.0
 const HEALTH := 200
-const REGEN_DELAY := 4.0 # after last damage
+const REGEN_DELAY := 5.0 # out of the fight: not hurt, nobody hurt, no weapon or attack used. Moving is fine
 const REGEN_PER_SECOND := 30.0
 const RESPAWN_TIME := 6.0
 const SPAWN_PROTECTION := 1.5 # at base, or until they shoot

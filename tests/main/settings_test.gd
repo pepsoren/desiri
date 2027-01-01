@@ -230,7 +230,7 @@ func _codes() -> void:
 
 func _game() -> void:
 	main = MAIN.instantiate()
-	main.options = {"map": "city", "name": "Tester"}
+	main.options = {"map": "city", "name": "Tester", "no-pick": "1"}
 	add_child(main)
 	var ui = main.ui
 	var s: Settings = ui.settings

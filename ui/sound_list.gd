@@ -27,6 +27,9 @@ const SHARED := {
 	"round_won": [1, 0.0], "round_lost": [1, 0.0], "round_none": [1, 0.0], "match_won": [1, 0.0], "match_lost": [1, 0.0],
 	"click": [1, 0.0], "vote": [1, 0.0], "capture_step": [1, 3.0],
 	"ping": [1, 0.0], "ping_enemy": [1, 0.0], # a crew mate points something out, see main/pings.gd
+	# a crate is broken open, see ui/crate.gd
+	"crate_blow1": [1, 0.0], "crate_blow2": [1, 0.0], "crate_blow3": [1, 0.0], "crate_blow4": [1, 0.0], "crate_burst": [1, 0.0], "crate_slam": [1, 0.0],
+	"crate_tarp": [1, 0.0], "crate_coat": [1, 0.0], "crate_lamp": [1, 0.0], "crate_gun": [1, 0.0], "crate_wear": [1, 0.0],
 	"cart_creak": [5, 0.0], "cart_go": [1, 6.0], "cart_stop": [1, 3.0],
 	"truck_creak": [4, 0.0], "truck_go": [1, 6.0], "truck_stop": [1, 3.0],
 	"count_tick": [1, 0.0], "count_near": [1, 0.0], "count_3": [1, 0.0], "count_2": [1, 0.0], "count_1": [1, 0.0], "count_go": [1, 0.0],
@@ -177,6 +180,7 @@ const VERSIONS := {
 const GUNS := {"shot": true, "ines_shot": true, "ines_bore": true, "bolt_fire": true, "moda_fire_end": true, "mender_spit": true, "bali_thrust": true, "lejen_shot": true, "lejen_burst": true, "lejen_all": true}
 ## Loops: name -> dB. ui/sound.gd looper() makes them, run() starts them.
 const LOOPS := {
+	"crate_bed": 0.0,
 	"ambient": 8.0, "cart_loop": 0.0, "truck_loop": 0.0, "capture_loop": 0.0, "low_health": 5.0,
 	"beam_loop": 4.0, "beam_burn": 4.0, "beam_heal": 2.0, "hurt_burn": 8.0, "lamp_hum": 0.0, "sail_hum": 6.0,
 	"reva_blade_loop": 4.0,

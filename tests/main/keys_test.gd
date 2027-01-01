@@ -58,7 +58,7 @@ func _ready() -> void:
 	get_tree().create_timer(90).timeout.connect(func() -> void: get_tree().quit(1))
 	Engine.max_fps = 120
 	main = MAIN.instantiate()
-	main.options = {"map": "city", "name": "Tester", "scripted": "1"}
+	main.options = {"map": "city", "name": "Tester", "scripted": "1", "no-pick": "1"}
 	add_child(main)
 	await ticks(10)
 	main.game.bot_count = 0

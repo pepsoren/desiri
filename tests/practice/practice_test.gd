@@ -40,7 +40,7 @@ func check(ok: bool, text: String) -> void:
 func _ready() -> void:
 	Session.local_brain = _brain
 	main = Main.new()
-	main.options = {"scripted": "1", "map": "hill", "practice": "1", "hero": "moda"}
+	main.options = {"scripted": "1", "map": "hill", "practice": "1", "hero": "moda", "no-pick": "1"} # champ select: tests/main/champ_test.gd
 	add_child(main)
 	game = main.game
 	for i in 6:

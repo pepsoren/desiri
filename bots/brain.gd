@@ -674,8 +674,8 @@ func _consider_retreat(p: Player, now: int) -> void:
 		if _target and _target.health < p.health / 2 and _flat(_last_at, p.global_position) < _suits.y:
 			return
 		_retreat_to = nav.sound(_haven(p, now))
-		_retreat_until = now + TICKS * 9
-		_retreat_rest = now + TICKS * 13
+		_retreat_until = now + TICKS * 10
+		_retreat_rest = now + TICKS * 14
 		_path_to = Vector3.INF
 		return
 	if now < _duck_rest or not _target or _melee and (urgent or _flat(_last_at, p.global_position) < 13.0 or p.kit.shield() > 0.0):

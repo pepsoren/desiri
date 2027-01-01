@@ -14,15 +14,15 @@ var _parts: Array = [] # [mesh, whether it is the glowing crack]
 var _thin := false
 
 
-static func make(parent: Node, radius: float, height: float, rim := Look.FRIEND) -> Node3D:
+static func make(parent: Node, radius: float, height: float, rim := Look.FRIEND, whose: Object = null) -> Node3D:
 	var b: Node3D = load("res://desiri_look/bell.gd").new()
 	parent.add_child(b)
-	b._build(Vector3(radius / RADIUS, height / HEIGHT, radius / RADIUS), rim)
+	b._build(Vector3(radius / RADIUS, height / HEIGHT, radius / RADIUS), rim, whose)
 	return b
 
 
-func _build(size: Vector3, rim: Color) -> void:
-	var body: Node3D = SCENE.instantiate()
+func _build(size: Vector3, rim: Color, whose: Object) -> void:
+	var body: Node3D = load(Figure.worn(SCENE.resource_path, whose)).instantiate()
 	body.scale = size
 	add_child(body)
 	_solid = Figure.paint("bell", Color.WHITE, rim).duplicate()

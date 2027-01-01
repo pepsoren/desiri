@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bali's body by numbers, headless, see bali_flow.gd. tests/motion/bali_flow.sh [chain;chain] [table]
 # Three parts side by side, each with its own turn at the gate.
+export XDG_DATA_HOME="${TEST_HOME:-/tmp/desiri-tests}" # a test never touches the settings and card sets of whoever plays here
 cd "$(dirname "$0")/../.." || exit 2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 for i in 0 1 2; do

@@ -52,6 +52,7 @@ var _out := {} # server: his slot -> Out
 
 func _init() -> void:
 	title = "Empty hands"
+	attacks = true
 	windup = State.THROW
 	active = IN_AIR + State.LASTS
 	recover = State.TEAR

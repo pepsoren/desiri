@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Menu, HUD, pick, pause and settings; decides when the mouse belongs to the game. A pad moves about them
+## Menu, HUD, champ select, pause and settings; decides when the mouse belongs to the game. A pad moves about them
 ## by way of ui/pad_menu.gd.
 
 signal recolored(enemy: Color)
@@ -9,7 +9,7 @@ const Hud := preload("res://ui/hud.gd")
 const Minimap := preload("res://ui/minimap.gd")
 const Menu := preload("res://ui/menu.gd")
 const LobbyPage := preload("res://ui/lobby.gd")
-const Pick := preload("res://ui/pick.gd")
+const ChampSelect := preload("res://ui/champ_select.gd")
 const Routes := preload("res://ui/routes.gd")
 const CornerMark := preload("res://ui/corner.gd")
 const Countdown := preload("res://ui/countdown.gd")
@@ -17,8 +17,8 @@ const Finish := preload("res://ui/finish.gd")
 const Options := preload("res://ui/options.gd")
 const ShopPage := preload("res://ui/shop.gd")
 const KitPage := preload("res://ui/kit_page.gd")
-const CardStrip := preload("res://ui/card_strip.gd")
 const Loading := preload("res://ui/loading.gd")
+const CratePage := preload("res://ui/crate.gd")
 const HeroesPage := preload("res://ui/heroes_page.gd")
 const WallButton := preload("res://ui/wall_button.gd")
 const Settings := preload("res://ui/settings.gd")
@@ -76,6 +76,7 @@ var _menu: Menu
 var loading: Loading
 var _arrived := false # this session is past its loading screen
 var heroes_page: HeroesPage
+var crate := CratePage.new() ## Where a crate is opened, over the menu or the last page of a match.
 var _lobby: LobbyPage
 var _games: GamesPage
 var friends: FriendsBar ## Null while there is no autoload "Social".
@@ -89,12 +90,11 @@ var _pause: Control
 var _goodbyes: Array[WallButton] = [] # leave and quit
 var _asked := 0 # which of them waits for its second press
 var _asked_for := 0.0 # and for how much longer
-var _vote: Pick
+var _vote: ChampSelect ## Where the heroes are chosen.
 var _routes: Routes
 var _corner: CornerMark
 var _countdown: Countdown
 var _finish: Finish
-var _reopened := "" ## The screen brought back from behind the doors: "hero", "route" or "".
 var _vote_buttons: Array[Button] = []
 var _name: LineEdit
 var _message: Label
@@ -154,26 +154,29 @@ func _ready() -> void:
 	_routes.game = game
 	_full(_routes)
 	_routes.hide()
-	_vote = Pick.new()
+	_vote = ChampSelect.new()
 	_vote.game = game
+	_vote.pad = pad
 	_full(_vote)
 	_vote.hide()
 	_vote_buttons = _routes.buttons
 	_routes.route_chosen.connect(choose)
-	_routes.hero_wanted.connect(func() -> void: _reopened = "hero")
-	_vote.route_wanted.connect(func() -> void: _reopened = "route")
+	_routes.cards_wanted.connect(func() -> void: shop.open("cards"))
+	_vote.cards_wanted.connect(func() -> void: shop.open("cards"))
+	_vote.sound = sound
 	_vote.hero_chosen.connect(look_at_hero)
 	_vote.hero_locked.connect(lock_hero)
 	_finish = Finish.new()
 	_finish.game = game
 	_full(_finish)
 	_finish.hide()
+	_finish.level.sound = sound
+	_finish.level.open_pressed.connect(crate.open.bind(true))
 	_finish.again_pressed.connect(func() -> void: game.flow.say_again())
 	_finish.leave_pressed.connect(func() -> void: game.flow.leave())
 	_build_shop()
 	_full(kit_page)
 	kit_page.hide()
-	_vote.abilities_wanted.connect(show_kit.bind(true))
 	add_child(door)
 	_meet = get_node_or_null("/root/Meet")
 	_social = get_node_or_null("/root/Social")
@@ -202,6 +205,10 @@ func _ready() -> void:
 		_close_bar()
 		heroes_page.open())
 	_menu.quit_pressed.connect(_quit)
+	_menu.locker = game.locker
+	_menu.crate_pressed.connect(func() -> void:
+		_close_bar()
+		crate.open())
 	_menu.leave_pressed.connect(func() -> void: game.flow.leave())
 	_menu.cancel_pressed.connect(cancel_join)
 	if _social:
@@ -276,6 +283,11 @@ func _ready() -> void:
 			_choose(key)
 		settings.save())
 	options.closed.connect(settings.save)
+	crate.game = game
+	crate.sound = sound
+	crate.settings = settings
+	_full(crate)
+	crate.felt.connect(pad.shake)
 	loading = Loading.new()
 	loading.game = game
 	_full(loading)
@@ -303,7 +315,7 @@ func _ready() -> void:
 	Drop.clicked = sound.play.bind("click")
 	for b: Button in find_children("*", "Button", true, false):
 		# (the open games and the friends' rows come and go, and click by themselves)
-		if not b in _vote_buttons and not b is GamesPage.Row and not (friends and friends.built(b)):
+		if not b in _vote_buttons and not (crate.is_ancestor_of(b) and b != crate.back) and not b is GamesPage.Row and not (friends and friends.built(b)):
 			b.pressed.connect(sound.play.bind("click"))
 	Session.player_added.connect(_on_player)
 	Session.player_died.connect(_on_died)
@@ -717,26 +729,16 @@ func _on_cleared() -> void:
 	settings.save() # the hero that was played is kept
 	kit_page.up = false
 	kit_page.hide()
-	_reopened = ""
 	if yard_panel.open and Session.local == null:
 		yard_panel.open = false
 
 
-## The shop page over everything but the menu, and the way to the cards on the pick page.
+## The shop page over everything but the menu.
 func _build_shop() -> void:
 	shop.game = game
 	shop.sound = sound
 	_full(shop)
 	shop.hide()
-	var strip := CardStrip.new()
-	strip.game = game
-	strip.pressed.connect(func() -> void: shop.open("cards"))
-	if _vote.get("card_slot"):
-		_vote.get("card_slot").add_child(strip)
-	else:
-		strip.position = Vector2(1088, 26)
-		_vote._page.add_child(strip)
-		_vote._page.move_child(strip, 0)
 
 
 # ---- pick and vote
@@ -746,22 +748,21 @@ func choose(route: int) -> void:
 		return
 	if Session.local and route != game.state.my_votes.get(Session.local.id, -1):
 		sound.play("vote")
-	_reopened = ""
 	game.vote(route)
 
 
+## Looked at: the crew sees it, in what you wear as that one.
 func look_at_hero(index: int) -> void:
 	_vote.looking = index
 	game.picks.ask(index, false)
+	_vote.dress()
 
 
 func lock_hero(index: int) -> void:
-	_reopened = ""
-	if Session.local and index == game.picks.hero_of(Session.local.id) and game.picks.locked(Session.local.id):
-		sound.play("click") # back, with what you had
-		return
 	sound.play("vote")
+	_vote.looking = index
 	game.picks.ask(index, true)
+	_vote.dress()
 
 
 # ---- pause
@@ -996,6 +997,7 @@ func _process(dt: float) -> void:
 		_corner.visible = false
 		shop.up = false
 		shop.visible = false
+	_finish.covered = crate.covers()
 	_mouse()
 
 
@@ -1046,6 +1048,8 @@ func _cover_the_way_in(dt: float) -> void:
 		_arrived = false
 	elif loading.up:
 		_arrived = true
+	elif game.state.get("phase", -1) == RoundRules.Phase.GATHER and Session.local:
+		loading.gather()
 	elif not _arrived:
 		if Session.local and not game.state.is_empty():
 			_arrived = true # already standing there
@@ -1062,19 +1066,16 @@ func _screens(me: Player) -> void:
 	var voting: bool = phase == RoundRules.Phase.VOTE
 	var locked: bool = game.picks.locked(me.id)
 	var voted: bool = game.state.my_votes.has(me.id)
-	if not voting:
-		_reopened = ""
 	var step := ""
-	if voting:
-		step = _reopened if _reopened != "" else "hero" if not locked else "route" if not voted else ""
-	elif phase != RoundRules.Phase.MATCH_END and game.picks.late_left() > 0.0:
+	var late: bool = game.picks.late_left() > 0.0 and phase != RoundRules.Phase.MATCH_END
+	if phase == RoundRules.Phase.PICK or late:
 		step = "hero"
+	elif voting:
+		step = "hero" if not locked else "route" if not voted else ""
 	var ended := phase == RoundRules.Phase.MATCH_END
 	var scores: bool = Input.is_action_pressed("scoreboard") and not paused and not (ended and game.flow.table) # the last page has its own
 	var free := not paused and not scores
-	_vote.late = not voting and step == "hero"
-	_vote.loadout = voting and game.state.round == 1 and locked
-	_vote.has_route = voting and voted
+	_vote.late = late
 	_vote.visible = step == "hero" and free
 	_routes.visible = step == "route" and free
 	_finish.visible = ended and free
@@ -1119,14 +1120,15 @@ func _ping() -> void:
 		game.pings.ask()
 
 
-## The key that brings the choice back, and puts it away again.
+## The key that opens your cards behind the doors, and puts them away again. The hero stays.
 func _rechoose() -> void:
-	var me: Player = Session.local
-	# the first vote only: afterwards neither hero nor cards can change
-	if game.state.get("phase", -1) != RoundRules.Phase.VOTE or game.state.round != 1 or not (game.picks.locked(me.id) or _reopened != ""):
+	# the first vote only: afterwards neither can change
+	if game.state.get("phase", -1) != RoundRules.Phase.VOTE or game.state.round != 1 or not game.picks.locked(Session.local.id):
 		return
-	_reopened = "" if _reopened != "" else "hero"
-	sound.play("click")
+	if shop.up:
+		shop.close()
+	else:
+		shop.open("cards")
 
 
 func _wants_pointer() -> bool:
@@ -1139,7 +1141,7 @@ func _mouse() -> void:
 		Session.keyboard.enabled = not paused and not _screen_up() and Session.local != null
 	if not capture_mouse:
 		return
-	var shown := Input.MOUSE_MODE_HIDDEN if Binds.on_pad else Input.MOUSE_MODE_VISIBLE # no pointer in a pad's way
+	var shown := Input.MOUSE_MODE_HIDDEN if Binds.on_pad or crate.hides_pointer() else Input.MOUSE_MODE_VISIBLE # no pointer in a pad's way
 	var mode := shown if pointer else Input.MOUSE_MODE_CAPTURED
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
@@ -1182,6 +1184,10 @@ func _input(event: InputEvent) -> void:
 		if not event is InputEventMouse and not event.is_action("ui_accept"):
 			get_viewport().set_input_as_handled()
 		return
+	if crate.up:
+		if crate.takes(event):
+			get_viewport().set_input_as_handled()
+		return
 	if game.practice and game.practice.allows_panel and Session.local and event.is_action_pressed("practice_panel") and not event.is_echo():
 		if not paused and not options.up:
 			show_kit(false)
@@ -1213,9 +1219,6 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif kit_page.visible:
 			show_kit(false)
-			get_viewport().set_input_as_handled()
-		elif _reopened != "" and not paused:
-			_reopened = ""
 			get_viewport().set_input_as_handled()
 		elif Session.local:
 			set_paused(not paused)
